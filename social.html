@@ -1004,6 +1004,8 @@
         if (!chosen) return;
         url = chosen;
       }
+      // a Netflix search → the film's own link when the server knows it (founder 11-29: "it opens the search box")
+      if (/^https:\/\/www\.netflix\.com\/search/.test(url) && p.title) url = await apiRequest(`/api/film-link?service=netflix&title=${encodeURIComponent(p.title)}`).then((r) => (r && /^https:\/\//.test(r.url) ? r.url : url)).catch(() => url);
       const ack = await handOff({ target: other, url, title: p.title || '' });
       if (!ack.handled) return needExtension('Watching together runs in the Herae extension for Chrome on a laptop or desktop. Add it (free), sign in with this account, then press Start again.');
       if (ack.error) { toast(ack.error); return; }
