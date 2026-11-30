@@ -330,6 +330,7 @@ function autoKeepOn() { try { return localStorage.getItem(AUTO_KEEP_KEY) === '1'
 function setAutoKeep(on) { try { on ? localStorage.setItem(AUTO_KEEP_KEY, '1') : localStorage.removeItem(AUTO_KEEP_KEY); } catch (e) { /* ignore */ } }
 
 function panelHtml(moments, others) {
+  const device = /HeraeAndroid/.test(navigator.userAgent) ? 'phone' : 'computer';   // the Android app's own page says so (11-30)
   const finishing = moments.filter((m) => stateOf(m) === 'finishing').length;
   return `
     <div class="aim-panel" id="aiMomentsPanel">
@@ -337,9 +338,9 @@ function panelHtml(moments, others) {
         <div>
           <div class="aim-heading">Herae caught ${moments.length === 1 ? 'a moment' : `${moments.length} moments`} from tonight</div>
           <div class="aim-sub">
-            Found on your computer, and still only on your computer.
+            Found on your ${device}, and still only on your ${device}.
             <strong>Tap any moment to see it full screen.</strong>
-            Keep the ones you want. Nothing is lost if you leave: the rest wait on this computer for a while, then delete themselves.
+            Keep the ones you want. Nothing is lost if you leave: the rest wait on this ${device} for a while, then delete themselves.
           </div>
           <div class="aim-keep-all-row">
             <button type="button" class="btn btn-gold aim-keep-all">${icon('save', 16)} Keep ${moments.length === 1 ? 'it' : `all ${moments.length}`}</button>
