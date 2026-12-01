@@ -555,7 +555,10 @@
       $('forkMeet').onclick = () => { try { sessionStorage.setItem('herae_fork', 'meet'); } catch (e) { /* fine */ } record('meet');
         if (!on) { location.href = 'social.html#discover'; return; }
         $('fork').hidden = true; $('form').hidden = false; $('steps').hidden = false; $('intro').hidden = false; $('blocksSec').hidden = false; document.querySelector('main h1').textContent = 'Your watch profile'; showStep(1); };
-      showStep(on ? 1 : 0);
+      // Not step 1 while the fork covers it (12-01): this fired `profile_step step 1 shown` for everyone who only ever
+      // saw "Who do you want to watch with?", so "19 reached step 1, 7 reached step 2" counted people who never started.
+      // forkMeet's own showStep(1) above is the honest one.
+      showStep(on && !fork ? 1 : 0);
     }
     function showStep(n) {
       step = n; const wiz = $('form').classList.contains('wizard');

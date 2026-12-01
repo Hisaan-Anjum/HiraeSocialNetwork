@@ -323,8 +323,9 @@
     return null;
   }
   const installSaidNo = () => { try { return Date.now() - Number(localStorage.getItem('herae_install_no') || 0) < 7 * 864e5; } catch (e) { return false; } };
-  const unblockLine = () => (/Android/.test(navigator.userAgent) ? 'Your browser said no. Tap ⋮ → Settings → Site settings → Notifications → Herae → Allow.'
-    : 'Your browser said no. Click the icon left of the address and set Notifications to Allow.');
+  const allowLine = () => (/Android/.test(navigator.userAgent) ? 'Tap ⋮ → Settings → Site settings → Notifications → Herae → Allow.'
+    : 'Click the icon left of the address and set Notifications to Allow.');
+  const unblockLine = () => `Your browser said no. ${allowLine()}`;
   // The bars (founder 11-02: persistent, fast, beautiful on phones): sticky at the very top, above the sticky header, which
   // (and Discover's tabs) move down by the bar's height (--push-h). Icon, a short title and line, one clear button.
   const keepTop = (bar) => {
@@ -374,8 +375,10 @@
         if (await enableWebPush()) return done();
         go.disabled = false;
         if (Notification.permission === 'denied') return pushBanner(st, text);
-        // Closed the box, or Chrome showed only its quiet crossed-out bell in the address bar.
-        msg.textContent = 'Your browser hid the question. Tap the bell in the address bar and choose Allow, or try again.';
+        // Closed the box, or the browser showed only its quiet version of it. The old line said "tap the bell in the
+        // address bar" to everyone — a phone has no such bell, and 52% of sign-ups are on one. mostafa… (11-26, android)
+        // tapped Turn on four times, dismissed the box each time, was told to find the bell, and left.
+        msg.textContent = `Your browser hid the question. Try again, or: ${allowLine()}`;
       }, 'is-primary');
     } else if (state === 'blocked') {
       say('bellOff', 'Notifications blocked', 'You’ll miss likes and messages.');
