@@ -461,12 +461,15 @@
     let skipped = false; try { skipped = Date.now() - Number(localStorage.getItem('herae_setup_skipped') || 0) < 36e5; } catch (e) { /* storage blocked */ }
     // A party link (#parties/…) opens the party it came for: joining one is the way to a night, not "in between".
     const partyLink = page === 'social.html' && /^#parties/.test(location.hash);
+    // The film they came for opens (12-02: 3 sign-ups in 14 d opened a film, were sent to profile step 1 instead — one 3 times
+    // in 2 minutes — and none got past it or had a night); the next step stays in the bar on the film's page.
+    const filmPage = page === 'movie.html';
     // Already chose (sign-up, the install guide, this site's choice screen — founder 10-24: never ask twice): "meet
     // someone new" goes straight to the profile steps, or Discover's one-tap switch for a saved profile; no choice screen.
     const onDiscover = page === 'social.html';
     // Your own profile holds Download my data, Sign out everywhere and Delete account: those are never behind a question.
     const ownProfile = page === 'user.html' && new URLSearchParams(location.search).get('u') === (getAuth() || {}).username;
-    if (st.setupFirst && !skipped && !partyLink && !ownProfile && !pushAsk && page !== 'watch-profile.html' && !(st.chosen === 'meet' && st.step === 'discovery_off' && onDiscover)) {
+    if (st.setupFirst && !skipped && !partyLink && !filmPage && !ownProfile && !pushAsk && page !== 'watch-profile.html' && !(st.chosen === 'meet' && st.step === 'discovery_off' && onDiscover)) {
       location.replace(st.chosen === 'meet' ? (st.step === 'discovery_off' ? 'social.html#discover' : 'watch-profile.html?start=public&meet=1') : 'watch-profile.html?start=public&gate=1');
       return;
     }
