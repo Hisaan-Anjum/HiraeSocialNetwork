@@ -568,7 +568,11 @@
     }
     $('next').onclick = () => {
       pendingAdds.forEach((add) => add());   // a film typed but not yet added counts for "pick at least one"
-      if (step === 2 && !state.genres.length && !state.favorite_titles.length && !(state.watchlist || []).length && !(state.music || []).length) { trackEvent('profile_step', { step, action: 'blocked' }); say('Pick at least one genre, or add a film, series or music you love, so people can see your taste.'); return; }
+      // No gate here any more (12-01). Step 2 demanded a genre or a film before Next, and in 14 days it BLOCKED
+      // 7 of the 14 people who reached it — the exact shape of the 11-22 step-1 loss, one screen along. The
+      // condition was already identical to canGoLive()'s second test, so it was asked twice: once in the middle
+      // of the wizard, where a stranger has no reason to care yet, and once at Finish beside the discovery
+      // switch, where it explains itself and still blocks a first-time profile. Only the first one cost us people.
       say(''); showStep(step + 1);
     };
     $('back').onclick = () => showStep(step - 1);
