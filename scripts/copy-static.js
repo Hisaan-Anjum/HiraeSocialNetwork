@@ -91,6 +91,7 @@ const FILES = [
   // site and the Help Centre cannot drift apart.
   'help.html',
   'site-help.js',
+  'theme-boot.js',   // Light / Dark / Auto for pages without the app's navigation (Help)
   'site-help.css',
   'dmca.html',
   'takedown.html',
