@@ -239,9 +239,34 @@
     body.has-app-nav .wp-save { bottom: calc(60px + env(safe-area-inset-bottom)); }
   }`;
 
+  // Herae's loading animation (founder 12-02: "a cool loading animation specific to the Herae brand" in place of "Loading…"):
+  // the H beating inside a turning magenta ring — the app draws the same. Any element whose whole text is "Loading…" gets it;
+  // the words stay for screen readers.
+  const LOADER_CSS = `.h-loading { color: transparent !important; min-height: 88px; display: grid !important; place-items: center; }
+  .h-loading::before { content: ""; grid-area: 1 / 1; width: 24px; height: 24px; background: url("herae-symbol.svg") center / contain no-repeat; animation: h-beat .62s ease-in-out infinite alternate; }
+  .h-loading::after { content: ""; grid-area: 1 / 1; width: 54px; height: 54px; border-radius: 50%; border: 3px solid rgba(214, 31, 105, .14); border-top-color: #D61F69; border-right-color: #FF6FA8; animation: h-turn 1.1s linear infinite; }
+  @keyframes h-beat { from { transform: scale(.88); } to { transform: scale(1.08); } }
+  @keyframes h-turn { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .h-loading::before, .h-loading::after { animation: none; } }`;
+  const isLoading = (t) => /^Loading(…|\.\.\.)$/.test(t.trim());
+  const markLoading = (e) => {
+    if (!e || e.nodeType !== 1) return;
+    if (!e.children.length) { e.classList.toggle('h-loading', isLoading(e.textContent)); return; }
+    for (const c of e.querySelectorAll('*')) if (!c.children.length && isLoading(c.textContent)) c.classList.add('h-loading');
+  };
+  function watchLoading() {
+    const st = document.createElement('style'); st.textContent = LOADER_CSS; document.head.append(st);
+    markLoading(document.body);
+    new MutationObserver((ms) => { for (const m of ms) {
+      if (m.type === 'characterData') markLoading(m.target.parentElement);
+      else { if (m.target.classList && m.target.classList.contains('h-loading')) markLoading(m.target); m.addedNodes.forEach(markLoading); } }
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+
   function build() {
     if (document.querySelector('.an-top')) return;
     const style = document.createElement('style'); style.textContent = css; document.head.append(style);
+    watchLoading();
     const top = document.createElement('header'); top.className = 'an-top'; top.setAttribute('role', 'banner');
     top.innerHTML = `<a class="an-brand" href="memories.html" aria-label="herae — home"><img src="herae-logo-on-dark.svg" alt="herae"></a>
       <nav class="an-links" aria-label="Main">${TOP.map(([t, h, i]) => `<a href="${h}" data-key="${i}">${svg(i)}<span>${t}</span></a>`).join('')}</nav>
