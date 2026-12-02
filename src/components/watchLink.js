@@ -46,7 +46,7 @@ export async function mountWatchLink(anchor, { inviteBox = true } = {}) {
     <div class="watch-link-title">Watch something together now</div>
     <div class="watch-link-sub">Paste the link to the movie or video (Netflix, Prime Video, YouTube or almost any site)${contacts.length > 1 ? ' and pick who to watch with' : ` and we'll invite ${escapeHtml(contacts[0].username)}`}. Herae opens it, keeps you both in sync, and puts your call beside it.</div>
     <form class="watch-link-row" novalidate>
-      <input type="url" class="watch-link-url" placeholder="https://… paste the movie link" aria-label="Movie or video link" required>
+      <input type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" class="watch-link-url" placeholder="Paste a link — netflix.com/… or any site" aria-label="Movie or video link" required>
       <button type="submit" class="watch-link-go" aria-label="Watch together" title="Watch together">${icon('arrowRight', 22)}</button>
       ${pick}
     </form>
@@ -55,9 +55,12 @@ export async function mountWatchLink(anchor, { inviteBox = true } = {}) {
   const note = box.querySelector('.watch-link-note');
   box.querySelector('form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const url = box.querySelector('.watch-link-url').value.trim();
+    // "flixmomo.bet" or "netflix.com/title/…" works as well as a full link (founder 12-03)
+    const typed = box.querySelector('.watch-link-url').value.trim();
+    const url = /^https?:\/\/\S+\.\S+/i.test(typed) ? typed
+      : /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(:\d+)?([/?#]\S*)?$/i.test(typed) ? 'https://' + typed : null;
     const who = box.querySelector('.watch-link-who').value;
-    if (!/^https?:\/\/\S+\.\S+/i.test(url)) { note.textContent = 'Paste the full link, starting with https://'; return; }
+    if (!url) { note.textContent = 'That doesn\'t look like a link. Try something like netflix.com'; return; }
     const btn = box.querySelector('button'); btn.disabled = true; note.textContent = 'Opening it…';
     const r = await handOffToExtension(url, who, { timeoutMs: 1500 });
     btn.disabled = false;
