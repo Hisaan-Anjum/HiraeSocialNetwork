@@ -7,6 +7,11 @@
 // window.HERAE_APP in scripts, html.in-herae-app in CSS. The app runs Herae itself, so it is never "a phone that can't".
 const HERAE_APP = typeof navigator !== 'undefined' && /HeraeAndroid\//.test(navigator.userAgent);
 if (typeof window !== 'undefined') { window.HERAE_APP = HERAE_APP; if (HERAE_APP) document.documentElement.classList.add('in-herae-app'); }
+// Installed from Google Play (the app adds HeraePlay to its user agent): nothing is sold in the app — Play's payments
+// policy. The plan pages say so instead of offering a checkout; people who subscribed on the website keep their plan.
+if (typeof window !== 'undefined' && /HeraePlay\b/.test(navigator.userAgent) && /\/(upgrade|pricing|pay)(\.html)?$/.test(location.pathname)) {
+  document.addEventListener('DOMContentLoaded', () => { document.body.innerHTML = '<main style="max-width:520px;margin:18vh auto;padding:0 24px;text-align:center;font:16px/1.5 system-ui,sans-serif"><h1 style="font-size:24px">Herae Together isn\u2019t sold in this app.</h1><p><a href="app.html">Back to Herae</a></p></main>'; });
+}
 
 const AUTH_KEY = 'moments_auth'; // { token, username, serverUrl }
 const SERVER_URL_KEY = 'moments_server_url';
