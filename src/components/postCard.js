@@ -52,7 +52,7 @@ export function renderPostCard(post) {
     <header class="pc-head">
       ${renderAvatarLink({ username: post.username, avatarUrl: post.avatarUrl }, { size: 'md' })}
       <div class="pc-who">
-        <div class="pc-name">${renderUserLink(post.username, { label: name })}${post.displayName ? ` <span class="pc-handle">@${escapeHtml(post.username)}</span>` : ''}${friendChip(post)}</div>
+        <div class="pc-name">${renderUserLink(post.username, { label: name })}${post.supporter ? ` <span class="pc-supporter" title="Supports Herae with Together">${icon('heart', 12)}</span>` : ''}${post.displayName ? ` <span class="pc-handle">@${escapeHtml(post.username)}</span>` : ''}${friendChip(post)}</div>
         <div class="pc-sub"><time datetime="${escapeHtml(post.createdAt)}">${escapeHtml(formatRelative(post.createdAt))}</time>${post.editedAt ? ' · edited' : ''}
           · <span class="pc-aud" title="${escapeHtml(a.help)}">${icon(a.icon, 13)} ${a.label}</span>${post.hidden ? ' · <span class="pc-hidden">Hidden while it’s reviewed</span>' : ''}</div>
       </div>
