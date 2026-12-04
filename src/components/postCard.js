@@ -11,7 +11,7 @@ import { renderStars } from './starRating.js';
 import { renderReactionRow } from './reactions.js';
 import { AUDIENCES } from './composer.js';
 
-const { mediaUrl, updatePost, deletePost, reportContent } = window;
+const { mediaUrl, updatePost, deletePost, reportContent, requestContact } = window;
 const REASONS = [['inappropriate', 'Nudity or something inappropriate'], ['harassment', 'Harassment or hate'], ['spam', 'Spam'],
   ['privacy', 'It shares someone’s private information'], ['impersonation', 'Pretending to be someone'], ['other', 'Something else']];
 
@@ -36,6 +36,14 @@ function renderMedia(post) {
     </button>`).join('')}</div>`;
 }
 
+// a post is where people meet (COMMUNITY-PLAN: connect): one tap to ask its author to be friends
+function friendChip(post) {
+  if (post.isMine || !post.contact || post.contact === 'friends') return '';
+  if (post.contact === 'requested') return ' <span class="pc-friend is-sent">Requested</span>';
+  if (post.contact === 'asked_you') return ` <a class="pc-friend" href="contacts.html">${icon('userPlus', 13)} Accept</a>`;
+  return ` <button type="button" class="pc-friend" data-post-act="addfriend">${icon('userPlus', 13)} Add friend</button>`;
+}
+
 export function renderPostCard(post) {
   const a = AUDIENCES[post.visibility] || AUDIENCES.public;
   const name = post.displayName || post.username;
@@ -44,7 +52,7 @@ export function renderPostCard(post) {
     <header class="pc-head">
       ${renderAvatarLink({ username: post.username, avatarUrl: post.avatarUrl }, { size: 'md' })}
       <div class="pc-who">
-        <div class="pc-name">${renderUserLink(post.username, { label: name })}${post.displayName ? ` <span class="pc-handle">@${escapeHtml(post.username)}</span>` : ''}</div>
+        <div class="pc-name">${renderUserLink(post.username, { label: name })}${post.displayName ? ` <span class="pc-handle">@${escapeHtml(post.username)}</span>` : ''}${friendChip(post)}</div>
         <div class="pc-sub"><time datetime="${escapeHtml(post.createdAt)}">${escapeHtml(formatRelative(post.createdAt))}</time>${post.editedAt ? ' · edited' : ''}
           · <span class="pc-aud" title="${escapeHtml(a.help)}">${icon(a.icon, 13)} ${a.label}</span>${post.hidden ? ' · <span class="pc-hidden">Hidden while it’s reviewed</span>' : ''}</div>
       </div>
@@ -88,6 +96,15 @@ export function attachPostCardHandlers(container, { onDeleted } = {}) {
     const act = e.target.closest('[data-post-act]');
     if (!act) return;
     const id = card.dataset.postId;
+    if (act.dataset.postAct === 'addfriend') {
+      act.disabled = true;
+      try {
+        await requestContact(card.dataset.postOwner);
+        container.querySelectorAll(`.post-card[data-post-owner="${CSS.escape(card.dataset.postOwner)}"] [data-post-act="addfriend"]`)
+          .forEach((b) => { b.outerHTML = '<span class="pc-friend is-sent">Requested</span>'; });
+      } catch (err) { act.disabled = false; window.alert(err.message); }
+      return;
+    }
     if (act.dataset.postAct === 'report') {   // the reason, then it's sent
       menu.innerHTML = '<div class="pc-menu-title">Why are you reporting it?</div>' + REASONS.map(([k, l]) =>
         `<button type="button" role="menuitem" data-post-act="reportwhy" data-why="${k}">${l}</button>`).join('');
