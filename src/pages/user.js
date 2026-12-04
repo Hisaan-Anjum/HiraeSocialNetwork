@@ -29,11 +29,14 @@ import { mountPairNights } from '../components/pairNights.js';
 import { mountWatchlist } from '../watchlist/panel.js';
 import { fetchPersonalWatchlist, mountPersonalWatchlist } from '../watchlist/personal.js';
 import { lockScroll } from '../lib/scrollLock.js';
+import { mountComposer } from '../components/composer.js';
+import { renderPostCard, attachPostCardHandlers } from '../components/postCard.js';
+import { icon } from '../lib/icons.js';
 
 const {
   requireAuth, logout, getPostsByUser, getUserProfile,
   requestContact, acceptContactRequest, removeContact, openChatWith,
-  deleteAccount, clearAuth, signOutEverywhere,
+  deleteAccount, clearAuth, signOutEverywhere, getUserPosts, saveWatchProfile, mediaUrl,
 } = window;
 
 const auth = requireAuth();
@@ -44,7 +47,7 @@ const headerEl = document.getElementById('profileHeader');
 
 const target = (new URLSearchParams(window.location.search).get('u') || '').toLowerCase().trim();
 
-const state = { cursor: undefined, done: false, loading: false, profile: null, sessionsSeen: [] };
+const state = { cursor: undefined, done: false, loading: false, profile: null, sessionsSeen: [], tab: 'posts' };
 
 // The premium Relationship Memory section lives above the feed. One container,
 // re-mounted whenever the profile (and so the relationship) changes — e.g. the
@@ -97,7 +100,7 @@ async function mountWatchlistColumn() {
   if (!wants) {
     // Nothing to show — put the feed back to full width if a previous render had split it.
     if (splitEl) {
-      splitEl.parentNode.insertBefore(contentEl, splitEl);
+      for (const x of [...feedHead(), contentEl]) splitEl.parentNode.insertBefore(x, splitEl);
       splitEl.parentNode.insertBefore(sentinelEl, splitEl);
       splitEl.remove();
       splitEl = null; watchlistEl = null;
@@ -114,7 +117,7 @@ async function mountWatchlistColumn() {
     feedCol.className = 'profile-split-main';
     contentEl.parentNode.insertBefore(splitEl, contentEl);
     splitEl.append(watchlistEl, feedCol);
-    feedCol.append(contentEl, sentinelEl); // moved, not recreated
+    feedCol.append(...feedHead(), contentEl, sentinelEl); // moved, not recreated (the composer and tabs travel with the feed)
   }
   watchlistEl.innerHTML = '';
   const name = profile.username;
@@ -155,6 +158,7 @@ if (auth) {
   attachMediaTileHandlers(contentEl, { viewerOptsFor: momentViewerOpts });
   attachCarouselHandlers(contentEl);
   attachPostActionHandlers(contentEl);
+  attachPostCardHandlers(contentEl);
   // Sharing a night from a profile. The handler is delegated and needs the
   // sessions this page rendered — without it the button was inert here, which
   // is worse than not offering it: a control that does nothing reads as the
@@ -185,16 +189,18 @@ function renderHeader(profile) {
           ${renderAvatar(profile, { size: 'xl', className: 'profile-avatar' })}
         </div>
         <div class="profile-headtext">
-          <h1 class="profile-name">${escapeHtml(profile.username)}</h1>
+          <h1 class="profile-name">${escapeHtml(profile.displayName || profile.username)}${profile.displayName ? ` <span class="pc-handle">@${escapeHtml(profile.username)}</span>` : ''}</h1>
           <div class="profile-meta">
             <span class="profile-presence ${profile.online ? 'is-online' : ''}">${profile.online ? '● Online' : 'Offline'}</span>
             ${profile.joinedAt ? `<span class="profile-joined">Joined ${formatDate(profile.joinedAt)}</span>` : ''}
           </div>
           <div class="profile-stats">
-            <div class="profile-stat"><span class="profile-stat-num">${counts.sessions}</span> sessions</div>
+            <div class="profile-stat"><span class="profile-stat-num">${counts.nights || 0}</span> nights together</div>
+            <div class="profile-stat"><span class="profile-stat-num">${counts.posts || 0}</span> posts</div>
+            <div class="profile-stat" title="Likes on their posts"><span class="profile-stat-num">${counts.popcorn || 0}</span> likes</div>
             <div class="profile-stat"><span class="profile-stat-num">${counts.moments}</span> moments</div>
-            <div class="profile-stat"><span class="profile-stat-num">${counts.reviews}</span> reviews</div>
           </div>
+          <div id="pageAbout"></div>
           ${conf?.note ? `<div class="profile-contact-note">${escapeHtml(conf.note)}</div>` : ''}
         </div>
         <div class="profile-actions" id="profileActions">
@@ -207,6 +213,7 @@ function renderHeader(profile) {
       </div>
     </header>`;
 
+  renderAbout(profile);
   // Your own profile is where you manage your picture — same page a viewer
   // sees, so what you set is exactly what they get.
   if (profile.isMe) {
@@ -223,6 +230,84 @@ function renderHeader(profile) {
     btn.addEventListener('click', () => runContactAction(btn.dataset.action, btn));
   });
 
+}
+
+// ── About and film taste (COMMUNITY-PLAN §2) ─────────────────────────
+const WHEN = { weekday_evenings: 'Weekday evenings', weekend_days: 'Weekend days', weekend_evenings: 'Weekend evenings', late_nights: 'Late nights', flexible: 'Any time' };
+function renderAbout(profile) {
+  const el = document.getElementById('pageAbout'); if (!el) return;
+  const t = profile.taste;
+  const tasteHtml = t ? `
+    <div class="pg-taste">
+      ${t.favorites.length ? `<div><div class="pg-label">Favourite films</div><div class="pg-favs">${t.favorites.map((f) => `
+        <a class="pg-fav" ${f.id ? `href="movie.html?id=${f.id}"` : ''} title="${escapeHtml(f.title)}">${f.posterUrl ? `<img src="${escapeHtml(mediaUrl(f.posterUrl))}" alt="" loading="lazy">` : `<span class="pg-fav-ph">${icon('film', 20)}</span>`}<span>${escapeHtml(f.title)}</span></a>`).join('')}</div></div>` : ''}
+      ${t.genres.length ? `<div><div class="pg-label">Loves</div><div class="pg-chips">${t.genres.map((g) => `<span class="pg-chip">${escapeHtml(g)}</span>`).join('')}</div></div>` : ''}
+      ${t.creators.length ? `<div><div class="pg-label">Favourite creators</div><div class="pg-chips">${t.creators.map((g) => `<span class="pg-chip">${escapeHtml(g)}</span>`).join('')}</div></div>` : ''}
+      ${t.languages.length || t.when.length ? `<div class="pg-chips">${t.languages.map((g) => `<span class="pg-chip">${icon('globe', 12)} ${escapeHtml(g)}</span>`).join('')}${t.when.map((w) => `<span class="pg-chip">${icon('clock', 12)} ${escapeHtml(WHEN[w] || w)}</span>`).join('')}</div>` : ''}
+    </div>` : '';
+  if (!profile.isMe) { el.innerHTML = (profile.about ? `<div class="pg-about">${escapeHtml(profile.about)}</div>` : '') + tasteHtml; return; }
+  // your own page: edit About in place; say plainly whether the page shows it
+  el.innerHTML = `
+    ${profile.about ? `<div class="pg-about">${escapeHtml(profile.about)}</div><button type="button" class="pg-add" data-about="edit">${icon('edit', 14)} Edit About</button>`
+      : `<button type="button" class="pg-add" data-about="edit">${icon('plus', 14)} Add an About — a line about you and what you love to watch</button>`}
+    ${tasteHtml}
+    ${t && !(t.genres.length || t.favorites.length) ? `<a class="pg-add" href="watch-profile.html">${icon('film', 14)} Add your favourite films and genres</a>` : ''}
+    <div class="pg-taste-off">${profile.pageTaste ? `${icon('globe', 13)} Your About and film taste show on your page.` : `${icon('lock', 13)} Your About and film taste are hidden from your page.`}
+      <button type="button" class="btn btn-ghost" data-about="toggle">${profile.pageTaste ? 'Hide them' : 'Show them on my page'}</button></div>`;
+  el.onclick = async (e) => {
+    const b = e.target.closest('[data-about]'); if (!b) return;
+    if (b.dataset.about === 'toggle') {
+      b.disabled = true;
+      try { await saveWatchProfile({ page_taste: !profile.pageTaste }); await loadProfile(); } catch (err) { window.alert(err.message); b.disabled = false; }
+      return;
+    }
+    if (b.dataset.about === 'edit') {
+      el.innerHTML = `<div class="pg-about-edit"><textarea maxlength="280" placeholder="A line about you and what you love to watch">${escapeHtml(profile.about || '')}</textarea>
+        <div class="pg-row"><button type="button" class="btn btn-primary" data-about="save">Save</button><button type="button" class="btn btn-ghost" data-about="cancel">Cancel</button>
+        <span class="pg-taste-off">${icon('globe', 13)} Shown on your page to anyone signed in to Herae</span></div></div>`;
+      el.querySelector('textarea').focus();
+    } else if (b.dataset.about === 'cancel') renderAbout(profile);
+    else if (b.dataset.about === 'save') {
+      b.disabled = true;
+      try { await saveWatchProfile({ bio: el.querySelector('textarea').value, page_taste: true }); await loadProfile(); }
+      catch (err) { window.alert(err.message); b.disabled = false; }
+    }
+  };
+}
+
+// ── Posts / Nights tabs ───────────────────────────────────────────────
+let tabsEl = null, pageComposerEl = null;
+const feedHead = () => [pageComposerEl, tabsEl].filter(Boolean);
+function mountTabs() {
+  if (!tabsEl) {
+    tabsEl = document.createElement('div'); tabsEl.className = 'pg-tabs'; tabsEl.setAttribute('role', 'tablist');
+    contentEl.before(tabsEl);
+    tabsEl.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b && b.dataset.tab !== state.tab) { state.tab = b.dataset.tab; paintTabs(); resetFeed(); } });
+  }
+  if (state.profile && state.profile.isMe && !pageComposerEl) {
+    pageComposerEl = document.createElement('div');
+    tabsEl.before(pageComposerEl);
+    mountComposer(pageComposerEl, { me: { username: auth.username, avatarUrl: state.profile.avatarUrl }, from: 'page',
+      onPosted: (post) => { if (state.tab !== 'posts') { state.tab = 'posts'; paintTabs(); resetFeed(); } else { contentEl.querySelector('.empty-state')?.remove(); contentEl.insertAdjacentHTML('afterbegin', renderPostCard(post)); } } });
+  }
+  paintTabs();
+}
+function paintTabs() {
+  tabsEl.innerHTML = [['posts', 'Posts'], ['nights', 'Nights']].map(([k, l]) => `<button type="button" role="tab" class="pg-tab" data-tab="${k}" aria-selected="${state.tab === k}">${l}</button>`).join('');
+}
+
+async function loadPostsPage(isFirstPage) {
+  const { posts, nextCursor } = await getUserPosts(target, state.cursor);
+  state.cursor = nextCursor; state.done = nextCursor == null;
+  if (isFirstPage && !posts.length) {
+    const isMe = state.profile?.isMe;
+    contentEl.innerHTML = renderEmptyState('edit', isMe ? 'No posts yet. Write your first one above — what did you watch last?' : `${escapeHtml(state.profile?.displayName || target)} hasn't posted anything you can see yet.`);
+    sentinelEl.classList.add('hidden');
+    return;
+  }
+  const html = posts.map(renderPostCard).join('');
+  if (isFirstPage) contentEl.innerHTML = html; else contentEl.insertAdjacentHTML('beforeend', html);
+  sentinelEl.textContent = state.done ? "That's everything" : 'Loading more…';
 }
 
 // ── Delete account ─────────────────────────────────────────────────────
@@ -376,6 +461,7 @@ async function loadProfile() {
   document.getElementById('brandSub').textContent = `${profile.username}'s profile`;
   renderHeader(profile);
   mountMemories();
+  mountTabs();
 }
 
 // ── Their content (the shared feed pipeline) ─────────────────────────
@@ -443,6 +529,7 @@ async function loadMore(isFirstPage = false) {
   if (!sentinelEl.querySelector('button')) sentinelEl.textContent = 'Loading more…';
 
   try {
+    if (state.tab === 'posts') { await loadPostsPage(isFirstPage); return; }
     const { moments, nextCursor } = await getPostsByUser(target, state.cursor);
     state.cursor = nextCursor;
     state.done = nextCursor == null;

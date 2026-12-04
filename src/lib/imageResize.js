@@ -51,3 +51,44 @@ export async function fileToAvatarDataUrl(file) {
   // gain at this size, and the server accepts jpeg/png/webp either way.
   return canvas.toDataURL('image/jpeg', JPEG_QUALITY);
 }
+
+// A post's photo: keeps its shape, longest side at most 1600 px (sharp on a phone, ~200-500 KB as JPEG).
+const POST_MAX_SIDE = 1600;
+export async function fileToPostDataUrl(file) {
+  if (!file) throw new Error('No file selected.');
+  if (!/^image\//.test(file.type)) throw new Error('Please choose an image file.');
+  if (file.size > 30 * 1024 * 1024) throw new Error('That image is too large (max 30MB).');
+  const img = await loadImage(file);
+  const scale = Math.min(1, POST_MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', JPEG_QUALITY);
+}
+
+// A post's video: the file as it is (MP4 or WebM, 30 MB at most), its length, and its first frame as the poster.
+// shortcut: no re-encoding on the phone, so a long 1080p clip is refused by size; upgrade to a streamed upload if
+// people hit the size limit often (post_cap_hit / the error rate says).
+export async function fileToPostVideo(file) {
+  if (!file) throw new Error('No file selected.');
+  if (!/^video\/(mp4|webm)$/.test(file.type)) throw new Error('Please choose an MP4 or WebM video.');
+  if (file.size > 30 * 1024 * 1024) throw new Error('That video is too big (30 MB at most). Try a shorter clip.');
+  const url = URL.createObjectURL(file);
+  try {
+    const v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+    await new Promise((resolve, reject) => { v.onloadeddata = resolve; v.onerror = () => reject(new Error("That video can't be read.")); });
+    const durationMs = Math.round((v.duration || 0) * 1000);
+    await new Promise((resolve) => { v.onseeked = resolve; v.currentTime = Math.min(0.5, (v.duration || 1) / 2); setTimeout(resolve, 1500); });
+    const scale = Math.min(1, 960 / Math.max(v.videoWidth || 1, v.videoHeight || 1));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round((v.videoWidth || 640) * scale)); c.height = Math.max(1, Math.round((v.videoHeight || 360) * scale));
+    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+    const poster = c.toDataURL('image/jpeg', 0.8);
+    const video = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => reject(new Error("That video can't be read.")); r.readAsDataURL(file); });
+    return { video, poster, durationMs };
+  } finally { URL.revokeObjectURL(url); }
+}

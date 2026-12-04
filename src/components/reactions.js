@@ -20,8 +20,10 @@ import { renderUserLink } from './userLink.js';
 // isn't a module itself.
 const {
   toggleMomentLike, commentOnMoment, toggleReviewLike, commentOnReview,
-  updateComment, deleteComment,
+  updateComment, deleteComment, togglePostLike, commentOnPost,
 } = window;
+const LIKE = { moment: (id) => toggleMomentLike(id), review: (id) => toggleReviewLike(id), post: (id) => togglePostLike(id) };
+const COMMENT = { moment: (id, t) => commentOnMoment(id, t), review: (id, t) => commentOnReview(id, t), post: (id, t) => commentOnPost(id, t) };
 
 // One comment line: the author's picture and clickable name, the text, and
 // — only when the server said `canEdit` — an edit/delete pair. canEdit is a
@@ -34,9 +36,9 @@ export function renderCommentLine(c) {
         <span class="comment-author">${renderUserLink(c.username)}</span>
         <span class="comment-text">${escapeHtml(c.text)}</span>
       </div>
-      ${c.canEdit ? `
+      ${c.canEdit || c.canRemove ? `
         <div class="comment-actions">
-          <button class="comment-edit-btn icon-btn" title="Edit comment" aria-label="Edit comment">${icon('edit', 15)}</button>
+          ${c.canEdit ? `<button class="comment-edit-btn icon-btn" title="Edit comment" aria-label="Edit comment">${icon('edit', 15)}</button>` : ''}
           <button class="comment-delete-btn icon-btn" title="Delete comment" aria-label="Delete comment">${icon('trash', 15)}</button>
         </div>` : ''}
     </div>
@@ -78,8 +80,7 @@ export function attachReactionHandlers(container) {
       const { postType, postId } = likeBtn.dataset;
       likeBtn.disabled = true;
       try {
-        const toggle = postType === 'moment' ? toggleMomentLike : toggleReviewLike;
-        const { liked } = await toggle(postId);
+        const { liked } = await LIKE[postType](postId);
         const countEl = likeBtn.querySelector('.like-count');
         const current = parseInt(countEl.textContent, 10) || 0;
         countEl.textContent = String(current + (liked ? 1 : -1));
@@ -116,8 +117,7 @@ export function attachReactionHandlers(container) {
       if (!text) return;
       submitBtn.disabled = true;
       try {
-        const post = postType === 'moment' ? commentOnMoment : commentOnReview;
-        const comment = await post(postId, text);
+        const comment = await COMMENT[postType](postId, text);
         const block = row.closest('.comments-block');
         const list = block.querySelector('.comments-list');
         if (list.querySelector('.comment-empty')) list.innerHTML = '';

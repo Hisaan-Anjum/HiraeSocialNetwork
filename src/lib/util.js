@@ -4,9 +4,8 @@
 'use strict';
 
 export function escapeHtml(s) {
-  const div = document.createElement('div');
-  div.textContent = s == null ? '' : String(s);
-  return div.innerHTML;
+  // quotes too: results go into attributes (href="…", title="…", data-…='…'), where textContent→innerHTML left " and ' raw
+  return (s == null ? '' : String(s)).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 
 export function initials(name) {

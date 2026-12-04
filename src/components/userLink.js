@@ -11,7 +11,7 @@ import { profileHref } from './avatar.js';
 export function renderUserLink(username, opts = {}) {
   if (!username) return '';
   const cls = `user-link ${opts.className || ''}`.trim();
-  return `<a class="${cls}" href="${profileHref(username)}">${escapeHtml(username)}</a>`;
+  return `<a class="${cls}" href="${profileHref(username)}">${escapeHtml(opts.label || username)}</a>`;   // label: a display name
 }
 
 // A participant list ("alice & bob") with every name individually

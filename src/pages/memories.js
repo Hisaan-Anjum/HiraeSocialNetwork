@@ -24,10 +24,12 @@ import { mountGetStarted, getStartedShows } from '../components/getStarted.js';
 import { mountFoundVia } from '../components/foundVia.js';
 import { mountPlanNext } from '../components/planNext.js';
 import { mountWatchLink } from '../components/watchLink.js';
+import { mountComposer } from '../components/composer.js';
+import { renderPostCard, attachPostCardHandlers } from '../components/postCard.js';
 
 const {
   requireAuth, logout, getFeed, getSessionsMine, getRecommendations, getFeaturedRecommendation,
-  getUserProfile,
+  getUserProfile, getPostFeed,
 } = window;
 
 const auth = requireAuth();
@@ -49,6 +51,10 @@ const state = {
   itemsRendered: 0, // real (non-recommendation) cards rendered, for the every-Nth placement
   loading: false,
   includeContactsFeed: true,
+  mode: 'foryou',          // foryou (ranked posts, COMMUNITY-PLAN §3) | everyone (nights) | mine
+  postCursor: undefined,
+  postsDone: false,
+  postIds: new Set(),
 };
 
 const contentEl = document.getElementById('content');
@@ -68,15 +74,11 @@ if (auth) {
     (id) => allSessionsSeen.find((x) => x.clientSessionId === id) || null);
   initSearch({ getSessions: () => allSessionsSeen });
 
+  attachPostCardHandlers(contentEl);
   document.querySelectorAll('.feed-scope-tab').forEach((tab) => {
-    tab.addEventListener('click', () => {
-      if (tab.dataset.scope === (state.includeContactsFeed ? 'everyone' : 'mine')) return;
-      document.querySelectorAll('.feed-scope-tab').forEach((t) => t.classList.remove('feed-scope-tab-active'));
-      tab.classList.add('feed-scope-tab-active');
-      state.includeContactsFeed = tab.dataset.scope === 'everyone';
-      resetAndLoad();
-    });
+    tab.addEventListener('click', () => selectTab(tab.dataset.scope));
   });
+  mountHomeComposer();
 
   loadMyPanel();
   loadHero();
@@ -193,7 +195,75 @@ function nextRecommendation() {
   return rec;
 }
 
+function selectTab(scope) {
+  if (scope === state.mode) return;
+  document.querySelectorAll('.feed-scope-tab').forEach((t) => t.classList.toggle('feed-scope-tab-active', t.dataset.scope === scope));
+  state.mode = scope;
+  state.includeContactsFeed = scope === 'everyone';
+  resetAndLoad();
+}
+
+// Writing a post, right at the top of Home (founder 12-05: "super simple, like Twitter or Facebook"). A new post shows at
+// once at the top of For you.
+let composer = null;
+async function mountHomeComposer() {
+  const el = document.getElementById('composer'); if (!el) return;
+  let avatarUrl = null;
+  try { avatarUrl = (await getUserProfile(auth.username)).avatarUrl; } catch (e) { /* the initial is fine */ }
+  composer = mountComposer(el, {
+    me: { username: auth.username, avatarUrl }, from: 'home',
+    onPosted: (post) => {
+      if (state.mode !== 'foryou') selectTab('foryou');
+      else { contentEl.querySelector('.empty-state')?.remove(); contentEl.insertAdjacentHTML('afterbegin', renderPostCard(post)); state.postIds.add(post.id); }
+    },
+  });
+}
+
+async function loadPosts(isFirstPage) {
+  if (state.loading || state.postsDone) return;
+  state.loading = true;
+  sentinelEl.classList.remove('hidden'); sentinelEl.textContent = 'Loading more…';
+  try {
+    const { posts, nextCursor } = await getPostFeed(state.postCursor);
+    state.postCursor = nextCursor; state.postsDone = nextCursor == null;
+    const fresh = posts.filter((p) => !state.postIds.has(p.id));
+    fresh.forEach((p) => state.postIds.add(p.id));
+    if (isFirstPage && !fresh.length) {
+      contentEl.innerHTML = `<div class="empty-state post-empty"><div class="empty-title">Nothing here yet — start it</div>
+        <p>Post what you watched last, a film you love, or a photo from movie night. The people you watch with see it first.</p>
+        <div class="post-empty-acts"><button class="btn btn-primary" data-empty="write">Write a post</button>
+        <a class="btn btn-ghost" href="social.html">Meet people who love films</a></div></div>`;
+      contentEl.querySelector('[data-empty="write"]').addEventListener('click', () => { composer && composer.focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      sentinelEl.classList.add('hidden');
+      return;
+    }
+    const html = [];
+    for (const p of fresh) {
+      html.push(renderPostCard(p));
+      state.itemsRendered += 1;
+      if (state.itemsRendered % RECOMMENDATION_EVERY === 0) { const rec = nextRecommendation(); if (rec) html.push(renderRecommendationCard(rec)); }
+    }
+    if (isFirstPage) contentEl.innerHTML = html.join(''); else contentEl.insertAdjacentHTML('beforeend', html.join(''));
+    if (state.postsDone) {
+      sentinelEl.innerHTML = 'You’re all caught up · <a href="social.html">Meet new people</a> · <a href="#" data-to-nights>See your nights</a>';
+      sentinelEl.querySelector('[data-to-nights]').addEventListener('click', (e) => { e.preventDefault(); selectTab('everyone'); window.scrollTo({ top: 0 }); });
+    }
+  } catch (err) {
+    if (isFirstPage) contentEl.innerHTML = renderErrorState(err.message);
+    sentinelEl.classList.add('hidden');
+  } finally {
+    state.loading = false;
+  }
+}
+
 function resetAndLoad() {
+  if (state.mode === 'foryou') {
+    state.postCursor = undefined; state.postsDone = false; state.postIds = new Set(); state.itemsRendered = 0; state.recIndex = 0;
+    state.ownDone = true; state.feedDone = true;
+    contentEl.innerHTML = renderFeedSkeletons(3);
+    loadPosts(true);
+    return;
+  }
   state.ownSessionIds = new Set();
   state.ownCursor = undefined;
   state.ownDone = false;
@@ -210,6 +280,7 @@ function resetAndLoad() {
 // by recency, and renders — used both for the very first page and every
 // subsequent IntersectionObserver-triggered load.
 async function loadMore(isFirstPage = false) {
+  if (state.mode === 'foryou') return loadPosts(isFirstPage);
   if (state.loading || (state.ownDone && state.feedDone)) return;
   state.loading = true;
   sentinelEl.classList.remove('hidden');
@@ -276,7 +347,7 @@ async function loadMore(isFirstPage = false) {
 
 if ('IntersectionObserver' in window) {
   const io = new IntersectionObserver((entries) => {
-    if (entries[0].isIntersecting && !(state.ownDone && state.feedDone)) loadMore(false);
+    if (entries[0].isIntersecting && (state.mode === 'foryou' ? !state.postsDone : !(state.ownDone && state.feedDone))) loadMore(false);
   }, { rootMargin: '400px 0px' });
   io.observe(sentinelEl);
 } else {

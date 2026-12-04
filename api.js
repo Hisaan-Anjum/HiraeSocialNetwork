@@ -1063,3 +1063,41 @@ async function claimPendingReferral() {
   } catch (e) { return null; }
 }
 if (pendingReferral() && getAuth()) claimPendingReferral();
+
+// ── Posts (COMMUNITY-PLAN): text, photos or a short video, maybe about a film; public / friends / only me ──
+function uploadPostMedia(media) {
+  return apiRequest('/api/posts/media', { method: 'POST', body: JSON.stringify(media) });
+}
+function dropPostMedia(id) {
+  return apiRequest(`/api/posts/media/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+function createPost(post) {
+  return apiRequest('/api/posts', { method: 'POST', body: JSON.stringify(post) });
+}
+function getPostFeed(cursor) {
+  return apiRequest(`/api/posts/feed${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
+}
+function getUserPosts(username, cursor) {
+  return apiRequest(`/api/posts/by/${encodeURIComponent(username)}${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
+}
+function getPost(id) {
+  return apiRequest(`/api/posts/${encodeURIComponent(id)}`);
+}
+function updatePost(id, changes) {
+  return apiRequest(`/api/posts/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(changes) });
+}
+function deletePost(id) {
+  return apiRequest(`/api/posts/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+function togglePostLike(id) {
+  return apiRequest(`/api/posts/${encodeURIComponent(id)}/like`, { method: 'POST' });
+}
+function commentOnPost(id, text) {
+  return apiRequest(`/api/posts/${encodeURIComponent(id)}/comments`, { method: 'POST', body: JSON.stringify({ text }) });
+}
+function reportContent(report) {
+  return apiRequest('/api/safety/reports', { method: 'POST', body: JSON.stringify(report) });
+}
+function saveWatchProfile(changes) {
+  return apiRequest('/api/profile/watch', { method: 'PUT', body: JSON.stringify(changes) });
+}
