@@ -1086,6 +1086,19 @@ function getPost(id) {
 function updatePost(id, changes) {
   return apiRequest(`/api/posts/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(changes) });
 }
+// A film's reviews and posts: catalogue films by id, any other film by its title. First page carries { summary }.
+function getFilmPosts(film, cursor) {
+  const c = cursor != null ? `cursor=${encodeURIComponent(cursor)}` : '';
+  return film && film.id ? apiRequest(`/api/posts/film/${encodeURIComponent(film.id)}${c ? `?${c}` : ''}`)
+    : apiRequest(`/api/posts/film?title=${encodeURIComponent((film && film.title) || '')}${c ? `&${c}` : ''}`);
+}
+function getTopCreators() {
+  return apiRequest('/api/posts/top-creators');
+}
+// A session review's own privacy: 'private' (just the people who were there), 'friends', 'public'.
+function setReviewVisibility(reviewId, visibility, film) {
+  return apiRequest(`/api/reviews/${encodeURIComponent(reviewId)}/visibility`, { method: 'PATCH', body: JSON.stringify({ visibility, film }) });
+}
 function deletePost(id) {
   return apiRequest(`/api/posts/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }

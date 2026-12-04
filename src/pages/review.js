@@ -22,7 +22,6 @@ import { openShareSheet } from '../components/shareSheet.js';
 import { mountFoundVia } from '../components/foundVia.js';
 import { mountPlanNext } from '../components/planNext.js';
 import { mountRateHerae, RATE_ASKED_KEY as RATE_KEY } from '../components/rateHerae.js';
-import { AUDIENCES } from '../components/composer.js';
 
 const { requireAuth, getSessionDetail, postReview, getUserProfile } = window;
 
@@ -110,33 +109,32 @@ function applySessionLink({ linked, title } = {}) {
   }
 }
 
-// COMMUNITY-PLAN phase 4: the end of a night is the first-post moment. The review can also go on your page as a post, the
-// film tagged with your stars. On by default and plainly labelled with who sees it (the founder: public by default, but clear,
-// with a dropdown), once per night.
-const POSTED = (sid) => `herae_review_posted_${sid}`;
-function alsoPostHtml(myReview) {
-  const sid = getSessionIdFromUrl();
-  if (myReview || localStorage.getItem(POSTED(sid))) return '';
-  const aud = AUDIENCES[localStorage.getItem('herae_post_audience')] ? localStorage.getItem('herae_post_audience') : 'public';
-  return `<div class="review-also-post">
-    <label><input type="checkbox" id="alsoPost" checked> Also post it on my Herae page</label>
-    <select id="alsoPostAud" aria-label="Who can see the post">${Object.entries(AUDIENCES).map(([k, a]) =>
-      `<option value="${k}"${k === aud ? ' selected' : ''}>${a.label}: ${a.help.toLowerCase()}</option>`).join('')}</select>
+// A session review has its own privacy (founder 12-05): "Just us" by default, chosen right here where it's written, and
+// changeable here any time — one tap, saved at once. Friends or Everyone puts it on your page (and Everyone on the film's
+// page and in For you); the copy says what each one does and why sharing is worth it.
+const REVIEW_AUDIENCES = {
+  private: { icon: 'lock', label: 'Just us', help: 'Only the people you watched with' },
+  friends: { icon: 'users', label: 'Friends', help: 'Your friends, on your page' },
+  public: { icon: 'globe', label: 'Everyone', help: 'Your page, the film’s page and For you' },
+};
+function privacyHtml(current) {
+  return `<div class="rv-privacy" id="reviewPrivacy">
+    <div class="rv-privacy-title">Who can see your review</div>
+    <div class="rv-seg" role="radiogroup" aria-label="Who can see your review">
+      ${Object.entries(REVIEW_AUDIENCES).map(([k, a]) => `<button type="button" role="radio" class="rv-opt" data-vis="${k}" aria-checked="${k === current}">
+        ${icon(a.icon, 18)}<b>${a.label}</b><small>${a.help}</small></button>`).join('')}
+    </div>
+    <div class="rv-nudge">${icon('sparkle', 14)} <span>Shared reviews get likes and comments, count toward your Critic badge, and help other people pick their next film night. Change it any time, right here. With Everyone, the words and stars also show on the film’s public page, without your name.</span></div>
   </div>`;
 }
 const norm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-async function alsoPost(sid, text, rating, title) {
-  const box = document.getElementById('alsoPost');
-  if (!box || !box.checked || localStorage.getItem(POSTED(sid))) return;
-  const visibility = document.getElementById('alsoPostAud').value;
-  // the night's page title ("Film | Netflix") → the catalogue film whose title it starts with; none → a post without a film
-  let film = null;
-  if (title) {
-    const { recommendations } = await window.getRecommendations(null, title.split(/ [|–·-] /)[0].slice(0, 80)).catch(() => ({}));
-    film = (recommendations || []).find((r) => norm(r.title).length >= 3 && (norm(title) + ' ').startsWith(norm(r.title) + ' ')) || null;
-  }
-  await window.createPost({ body: text, visibility, titleId: film ? film.id : null, rating: film ? rating : null, from: 'review' });
-  localStorage.setItem(POSTED(sid), '1'); localStorage.setItem('herae_posted_once', '1'); localStorage.setItem('herae_post_audience', visibility);
+// the night's page title ("Film | Netflix") → the catalogue film whose title it starts with, else the title itself
+async function filmFor(title) {
+  if (!title) return undefined;
+  const head = title.split(/ [|–·-] /)[0].trim().slice(0, 120);
+  const { recommendations } = await window.getRecommendations(null, head.slice(0, 80)).catch(() => ({}));
+  const film = (recommendations || []).find((r) => norm(r.title).length >= 3 && (norm(title) + ' ').startsWith(norm(r.title) + ' '));
+  return film ? { titleId: film.id } : head.length >= 2 ? { title: head } : undefined;
 }
 
 // `detail` is held at module scope so applySessionLink above can keep it in
@@ -246,7 +244,7 @@ async function loadSession() {
                placeholder="e.g. Finale night" value="${escapeHtml(detail.sessionTitle || '')}">
         <div id="sessionLinkMount"></div>
       </div>
-      ${alsoPostHtml(myReview)}
+      ${privacyHtml((myReview && myReview.visibility) || 'private')}
       <button class="btn btn-gold" id="saveReviewBtn" style="width:100%">${myReview ? 'Update review' : 'Save review'}</button>
       <div class="save-confirm" id="saveConfirm"></div>
       ${myReview ? `<div style="margin-top:14px">${renderReactionRow('review', myReview.id, myReview.likes, myReview.comments)}</div>` : ''}
@@ -369,6 +367,26 @@ async function loadSession() {
     }
   });
 
+  // who can see it: before the first save it is part of what Save sends; after, a tap saves it at once
+  let vis = (myReview && myReview.visibility) || 'private';
+  const privacyEl = document.getElementById('reviewPrivacy');
+  privacyEl.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-vis]'); if (!b || b.dataset.vis === vis) return;
+    const prev = vis; vis = b.dataset.vis;
+    privacyEl.querySelectorAll('[data-vis]').forEach((x) => x.setAttribute('aria-checked', String(x.dataset.vis === vis)));
+    if (!myReview) return;
+    const confirmEl = document.getElementById('saveConfirm');
+    try {
+      await window.setReviewVisibility(myReview.id, vis, await filmFor(title));
+      myReview.visibility = vis;
+      confirmEl.style.color = '#16a34a';
+      confirmEl.textContent = vis === 'private' ? 'Saved · only the people you watched with see it' : vis === 'friends' ? 'Saved · on your page for your friends' : 'Saved · shared on your page and the film’s page';
+    } catch (err) {
+      vis = prev; privacyEl.querySelectorAll('[data-vis]').forEach((x) => x.setAttribute('aria-checked', String(x.dataset.vis === vis)));
+      confirmEl.style.color = '#f87171'; confirmEl.textContent = err.message;
+    }
+  });
+
   document.getElementById('saveReviewBtn').addEventListener('click', async () => {
     const btn = document.getElementById('saveReviewBtn');
     const confirmEl = document.getElementById('saveConfirm');
@@ -390,17 +408,15 @@ async function loadSession() {
     btn.textContent = 'Saving…';
     try {
       if (!text) await window.setSessionTitle(sessionId, sessionTitle);
-      else await postReview(sessionId, text, { rating, sessionTitle, content: detail.content || undefined });
-      // the review is saved either way; a post that didn't go up says so (not a silent "Saved")
-      const postErr = text ? await alsoPost(sessionId, text, rating, title).then(() => null, (e) => e.message || 'try again from Home') : null;
-      confirmEl.style.color = postErr ? '#f59e0b' : '#6ee7b7';
-      confirmEl.textContent = postErr ? `Review saved · it didn’t go on your page: ${postErr}` : 'Saved';
+      else await postReview(sessionId, text, { rating, sessionTitle, content: detail.content || undefined, visibility: vis, film: vis === 'private' ? undefined : await filmFor(title) });
+      confirmEl.style.color = '#16a34a';
+      confirmEl.textContent = !text ? 'Saved' : vis === 'private' ? 'Saved · just for the people you watched with' : 'Saved · shared';
       if (text) btn.textContent = 'Update review';
       // A FIRST review swaps the form into its "written" state, which is a
       // genuine structural change and worth a rebuild. A rename is not — it
       // is the same one line applySessionLink already knows how to patch.
-      if (!myReview) loadSession().then(() => {   // the rebuild drops the line above; a failed post must still be said
-        const c = document.getElementById('saveConfirm'); if (c && postErr) { c.style.color = '#f59e0b'; c.textContent = `Review saved · it didn’t go on your page: ${postErr}`; }
+      if (!myReview) loadSession().then(() => {   // the rebuild drops the line above: say it again
+        const c = document.getElementById('saveConfirm'); if (c && text) { c.style.color = '#16a34a'; c.textContent = vis === 'private' ? 'Saved · just for the people you watched with' : 'Saved · shared'; }
       });
       else if (titleChanged) applySessionLink({ linked: !!sessionTitle, title: sessionTitle });
     } catch (err) {

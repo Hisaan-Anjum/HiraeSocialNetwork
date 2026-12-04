@@ -112,9 +112,9 @@ async function loadMyPanel() {
               ${p.joinedAt ? `<span class="profile-joined">Joined ${formatDate(p.joinedAt)}</span>` : ''}
             </div>
             <div class="profile-stats">
-              <div class="profile-stat"><span class="profile-stat-num">${p.counts.sessions}</span> sessions</div>
-              <div class="profile-stat"><span class="profile-stat-num">${p.counts.moments}</span> moments</div>
-              <div class="profile-stat"><span class="profile-stat-num">${p.counts.reviews}</span> reviews</div>
+              <div class="profile-stat"><span class="profile-stat-num">${p.counts.nights || 0}</span> nights</div>
+              <div class="profile-stat"><span class="profile-stat-num">${p.counts.posts || 0}</span> posts</div>
+              <div class="profile-stat" title="Likes on your posts"><span class="profile-stat-num">${p.counts.popcorn || 0}</span> likes</div>
             </div>
           </div>
           <a class="profile-edit-pill" href="watch-profile.html"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>Edit profile</a>
@@ -222,6 +222,21 @@ async function mountHomeComposer() {
       else { contentEl.querySelector('.empty-state')?.remove(); contentEl.insertAdjacentHTML('afterbegin', renderPostCard(post)); state.postIds.add(post.id); }
     },
   });  if (location.hash === '#compose') { el.scrollIntoView({ block: 'center' }); el.querySelector('.cmp-text')?.focus({ preventScroll: true }); }
+  // what's new, once (founder 12-05: get the people already here posting): the new kinds of post and the Founding badge
+  const NEWS = 'herae_news_posts_v2';
+  if (mine && !localStorage.getItem(NEWS) && Date.now() < Date.parse('2027-01-05T00:00:00Z') && !(mine.badges || []).some((b) => b.id === 'founding')) {
+    el.insertAdjacentHTML('beforebegin', `<section class="news-card" id="newsPostsV2">
+      <button type="button" class="news-x" aria-label="Hide">${icon('x', 16)}</button>
+      <div class="news-eyebrow">${icon('sparkle', 14)} New on Herae</div>
+      <div class="news-title">Post anything: photos, videos, big colourful text</div>
+      <p>Reviews, movie-night photos, a thought at 2am. Post before 5 January and you’re a <b>Founding member</b>, with the badge on your page for good.</p>
+      <div class="news-demo"><span class="ps-bg-sunset">Movie night!</span><span class="ps-bg-ocean">10/10 cried</span><span class="ps-bg-night">who’s up?</span></div>
+      <button type="button" class="btn btn-primary news-go">Write my first post</button></section>`);
+    const card = document.getElementById('newsPostsV2');
+    const done = () => { localStorage.setItem(NEWS, '1'); card.remove(); };
+    card.querySelector('.news-x').addEventListener('click', done);
+    card.querySelector('.news-go').addEventListener('click', () => { done(); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.querySelector('.cmp-text')?.focus({ preventScroll: true }); });
+  }
   // page strength on Home until the page is complete; hidden for a week from its ✕
   const HIDE = 'herae_strength_hidden_until';
   if (mine && Number(localStorage.getItem(HIDE) || 0) < Date.now()) {
@@ -246,6 +261,15 @@ function renderPartiesCard(parties) {
     <a class="pf-all" href="social.html#parties">All watch parties ${icon('chevronRight', 14)}</a></section>`;
 }
 
+// This week's top creators (status only, never a prize): who got the most love for their posts. Fewer than 3 → no card.
+function renderTopCreators(list) {
+  return `<section class="feed-card tc-card"><div class="pf-head">${icon('trophy', 18)} Top creators this week</div>
+    <div class="tc-row">${list.map((c) => `<a class="tc-person" href="user.html?u=${encodeURIComponent(c.username)}">
+      <span class="tc-av">${renderAvatar({ username: c.username, avatarUrl: c.avatarUrl }, { size: 'lg' })}<span class="tc-rank">${c.rank}</span></span>
+      <b>${escapeHtml(c.displayName || c.username)}</b><span>${c.likes + c.comments} ${c.likes + c.comments === 1 ? 'reaction' : 'reactions'}</span></a>`).join('')}</div>
+    <div class="tc-foot">Post something people love and you could be here next week.</div></section>`;
+}
+
 async function loadPosts(isFirstPage) {
   if (state.loading || state.postsDone) return;
   state.loading = true;
@@ -265,11 +289,15 @@ async function loadPosts(isFirstPage) {
       return;
     }
     const html = [];
-    const parties = isFirstPage ? await window.apiRequest('/api/parties/featured').then((r) => r.parties || []).catch(() => []) : [];
+    const [parties, top] = isFirstPage ? await Promise.all([
+      window.apiRequest('/api/parties/featured').then((r) => r.parties || []).catch(() => []),
+      window.getTopCreators().then((r) => r.creators || []).catch(() => []),
+    ]) : [[], []];
     for (const p of fresh) {
       html.push(renderPostCard(p));
       state.itemsRendered += 1;
       if (state.itemsRendered === 2 && parties.length) html.push(renderPartiesCard(parties));
+      if (state.itemsRendered === 5 && top.length >= 3) html.push(renderTopCreators(top));
       if (state.itemsRendered % RECOMMENDATION_EVERY === 0) { const rec = nextRecommendation(); if (rec) html.push(renderRecommendationCard(rec)); }
     }
     if (isFirstPage) contentEl.innerHTML = html.join(''); else contentEl.insertAdjacentHTML('beforeend', html.join(''));

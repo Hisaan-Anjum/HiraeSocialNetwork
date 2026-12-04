@@ -11,7 +11,7 @@
 // otherwise have been the same page with a different heading.
 'use strict';
 
-import { escapeHtml, formatDate, initBackLinks } from '../lib/util.js';
+import { escapeHtml, initBackLinks } from '../lib/util.js';
 import { renderEmptyState, renderErrorState, renderFeedSkeletons } from '../components/skeleton.js';
 import { renderSessionCard, attachSessionShareHandlers } from '../components/sessionCard.js';
 import { attachReactionHandlers } from '../components/reactions.js';
@@ -119,6 +119,7 @@ async function mountWatchlistColumn() {
     contentEl.parentNode.insertBefore(splitEl, contentEl);
     splitEl.append(watchlistEl, feedCol);
     feedCol.append(...feedHead(), contentEl, sentinelEl); // moved, not recreated (the composer and tabs travel with the feed)
+    if (tabsEl) paintTabs();
   }
   watchlistEl.innerHTML = '';
   const name = profile.username;
@@ -172,45 +173,51 @@ if (auth) {
 
 // ── Header ───────────────────────────────────────────────────────────
 const CONTACT_ACTIONS = {
-  none: { label: '＋ Request contact', cls: 'btn-primary', action: 'request' },
-  pending_outgoing: { label: 'Cancel request', cls: 'btn-ghost', action: 'cancel', note: 'Request sent — waiting for them to accept.' },
-  pending_incoming: { label: 'Accept request', cls: 'btn-primary', action: 'accept', note: 'They asked to connect with you.' },
-  accepted: { label: 'Remove contact', cls: 'btn-ghost', action: 'remove', note: 'You’re contacts.' },
+  none: { label: `${icon('userPlus', 17)} Add friend`, cls: 'btn-primary', action: 'request' },
+  pending_outgoing: { label: 'Cancel request', cls: 'btn-ghost', action: 'cancel', note: 'Friend request sent. Waiting for them to accept.' },
+  pending_incoming: { label: `${icon('check', 17)} Accept`, cls: 'btn-primary', action: 'accept', note: 'They asked to be friends with you.' },
+  accepted: { label: 'Remove friend', cls: 'btn-ghost', action: 'remove', note: 'You’re friends.' },
   self: null,
 };
 
+// The page header (founder 12-05: "make it perfect and beautiful"): a cover in the person's colours (their favourite
+// film's art when they have one), the picture overlapping it, the name big, one quiet line of handle / online / joined,
+// the numbers in one line, then About, badges and taste. Actions sit top-right, like every social app people know.
 function renderHeader(profile) {
   headerEl.onclick = null; // drop any relationship-banner handler from a prior render
   const conf = CONTACT_ACTIONS[profile.contact.status];
   const counts = profile.counts;
+  const name = profile.displayName || profile.username;
+  const art = profile.taste && (profile.taste.favorites || []).find((f) => f.posterUrl);
+  const joined = profile.joinedAt ? new Date(String(profile.joinedAt).replace(' ', 'T') + (/[zZ+]/.test(String(profile.joinedAt)) ? '' : 'Z')) : null;
+  const stat = (n, label, title) => `<span class="ph-stat"${title ? ` title="${escapeHtml(title)}"` : ''}><b>${Number(n || 0).toLocaleString()}</b> ${label}</span>`;
   headerEl.innerHTML = `
-    <header class="profile-header">
-      <div class="profile-header-inner">
-        <div class="profile-avatar-wrap" id="profileAvatarWrap">
-          ${renderAvatar(profile, { size: 'xl', className: 'profile-avatar' })}
-        </div>
-        <div class="profile-headtext">
-          <h1 class="profile-name">${escapeHtml(profile.displayName || profile.username)}${profile.displayName ? ` <span class="pc-handle">@${escapeHtml(profile.username)}</span>` : ''}</h1>
-          <div class="profile-meta">
-            <span class="profile-presence ${profile.online ? 'is-online' : ''}">${profile.online ? '● Online' : 'Offline'}</span>
-            ${profile.joinedAt ? `<span class="profile-joined">Joined ${formatDate(profile.joinedAt)}</span>` : ''}
+    <header class="ph">
+      <div class="ph-cover">${art ? `<div class="ph-cover-art" style="background-image:url('${escapeHtml(mediaUrl(art.posterUrl))}')"></div>` : ''}</div>
+      <div class="ph-body">
+        <div class="ph-row">
+          <div class="ph-avatar" id="profileAvatarWrap">${renderAvatar(profile, { size: 'xl', className: 'profile-avatar' })}</div>
+          <div class="ph-actions" id="profileActions">
+            ${profile.isMe ? `<a class="btn btn-ghost ph-btn" href="watch-profile.html">${icon('edit', 16)} Edit profile</a>` : ''}
+            ${profile.contact.status === 'accepted' ? `<button class="btn btn-primary ph-btn" data-action="message">${icon('chat', 16)} Message</button>` : ''}
+            ${conf ? `<button class="btn ${conf.cls} ph-btn" id="contactActionBtn" data-action="${conf.action}">${conf.label}</button>` : ''}
+            ${profile.contact.status === 'pending_incoming' ? '<button class="btn btn-ghost ph-btn" id="contactDeclineBtn" data-action="decline">Decline</button>' : ''}
           </div>
-          <div class="profile-stats">
-            <div class="profile-stat"><span class="profile-stat-num">${counts.nights || 0}</span> nights together</div>
-            <div class="profile-stat"><span class="profile-stat-num">${counts.posts || 0}</span> posts</div>
-            <div class="profile-stat" title="Likes on their posts"><span class="profile-stat-num">${counts.popcorn || 0}</span> likes</div>
-            <div class="profile-stat"><span class="profile-stat-num">${counts.moments}</span> moments</div>
-          </div>
-          <div id="pageAbout"></div>
-          ${conf?.note ? `<div class="profile-contact-note">${escapeHtml(conf.note)}</div>` : ''}
         </div>
-        <div class="profile-actions" id="profileActions">
-          ${profile.isMe ? '<span class="profile-you-badge">This is you</span>' : ''}
-          ${profile.contact.status === 'accepted' ? '<button class="btn btn-primary" data-action="message">Message</button>' : ''}
-          ${conf ? `<button class="btn ${conf.cls}" id="contactActionBtn" data-action="${conf.action}">${conf.label}</button>` : ''}
-          ${profile.contact.status === 'pending_incoming'
-            ? `<button class="btn btn-ghost" id="contactDeclineBtn" data-action="decline">Decline</button>` : ''}
+        <h1 class="ph-name">${escapeHtml(name)}${(profile.badges || []).some((b) => b.id === 'supporter') ? ` <span class="pc-supporter ph-supporter" title="Supports Herae with Together">${icon('heart', 13)}</span>` : ''}</h1>
+        <div class="ph-sub">
+          <span>@${escapeHtml(profile.username)}</span>
+          <span class="ph-presence${profile.online ? ' is-online' : ''}">${profile.online ? 'Online now' : 'Offline'}</span>
+          ${joined && !isNaN(joined) ? `<span>${icon('calendar', 13)} Joined ${joined.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</span>` : ''}
         </div>
+        <div class="ph-stats">
+          ${stat(counts.nights, counts.nights === 1 ? 'night together' : 'nights together')}
+          ${stat(counts.posts, counts.posts === 1 ? 'post' : 'posts')}
+          ${stat(counts.popcorn, counts.popcorn === 1 ? 'like' : 'likes', 'Likes on their posts')}
+          ${stat(counts.moments, counts.moments === 1 ? 'moment' : 'moments')}
+        </div>
+        ${conf?.note ? `<div class="ph-note">${escapeHtml(conf.note)}</div>` : ''}
+        <div id="pageAbout"></div>
       </div>
     </header>`;
 
@@ -228,10 +235,9 @@ function renderHeader(profile) {
   // mounted just above carry their own data-action buttons ("pick",
   // "remove"), and a header-wide query would wire "remove picture" up to
   // the remove-contact handler too.
-  document.getElementById('profileActions').querySelectorAll('[data-action]').forEach((btn) => {
+  document.getElementById('profileActions').querySelectorAll('button[data-action]').forEach((btn) => {
     btn.addEventListener('click', () => runContactAction(btn.dataset.action, btn));
   });
-
 }
 
 // ── About and film taste (COMMUNITY-PLAN §2) ─────────────────────────
@@ -247,14 +253,15 @@ function renderAbout(profile) {
       ${t.creators.length ? `<div><div class="pg-label">Favourite creators</div><div class="pg-chips">${t.creators.map((g) => `<span class="pg-chip">${escapeHtml(g)}</span>`).join('')}</div></div>` : ''}
       ${t.languages.length || t.when.length ? `<div class="pg-chips">${t.languages.map((g) => `<span class="pg-chip">${icon('globe', 12)} ${escapeHtml(g)}</span>`).join('')}${t.when.map((w) => `<span class="pg-chip">${icon('clock', 12)} ${escapeHtml(WHEN[w] || w)}</span>`).join('')}</div>` : ''}
     </div>` : '';
-  if (!profile.isMe) { el.innerHTML = renderBadges(profile.badges) + (profile.about ? `<div class="pg-about">${escapeHtml(profile.about)}</div>` : '') + tasteHtml; return; }
+  const badges = (profile.badges || []).filter((b) => b.id !== 'supporter' || profile.isMe);   // the heart by the name says Supporter
+  if (!profile.isMe) { el.innerHTML = (profile.about ? `<div class="pg-about">${escapeHtml(profile.about)}</div>` : '') + renderBadges(badges) + tasteHtml; return; }
   // your own page: edit About in place; say plainly whether the page shows it
   el.innerHTML = `
-    ${renderBadges(profile.badges)}
-    ${renderStrength(profile)}
-    ${profile.about ? `<div class="pg-about">${escapeHtml(profile.about)}</div><button type="button" class="pg-add" data-about="edit">${icon('edit', 14)} Edit About</button>`
-      : `<button type="button" class="pg-add" data-about="edit">${icon('plus', 14)} Add an About — a line about you and what you love to watch</button>`}
+    ${profile.about ? `<div class="pg-about">${escapeHtml(profile.about)} <button type="button" class="pg-edit-inline" data-about="edit" aria-label="Edit About">${icon('edit', 14)}</button></div>`
+      : `<button type="button" class="pg-add" data-about="edit">${icon('plus', 14)} Add an About: a line about you and what you love to watch</button>`}
+    ${renderBadges(badges)}
     ${tasteHtml}
+    ${renderStrength(profile)}
     ${t && !(t.genres.length || t.favorites.length) ? `<a class="pg-add" href="watch-profile.html">${icon('film', 14)} Add your favourite films and genres</a>` : ''}
     <div class="pg-taste-off">${profile.pageTaste ? `${icon('globe', 13)} Your About and film taste show on your page.` : `${icon('lock', 13)} Your About and film taste are hidden from your page.`}
       <button type="button" class="btn btn-ghost" data-about="toggle">${profile.pageTaste ? 'Hide them' : 'Show them on my page'}</button></div>`;
@@ -286,7 +293,14 @@ function mountTabs() {
   if (!tabsEl) {
     tabsEl = document.createElement('div'); tabsEl.className = 'pg-tabs'; tabsEl.setAttribute('role', 'tablist');
     contentEl.before(tabsEl);
-    tabsEl.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b && b.dataset.tab !== state.tab) { state.tab = b.dataset.tab; paintTabs(); resetFeed(); } });
+    tabsEl.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-tab]'); if (!b) return;
+      // on a phone the watchlist is a tab of its own instead of a long column above the posts
+      if (b.dataset.tab === 'list') { state.mlist = true; paintTabs(); return; }
+      const changed = b.dataset.tab !== state.tab || state.mlist;
+      state.mlist = false;
+      if (b.dataset.tab !== state.tab) { state.tab = b.dataset.tab; paintTabs(); resetFeed(); } else if (changed) paintTabs();
+    });
   }
   if (state.profile && state.profile.isMe && !pageComposerEl) {
     pageComposerEl = document.createElement('div');
@@ -297,7 +311,13 @@ function mountTabs() {
   paintTabs();
 }
 function paintTabs() {
-  tabsEl.innerHTML = [['posts', 'Posts'], ['nights', 'Nights']].map(([k, l]) => `<button type="button" role="tab" class="pg-tab" data-tab="${k}" aria-selected="${state.tab === k}">${l}</button>`).join('');
+  const tabs = [['posts', 'Posts', 'edit'], ['nights', 'Nights', 'play']];
+  if (splitEl) tabs.push(['list', 'Watchlist', 'bookmark']);
+  tabsEl.innerHTML = tabs.map(([k, l, ic]) => `<button type="button" role="tab" class="pg-tab${k === 'list' ? ' pg-tab-list' : ''}" data-tab="${k}"
+    aria-selected="${k === 'list' ? !!state.mlist : !state.mlist && state.tab === k}">${icon(ic, 15)} ${l}</button>`).join('');
+  if (splitEl) splitEl.dataset.mtab = state.mlist ? 'list' : 'feed';
+  // your own page: the people you've watched with live under Nights, not above everything
+  if (memoriesEl && state.profile && state.profile.isMe) memoriesEl.hidden = state.tab !== 'nights' || !!state.mlist;
 }
 
 async function loadPostsPage(isFirstPage) {

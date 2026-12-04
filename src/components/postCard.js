@@ -9,7 +9,7 @@ import { renderAvatarLink } from './avatar.js';
 import { renderUserLink } from './userLink.js';
 import { renderStars } from './starRating.js';
 import { renderReactionRow } from './reactions.js';
-import { AUDIENCES } from './composer.js';
+import { AUDIENCES, styleClasses } from './composer.js';
 
 const { mediaUrl, updatePost, deletePost, reportContent, requestContact } = window;
 const REASONS = [['inappropriate', 'Nudity or something inappropriate'], ['harassment', 'Harassment or hate'], ['spam', 'Spam'],
@@ -24,17 +24,28 @@ function renderText(body) {
 function renderMedia(post) {
   const m = post.media || [];
   if (!m.length) return '';
-  if (m[0].kind === 'video') {
+  if (m.length === 1 && m[0].kind === 'video') {
     return `<div class="pc-media pc-video"><video src="${escapeHtml(mediaUrl(m[0].url))}" poster="${escapeHtml(mediaUrl(m[0].posterUrl || ''))}"
       controls playsinline preload="none"></video></div>`;
   }
+  // photos and videos together: tiles; a video tile shows its first frame and a play mark, and plays in the viewer
   const shown = m.slice(0, 4);
   return `<div class="pc-media pc-grid pc-n${shown.length}">${shown.map((x, i) => `
-    <button type="button" class="pc-photo" data-post-photo="${i}" aria-label="Open photo ${i + 1} of ${m.length}">
-      <img src="${escapeHtml(mediaUrl(x.url))}" alt="" loading="lazy" decoding="async">
+    <button type="button" class="pc-photo${x.kind === 'video' ? ' is-video' : ''}" data-post-photo="${i}" aria-label="Open ${x.kind === 'video' ? 'video' : 'photo'} ${i + 1} of ${m.length}">
+      <img src="${escapeHtml(mediaUrl(x.kind === 'video' ? x.posterUrl || '' : x.url))}" alt="" loading="lazy" decoding="async">
+      ${x.kind === 'video' ? `<span class="pc-play">${icon('play', 22)}</span>` : ''}
       ${i === 3 && m.length > 4 ? `<span class="pc-more">+${m.length - 4}</span>` : ''}
     </button>`).join('')}</div>`;
 }
+
+function renderBody(post) {
+  if (!post.body) return '';
+  const st = post.style || {};
+  const big = !!st.bg && !(post.media || []).length;
+  return `<div class="pc-body ${styleClasses(st, { canBg: big })}">${big ? `<span>${renderText(post.body)}</span>` : renderText(post.body)}</div>`;
+}
+
+function filmHref(film) { return film.id ? `movie.html?id=${film.id}` : `movie.html?title=${encodeURIComponent(film.title)}`; }
 
 // a post is where people meet (COMMUNITY-PLAN: connect): one tap to ask its author to be friends
 function friendChip(post) {
@@ -48,13 +59,14 @@ export function renderPostCard(post) {
   const a = AUDIENCES[post.visibility] || AUDIENCES.public;
   const name = post.displayName || post.username;
   return `
-  <article class="feed-card post-card" data-post-id="${post.id}" data-post-owner="${escapeHtml(post.username)}" data-post-json='${escapeHtml(JSON.stringify({ id: post.id, visibility: post.visibility, media: (post.media || []).map((x) => x.url) }))}'>
+  <article class="feed-card post-card" data-post-id="${post.id}" data-post-owner="${escapeHtml(post.username)}" data-post-json='${escapeHtml(JSON.stringify({ id: post.id, visibility: post.visibility, media: (post.media || []).map((x) => ({ u: x.url, k: x.kind, p: x.posterUrl || null })) }))}'>
     <header class="pc-head">
       ${renderAvatarLink({ username: post.username, avatarUrl: post.avatarUrl }, { size: 'md' })}
       <div class="pc-who">
         <div class="pc-name">${renderUserLink(post.username, { label: name })}${post.supporter ? ` <span class="pc-supporter" title="Supports Herae with Together">${icon('heart', 12)}</span>` : ''}${post.displayName ? ` <span class="pc-handle">@${escapeHtml(post.username)}</span>` : ''}${friendChip(post)}</div>
         <div class="pc-sub"><time datetime="${escapeHtml(post.createdAt)}">${escapeHtml(formatRelative(post.createdAt))}</time>${post.editedAt ? ' · edited' : ''}
-          · <span class="pc-aud" title="${escapeHtml(a.help)}">${icon(a.icon, 13)} ${a.label}</span>${post.hidden ? ' · <span class="pc-hidden">Hidden while it’s reviewed</span>' : ''}</div>
+          · ${post.isMine ? `<button type="button" class="pc-aud pc-aud-btn" data-post-act="audmenu" title="${escapeHtml(a.help)} · tap to change">${icon(a.icon, 13)} ${a.label}</button>`
+            : `<span class="pc-aud" title="${escapeHtml(a.help)}">${icon(a.icon, 13)} ${a.label}</span>`}${post.rising ? ` · <span class="pc-rising">${icon('zap', 12)} Rising</span>` : ''}${post.hidden ? ' · <span class="pc-hidden">Hidden while it’s reviewed</span>' : ''}</div>
       </div>
       <div class="pc-menu-wrap">
         <button type="button" class="icon-btn pc-menu-btn" aria-label="More" aria-haspopup="menu">${icon('more', 18)}</button>
@@ -66,16 +78,19 @@ export function renderPostCard(post) {
         </div>
       </div>
     </header>
-    ${post.body ? `<div class="pc-body">${renderText(post.body)}</div>` : ''}
+    ${renderBody(post)}
     ${post.film ? `
-      <a class="pc-film" href="movie.html?id=${post.film.id}">
+      <a class="pc-film" href="${escapeHtml(filmHref(post.film))}">
         ${post.film.posterUrl ? `<img src="${escapeHtml(mediaUrl(post.film.posterUrl))}" alt="" loading="lazy">` : `<span class="pc-film-ico">${icon('film', 22)}</span>`}
         <span class="pc-film-text"><b>${escapeHtml(post.film.title)}</b>${post.film.year ? ` <span>${post.film.year}</span>` : ''}
           ${post.rating ? renderStars(post.rating, { size: 'sm' }) : ''}</span>
-        <span class="pc-film-go">${icon('play', 14)} Watch together</span>
+        <span class="pc-film-go">${post.film.id ? `${icon('play', 14)} Watch together` : `${icon('chat', 14)} Reviews`}</span>
       </a>` : ''}
     ${renderMedia(post)}
-    ${renderReactionRow('post', post.id, post.likes, post.comments)}
+    <div class="pc-foot">
+      ${renderReactionRow('post', post.id, post.likes, post.comments)}
+      ${post.visibility === 'public' ? `<button type="button" class="pc-share" data-post-act="share" aria-label="Share">${icon('share', 18)}<span>Share</span></button>` : ''}
+    </div>
   </article>`;
 }
 
@@ -89,13 +104,16 @@ export function attachPostCardHandlers(container, { onDeleted } = {}) {
     if (menuBtn) { const open = menu.hidden; container.querySelectorAll('.pc-menu').forEach((m) => { m.hidden = true; }); menu.hidden = !open; return; }
     const photo = e.target.closest('[data-post-photo]');
     if (photo) {
-      const urls = JSON.parse(card.dataset.postJson).media.map(mediaUrl);
-      openPhotos(urls, Number(photo.dataset.postPhoto));
+      openPhotos(JSON.parse(card.dataset.postJson).media, Number(photo.dataset.postPhoto));
       return;
     }
     const act = e.target.closest('[data-post-act]');
     if (!act) return;
     const id = card.dataset.postId;
+    if (act.dataset.postAct === 'audmenu') {   // the audience chip on your own post opens the same menu, already at "who sees it"
+      container.querySelectorAll('.pc-menu').forEach((m) => { if (m !== menu) m.hidden = true; }); menu.hidden = !menu.hidden; return;
+    }
+    if (act.dataset.postAct === 'share') { sharePost(id, act); return; }
     if (act.dataset.postAct === 'addfriend') {
       act.disabled = true;
       try {
@@ -128,12 +146,28 @@ export function attachPostCardHandlers(container, { onDeleted } = {}) {
   document.addEventListener('click', (e) => { if (!e.target.closest('.pc-menu-wrap')) container.querySelectorAll('.pc-menu').forEach((m) => { m.hidden = true; }); });
 }
 
-function openPhotos(urls, start) {
+// Share: the phone's own share sheet where there is one, else the link is copied. The link opens the post for anyone
+// signed in (a public post is never on the open web, except a film review's words on the film's page).
+async function sharePost(id, btn) {
+  const url = `${location.origin}/post.html?type=post&id=${encodeURIComponent(id)}`;
+  try {
+    if (navigator.share) { await navigator.share({ title: 'A post on Herae', url }); return; }
+    await navigator.clipboard.writeText(url);
+    const label = btn.querySelector('span'); const was = label.textContent; label.textContent = 'Link copied';
+    setTimeout(() => { label.textContent = was; }, 1800);
+  } catch (e) { /* closed the share sheet */ }
+  try { window.trackEvent && window.trackEvent('post_share', { surface: 'card' }); } catch (e) { /* best-effort */ }
+}
+
+function openPhotos(items, start) {
   let i = start;
   const o = document.createElement('div');
-  o.className = 'pc-viewer'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Photos');
+  o.className = 'pc-viewer'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Photos and videos');
+  const urls = items;
   const paint = () => {
-    o.innerHTML = `<img src="${escapeHtml(urls[i])}" alt="">
+    const it = items[i];
+    o.innerHTML = `${it.k === 'video' ? `<video src="${escapeHtml(mediaUrl(it.u))}" poster="${escapeHtml(mediaUrl(it.p || ''))}" controls autoplay playsinline></video>`
+      : `<img src="${escapeHtml(mediaUrl(it.u))}" alt="">`}
       ${urls.length > 1 ? `<button type="button" class="pc-v-prev" aria-label="Previous">${icon('chevronLeft', 26)}</button><button type="button" class="pc-v-next" aria-label="Next">${icon('chevronRight', 26)}</button><span class="pc-v-count">${i + 1} / ${urls.length}</span>` : ''}
       <button type="button" class="pc-v-close" aria-label="Close">${icon('x', 22)}</button>`;
   };

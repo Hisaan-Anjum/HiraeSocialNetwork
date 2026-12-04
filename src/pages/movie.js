@@ -12,6 +12,10 @@ import { attachCarouselHandlers } from '../components/carousel.js';
 // watchlist's movie modal render the identical view from one definition.
 import { renderMovieDetail } from '../components/movieDetail.js';
 import { initSearch } from '../components/search.js';
+import { mountComposer } from '../components/composer.js';
+import { renderPostCard, attachPostCardHandlers } from '../components/postCard.js';
+import { attachReactionHandlers } from '../components/reactions.js';
+import { renderStars } from '../components/starRating.js';
 
 const { requireAuth, logout, getRecommendationById } = window;
 
@@ -22,6 +26,8 @@ if (auth) {
   document.getElementById('whoAmI').textContent = `logged in as ${auth.username}`;
   document.getElementById('logoutBtn').addEventListener('click', logout);
   attachCarouselHandlers(contentEl);
+  attachReactionHandlers(contentEl);
+  attachPostCardHandlers(contentEl);
   // Looking at one film is exactly when you want to go and find another, so the
   // same overlay the feed uses is available here. No sessions to offer from this
   // page — contacts and the movie catalogue are both searched server-side.
@@ -33,8 +39,44 @@ function getId() {
   return new URLSearchParams(window.location.search).get('id') || '';
 }
 
+// A film's reviews and posts (founder 12-05): what people on Herae say, most liked first, and a composer with the film
+// already picked. Films outside the catalogue get the same page by title (movie.html?title=…).
+async function mountReviews(film) {
+  const sec = document.createElement('section');
+  sec.className = 'film-reviews-sec'; sec.id = 'reviews';
+  sec.innerHTML = `<div class="frs-head"><h2>Reviews on Herae</h2><div class="frs-sum"></div></div>
+    <div class="frs-compose"></div><div class="frs-list feed-list"></div><button type="button" class="btn btn-ghost frs-more" hidden>Show more</button>`;
+  contentEl.appendChild(sec);
+  const list = sec.querySelector('.frs-list'), more = sec.querySelector('.frs-more');
+  let cursor = null;
+  const me = await window.getUserProfile(auth.username).catch(() => null);
+  mountComposer(sec.querySelector('.frs-compose'), { me: { username: auth.username, avatarUrl: me && me.avatarUrl }, from: 'film', film, keepFilm: true,
+    placeholder: `What did you think of ${film.title}?`, onPosted: (post) => { list.querySelector('.frs-empty')?.remove(); list.insertAdjacentHTML('afterbegin', renderPostCard(post)); } });
+  const page = async (first) => {
+    more.hidden = true;
+    const r = await window.getFilmPosts(film, first ? null : cursor);
+    cursor = r.nextCursor;
+    if (first && r.summary) {
+      sec.querySelector('.frs-sum').innerHTML = r.summary.rated ? `${renderStars(Math.round(r.summary.avg), { size: 'sm' })} <b>${escapeHtml(r.summary.avg)}</b> · ${r.summary.rated} rating${r.summary.rated === 1 ? '' : 's'}` : '';
+    }
+    if (first && !r.posts.length) list.innerHTML = `<div class="frs-empty">${icon('star', 22)}<b>No reviews yet</b><span>Be the first to say what you thought. Reviews set to Public also show on the film’s page.</span></div>`;
+    list.insertAdjacentHTML('beforeend', r.posts.map(renderPostCard).join(''));
+    more.hidden = cursor == null;
+  };
+  more.addEventListener('click', () => page(false).catch(() => {}));
+  await page(true).catch(() => { list.innerHTML = ''; });
+  if (location.hash === '#reviews') sec.scrollIntoView({ block: 'start' });
+}
+
 async function load() {
   const id = getId();
+  const byTitle = (new URLSearchParams(window.location.search).get('title') || '').trim().slice(0, 120);
+  if (!id && byTitle) {   // a film that isn't in the catalogue: its reviews only
+    document.title = `${byTitle} — reviews on Herae`;
+    contentEl.innerHTML = `<div class="frs-title"><span class="frs-title-ico">${icon('film', 26)}</span><div><h1>${escapeHtml(byTitle)}</h1><p>Not in the Herae film list yet. Here is what people said about it.</p></div></div>`;
+    await mountReviews({ id: null, title: byTitle });
+    return;
+  }
   if (!id) {
     contentEl.innerHTML = renderErrorState('No recommendation specified.');
     return;
@@ -65,6 +107,7 @@ async function load() {
       const { openWatchPicker } = await import('../watchlist/providers.js');
       openWatchPicker(rec, { onPick: (link) => window.open(link.url, '_blank', 'noopener') });
     });
+    mountReviews({ id: rec.id, title: rec.title, year: rec.releaseYear || null, posterUrl: rec.posterUrl || null }).catch(() => {});
   } catch (err) {
     contentEl.innerHTML = renderErrorState(escapeHtml(err.message));
   }

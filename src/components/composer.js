@@ -1,6 +1,7 @@
-// composer.js — write a post (COMMUNITY-PLAN §1): as simple as a tweet, with photos, a video, a film and stars when
-// wanted. Public by default (founder 12-05) and impossible to miss: the audience chip sits next to Post, says who will
-// see it, and the very first post spells it out once. The last audience someone picked is remembered.
+// composer.js — write a post (COMMUNITY-PLAN; v2 founder 12-05): as simple as a tweet, as expressive as Facebook. Text
+// with emoji, a font and a size, or a big line on a colour card; photos and videos together; a film from the catalogue
+// or any title (a review, with stars). Public by default and impossible to miss: the audience chip sits next to Post and
+// says who will see it. The last audience someone picked is remembered.
 'use strict';
 
 import { icon } from '../lib/icons.js';
@@ -16,9 +17,22 @@ export const AUDIENCES = {
   friends: { icon: 'users', label: 'Friends', help: 'Only your friends can see this' },
   private: { icon: 'lock', label: 'Only me', help: 'Only you can see this' },
 };
+// the same names the server accepts (posts.js STYLE); how each looks lives in style.css (.ps-*)
+export const BACKGROUNDS = ['sunset', 'berry', 'night', 'ocean', 'forest', 'gold', 'blush'];
+export const FONTS = [['sans', 'Clean'], ['display', 'Bold'], ['serif', 'Classic'], ['mono', 'Typewriter']];
+export const SIZES = [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']];
+const BG_MAX = 220;
+const EMOJI = ['😂', '🥹', '😍', '🥰', '😭', '😱', '🤯', '😴', '🤔', '😅', '🙌', '👏', '❤️', '💔', '🔥', '✨', '⭐', '🍿', '🎬', '🎥', '📺', '🎧', '🍕', '🍫',
+  '🥂', '🌙', '☔', '🎃', '🎄', '💌', '🫶', '👀', '💯', '😈', '👻', '🤍', '💜', '🥲', '😎', '🤩', '🙈', '💀', '🫠', '😤', '🤝', '🎉', '📽️', '🛋️'];
 const MAX = 1000, MAX_MEDIA = 10;
 const AUDIENCE_KEY = 'herae_post_audience', POSTED_KEY = 'herae_posted_once';
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
+
+/** The classes that draw a post's text style (shared with the post card). */
+export function styleClasses(style, { canBg = true } = {}) {
+  const s = style || {};
+  return [s.font && s.font !== 'sans' ? `ps-font-${s.font}` : '', s.size && s.size !== 'm' ? `ps-size-${s.size}` : '', canBg && s.bg ? `ps-bg ps-bg-${s.bg}` : ''].filter(Boolean).join(' ');
+}
 
 /**
  * mountComposer(el, { me: { username, avatarUrl }, from, film, placeholder, onPosted })
@@ -26,7 +40,7 @@ const store = { get: (k) => { try { return localStorage.getItem(k); } catch (e) 
  */
 export function mountComposer(el, opts = {}) {
   const s = {
-    media: [], film: opts.film || null, rating: 0, busy: false,
+    media: [], film: opts.film || null, rating: 0, busy: false, style: {},
     visibility: AUDIENCES[store.get(AUDIENCE_KEY)] ? store.get(AUDIENCE_KEY) : 'public',
   };
   const firstPost = !store.get(POSTED_KEY);
@@ -35,21 +49,39 @@ export function mountComposer(el, opts = {}) {
     <div class="cmp-row">
       ${renderAvatar(opts.me || {}, { size: 'md' })}
       <div class="cmp-main">
-        <textarea class="cmp-text" rows="2" maxlength="${MAX}" aria-label="Write a post"
-          placeholder="${escapeHtml(opts.placeholder || 'What are you watching? Say something…')}"></textarea>
+        <div class="cmp-canvas">
+          <textarea class="cmp-text" rows="2" maxlength="${MAX}" aria-label="Write a post"
+            placeholder="${escapeHtml(opts.placeholder || 'What are you watching? Say something…')}"></textarea>
+        </div>
         <div class="cmp-film" hidden></div>
         <div class="cmp-media" hidden></div>
         <div class="cmp-filmsearch" hidden>
           <input class="cmp-filmq" type="search" placeholder="Search a film or show" aria-label="Search a film or show" autocomplete="off">
           <div class="cmp-filmres" role="listbox"></div>
         </div>
+        <div class="cmp-style" hidden>
+          <div class="cmp-style-row" role="radiogroup" aria-label="Colour card">
+            <button type="button" class="cmp-swatch cmp-swatch-none" data-bg="" aria-label="No colour">${icon('x', 14)}</button>
+            ${BACKGROUNDS.map((b) => `<button type="button" class="cmp-swatch ps-bg-${b}" data-bg="${b}" aria-label="${b} card"></button>`).join('')}
+          </div>
+          <div class="cmp-style-row" role="radiogroup" aria-label="Font">
+            ${FONTS.map(([k, l]) => `<button type="button" class="cmp-chip ps-font-${k}" data-font="${k}">${l}</button>`).join('')}
+          </div>
+          <div class="cmp-style-row" role="radiogroup" aria-label="Text size">
+            ${SIZES.map(([k, l]) => `<button type="button" class="cmp-chip" data-size="${k}">${l}</button>`).join('')}
+          </div>
+          <div class="cmp-style-note" hidden>Colour cards are for short posts without photos.</div>
+        </div>
+        <div class="cmp-emoji" role="listbox" aria-label="Emoji" hidden>${EMOJI.map((e) => `<button type="button" class="cmp-emo" data-emo="${e}">${e}</button>`).join('')}</div>
         ${firstPost ? '<div class="cmp-firstnote">' + icon('globe', 14) + ' <span>Posts are <b>public</b>: anyone signed in to Herae can see them. Tap <b>Public</b> to choose friends or only you, now or any time later.</span></div>' : ''}
+        <div class="cmp-webnote" hidden>${icon('globe', 13)} <span>A public review also appears on the film’s page, without your name.</span></div>
         <div class="cmp-error" role="alert" hidden></div>
         <div class="cmp-bar">
           <div class="cmp-tools">
-            <label class="cmp-tool" title="Add photos">${icon('image', 20)}<span>Photo</span><input type="file" accept="image/*" multiple hidden data-pick="photo"></label>
-            <label class="cmp-tool" title="Add a short video">${icon('video', 20)}<span>Video</span><input type="file" accept="video/mp4,video/webm" hidden data-pick="video"></label>
-            <button type="button" class="cmp-tool" data-act="film" title="Tag a film or show">${icon('film', 20)}<span>Film</span></button>
+            <label class="cmp-tool" title="Add photos and videos">${icon('image', 20)}<span>Photo/video</span><input type="file" accept="image/*,video/mp4,video/webm" multiple hidden data-pick="media"></label>
+            <button type="button" class="cmp-tool" data-act="film" title="A film or show (a review)">${icon('film', 20)}<span>Film</span></button>
+            <button type="button" class="cmp-tool cmp-tool-ico" data-act="emoji" title="Emoji" aria-label="Emoji">${icon('smile', 20)}</button>
+            <button type="button" class="cmp-tool cmp-tool-ico cmp-aa" data-act="style" title="Text style and colour" aria-label="Text style and colour"><span class="cmp-aa-t">Aa</span></button>
           </div>
           <div class="cmp-send">
             <span class="cmp-count" hidden></span>
@@ -65,13 +97,24 @@ export function mountComposer(el, opts = {}) {
       </div>
     </div>`;
   const $ = (q) => el.querySelector(q);
-  const text = $('.cmp-text'), postBtn = $('.cmp-post'), errEl = $('.cmp-error');
+  const text = $('.cmp-text'), postBtn = $('.cmp-post'), errEl = $('.cmp-error'), canvas = $('.cmp-canvas');
 
+  const canBg = () => !s.media.length && text.value.trim().length <= BG_MAX;
+  const paintStyle = () => {
+    const bgOk = canBg();
+    canvas.className = `cmp-canvas ${styleClasses(s.style, { canBg: bgOk })}`;
+    $('.cmp-style-note').hidden = !(s.style.bg && !bgOk);
+    el.querySelectorAll('[data-bg]').forEach((b) => b.setAttribute('aria-checked', String((s.style.bg || '') === b.dataset.bg)));
+    el.querySelectorAll('[data-font]').forEach((b) => b.setAttribute('aria-checked', String((s.style.font || 'sans') === b.dataset.font)));
+    el.querySelectorAll('[data-size]').forEach((b) => b.setAttribute('aria-checked', String((s.style.size || 'm') === b.dataset.size)));
+    $('.cmp-aa').classList.toggle('is-on', !!(s.style.bg || (s.style.font && s.style.font !== 'sans') || (s.style.size && s.style.size !== 'm')));
+  };
   const paintAudience = () => {
     const a = AUDIENCES[s.visibility];
     $('.cmp-aud').innerHTML = `${icon(a.icon, 16)}<span>${a.label}</span>${icon('chevronRight', 14, 'cmp-aud-caret')}`;
     $('.cmp-aud').title = a.help;
     el.querySelectorAll('[data-aud]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.aud === s.visibility)));
+    $('.cmp-webnote').hidden = !(s.film && s.film.id && s.visibility === 'public');   // only catalogue films have a public page
   };
   const showError = (msg, upgrade) => {
     errEl.hidden = !msg;
@@ -82,15 +125,17 @@ export function mountComposer(el, opts = {}) {
     postBtn.disabled = !ready();
     const n = text.value.length; const c = $('.cmp-count');
     c.hidden = n < MAX - 150; c.textContent = String(MAX - n); c.classList.toggle('is-over', n > MAX - 20);
+    paintStyle();
   };
   const paintFilm = () => {
     const f = $('.cmp-film');
     f.hidden = !s.film;
+    paintAudience();
     if (!s.film) { f.innerHTML = ''; return; }
     f.innerHTML = `
       <div class="cmp-filmchip">
-        ${s.film.posterUrl ? `<img src="${escapeHtml(mediaUrl(s.film.posterUrl))}" alt="">` : icon('film', 22)}
-        <div><b>${escapeHtml(s.film.title)}</b>${s.film.year ? ` <span>${s.film.year}</span>` : ''}<div class="cmp-stars"></div></div>
+        ${s.film.posterUrl ? `<img src="${escapeHtml(mediaUrl(s.film.posterUrl))}" alt="">` : `<span class="cmp-film-ph">${icon('film', 22)}</span>`}
+        <div><b>${escapeHtml(s.film.title)}</b>${s.film.year ? ` <span>${s.film.year}</span>` : ''}<div class="cmp-stars-label">Your rating</div><div class="cmp-stars"></div></div>
         <button type="button" class="icon-btn" data-act="unfilm" aria-label="Remove the film">${icon('x', 16)}</button>
       </div>`;
     renderStarPicker(f.querySelector('.cmp-stars'), s.rating, (v) => { s.rating = v; });
@@ -101,21 +146,17 @@ export function mountComposer(el, opts = {}) {
     box.innerHTML = s.media.map((m, i) => `
       <div class="cmp-thumb${m.uploading ? ' is-loading' : ''}" data-i="${i}">
         ${m.preview ? `<img src="${escapeHtml(m.preview)}" alt="">` : ''}
-        ${m.kind === 'video' ? `<span class="cmp-vid">${icon('play', 14)} ${Math.round((m.durationMs || 0) / 1000)}s</span>` : ''}
+        ${m.kind === 'video' ? `<span class="cmp-vid">${icon('play', 12)} ${Math.round((m.durationMs || 0) / 1000)}s</span>` : ''}
         ${m.uploading ? '<span class="cmp-spin" aria-label="Uploading"></span>' : ''}
         <button type="button" class="cmp-x" data-act="unmedia" aria-label="Remove">${icon('x', 14)}</button>
       </div>`).join('');
     refresh();
   };
 
-  async function addFiles(files, kind) {
+  async function addFiles(files) {
     showError('');
-    const list = [...files];
-    if (kind === 'video') {
-      if (s.media.length) return showError('A post can have photos or one video. Remove the photos first.');
-      list.splice(1);
-    } else if (s.media.some((m) => m.kind === 'video')) return showError('A post can have photos or one video. Remove the video first.');
-    for (const file of list.slice(0, MAX_MEDIA - s.media.length)) {
+    for (const file of [...files].slice(0, MAX_MEDIA - s.media.length)) {
+      const kind = /^video\//.test(file.type) ? 'video' : 'photo';
       const item = { kind, uploading: true, preview: null };
       s.media.push(item); paintMedia();
       try {
@@ -135,16 +176,20 @@ export function mountComposer(el, opts = {}) {
   let searchT = 0, searchN = 0;
   async function searchFilms(q) {
     const n = ++searchN; const res = $('.cmp-filmres');
-    if (!q.trim()) { res.innerHTML = ''; return; }
+    const typed = q.trim();
+    if (!typed) { res.innerHTML = ''; return; }
+    // any title works: the catalogue's matches first, then "use what I typed" for a film that isn't in it
+    const own = typed.length >= 2 ? `<button type="button" role="option" class="cmp-filmopt cmp-filmown" data-film='${escapeHtml(JSON.stringify({ id: null, title: typed.slice(0, 120) }))}'>
+      <span class="cmp-film-ph">${icon('edit', 18)}</span><span><b>${escapeHtml(typed.slice(0, 120))}</b><small>Not in the list? Review it anyway</small></span></button>` : '';
     try {
-      const { recommendations } = await getRecommendations(null, q.trim());
+      const { recommendations } = await getRecommendations(null, typed);
       if (n !== searchN) return;
       res.innerHTML = (recommendations || []).slice(0, 6).map((r) => `
         <button type="button" role="option" class="cmp-filmopt" data-film='${escapeHtml(JSON.stringify({ id: r.id, title: r.title, year: r.releaseYear || r.release_year || null, posterUrl: r.posterUrl || null }))}'>
-          ${r.posterUrl ? `<img src="${escapeHtml(mediaUrl(r.posterUrl))}" alt="" loading="lazy">` : icon('film', 20)}
+          ${r.posterUrl ? `<img src="${escapeHtml(mediaUrl(r.posterUrl))}" alt="" loading="lazy">` : `<span class="cmp-film-ph">${icon('film', 18)}</span>`}
           <span><b>${escapeHtml(r.title)}</b> ${r.releaseYear || r.release_year || ''}</span>
-        </button>`).join('') || '<div class="cmp-filmnone">Nothing found. Try another title.</div>';
-    } catch (e) { res.innerHTML = '<div class="cmp-filmnone">Search is unavailable right now.</div>'; }
+        </button>`).join('') + own;
+    } catch (e) { if (n === searchN) res.innerHTML = own || '<div class="cmp-filmnone">Search is unavailable right now.</div>'; }
   }
 
   async function submit() {
@@ -152,10 +197,13 @@ export function mountComposer(el, opts = {}) {
     s.busy = true; refresh(); showError('');
     postBtn.textContent = 'Posting…';
     try {
-      const { post } = await createPost({ body: text.value, visibility: s.visibility, titleId: s.film ? s.film.id : null,
-        rating: s.film && s.rating ? s.rating : null, media: s.media.map((m) => m.id).filter(Boolean), from: opts.from || null });
+      const style = { ...s.style }; if (!canBg()) delete style.bg;
+      const { post } = await createPost({ body: text.value, visibility: s.visibility,
+        titleId: s.film && s.film.id ? s.film.id : null, filmTitle: s.film && !s.film.id ? s.film.title : null,
+        rating: s.film && s.rating ? s.rating : null, media: s.media.map((m) => m.id).filter(Boolean), style, from: opts.from || null });
       store.set(POSTED_KEY, '1'); $('.cmp-firstnote')?.remove();
-      text.value = ''; s.media = []; s.film = opts.keepFilm ? s.film : null; s.rating = 0;
+      text.value = ''; s.media = []; s.film = opts.keepFilm ? s.film : null; s.rating = 0; s.style = {};
+      $('.cmp-style').hidden = true; $('.cmp-emoji').hidden = true;
       paintMedia(); paintFilm(); text.style.height = '';
       if (opts.onPosted) opts.onPosted(post);
     } catch (err) {
@@ -165,25 +213,38 @@ export function mountComposer(el, opts = {}) {
     }
   }
 
-  text.addEventListener('input', () => { text.style.height = 'auto'; text.style.height = Math.min(320, text.scrollHeight) + 'px'; refresh(); });
+  const grow = () => { text.style.height = 'auto'; text.style.height = Math.min(360, text.scrollHeight) + 'px'; };
+  const insert = (str) => {
+    const a = text.selectionStart ?? text.value.length, b = text.selectionEnd ?? a;
+    text.value = text.value.slice(0, a) + str + text.value.slice(b);
+    text.focus(); text.setSelectionRange(a + str.length, a + str.length); grow(); refresh();
+  };
+  text.addEventListener('input', () => { grow(); refresh(); });
   text.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); } });
   postBtn.addEventListener('click', submit);
   el.addEventListener('change', (e) => {
     const pick = e.target.dataset && e.target.dataset.pick;
-    if (pick && e.target.files && e.target.files.length) { addFiles(e.target.files, pick); e.target.value = ''; }
+    if (pick && e.target.files && e.target.files.length) { addFiles(e.target.files); e.target.value = ''; }
   });
   $('.cmp-filmq').addEventListener('input', (e) => { clearTimeout(searchT); searchT = setTimeout(() => searchFilms(e.target.value), 250); });
   el.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-act], [data-aud], .cmp-aud, .cmp-filmopt');
+    const t = e.target.closest('[data-act], [data-aud], .cmp-aud, .cmp-filmopt, [data-bg], [data-font], [data-size], [data-emo]');
     if (!t) { if (!e.target.closest('.cmp-aud-wrap')) $('.cmp-aud-menu').hidden = true; return; }
     if (t.classList.contains('cmp-aud')) { const m = $('.cmp-aud-menu'); m.hidden = !m.hidden; t.setAttribute('aria-expanded', String(!m.hidden)); return; }
     if (t.dataset.aud) { s.visibility = t.dataset.aud; store.set(AUDIENCE_KEY, s.visibility); $('.cmp-aud-menu').hidden = true; $('.cmp-aud').setAttribute('aria-expanded', 'false'); paintAudience(); return; }
+    if (t.dataset.emo) { insert(t.dataset.emo); return; }
+    if (t.dataset.bg !== undefined) { s.style.bg = t.dataset.bg || undefined; if (s.style.bg && !s.style.size) s.style.size = 'l'; paintStyle(); text.focus(); return; }
+    if (t.dataset.font) { s.style.font = t.dataset.font; paintStyle(); text.focus(); return; }
+    if (t.dataset.size) { s.style.size = t.dataset.size; paintStyle(); text.focus(); return; }
     if (t.classList.contains('cmp-filmopt')) {
       try { s.film = JSON.parse(t.dataset.film); } catch (err) { return; }
       $('.cmp-filmsearch').hidden = true; $('.cmp-filmq').value = ''; $('.cmp-filmres').innerHTML = ''; paintFilm(); refresh(); return;
     }
     const act = t.dataset.act;
-    if (act === 'film') { const box = $('.cmp-filmsearch'); box.hidden = !box.hidden; if (!box.hidden) $('.cmp-filmq').focus(); }
+    const toggle = (q) => { const box = $(q); const open = box.hidden; for (const o of ['.cmp-filmsearch', '.cmp-style', '.cmp-emoji']) $(o).hidden = true; box.hidden = !open; return open; };
+    if (act === 'film') { if (toggle('.cmp-filmsearch')) $('.cmp-filmq').focus(); }
+    else if (act === 'style') toggle('.cmp-style');
+    else if (act === 'emoji') toggle('.cmp-emoji');
     else if (act === 'unfilm') { s.film = null; s.rating = 0; paintFilm(); refresh(); }
     else if (act === 'unmedia') {
       const i = Number(t.closest('.cmp-thumb').dataset.i); const [m] = s.media.splice(i, 1);
