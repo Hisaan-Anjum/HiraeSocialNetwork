@@ -17,6 +17,7 @@ import { attachPostActionHandlers } from '../components/postActions.js';
 import { groupMomentsBySession } from '../lib/feedGrouping.js';
 import { registerSessionForPanel, momentViewerOpts } from '../components/momentPanel.js';
 import { escapeHtml, formatDate } from '../lib/util.js';
+import { icon } from '../lib/icons.js';
 import { renderAvatar } from '../components/avatar.js';
 import { mountAvatarControls } from '../components/avatarUpload.js';
 import { initSearch } from '../components/search.js';
@@ -233,6 +234,18 @@ async function mountHomeComposer() {
   }
 }
 
+// Real watch parties open to join (COMMUNITY-PLAN §3: the feed leads to watching), live ones first — the server's own
+// list (/api/parties/featured: 18+ only, open, not full, blocked hosts out). None → no card.
+function renderPartiesCard(parties) {
+  const when = (p) => p.status === 'live' ? `<span class="pf-live">Watching now · ${p.live}</span>`
+    : p.startsAt ? `Starts ${escapeHtml(new Date(String(p.startsAt).replace(' ', 'T') + 'Z').toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }))}` : `${p.members} in`;
+  return `<section class="feed-card pf-card"><div class="pf-head">${icon('users', 18)} Watch parties you can join</div>
+    ${parties.map((p) => `<a class="pf-row" href="social.html#parties/${p.id}">
+      <span class="pf-text"><b>${escapeHtml(p.title)}</b>${p.filmTitle ? `<span>${escapeHtml(p.filmTitle)}</span>` : ''}</span>
+      <span class="pf-when">${when(p)}</span></a>`).join('')}
+    <a class="pf-all" href="social.html#parties">All watch parties ${icon('chevronRight', 14)}</a></section>`;
+}
+
 async function loadPosts(isFirstPage) {
   if (state.loading || state.postsDone) return;
   state.loading = true;
@@ -252,9 +265,11 @@ async function loadPosts(isFirstPage) {
       return;
     }
     const html = [];
+    const parties = isFirstPage ? await window.apiRequest('/api/parties/featured').then((r) => r.parties || []).catch(() => []) : [];
     for (const p of fresh) {
       html.push(renderPostCard(p));
       state.itemsRendered += 1;
+      if (state.itemsRendered === 2 && parties.length) html.push(renderPartiesCard(parties));
       if (state.itemsRendered % RECOMMENDATION_EVERY === 0) { const rec = nextRecommendation(); if (rec) html.push(renderRecommendationCard(rec)); }
     }
     if (isFirstPage) contentEl.innerHTML = html.join(''); else contentEl.insertAdjacentHTML('beforeend', html.join(''));

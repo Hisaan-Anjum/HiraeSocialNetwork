@@ -391,14 +391,17 @@ async function loadSession() {
     try {
       if (!text) await window.setSessionTitle(sessionId, sessionTitle);
       else await postReview(sessionId, text, { rating, sessionTitle, content: detail.content || undefined });
-      if (text) await alsoPost(sessionId, text, rating, title).catch(() => {});   // the review is saved either way
-      confirmEl.style.color = '#6ee7b7';
-      confirmEl.textContent = 'Saved';
+      // the review is saved either way; a post that didn't go up says so (not a silent "Saved")
+      const postErr = text ? await alsoPost(sessionId, text, rating, title).then(() => null, (e) => e.message || 'try again from Home') : null;
+      confirmEl.style.color = postErr ? '#f59e0b' : '#6ee7b7';
+      confirmEl.textContent = postErr ? `Review saved · it didn’t go on your page: ${postErr}` : 'Saved';
       if (text) btn.textContent = 'Update review';
       // A FIRST review swaps the form into its "written" state, which is a
       // genuine structural change and worth a rebuild. A rename is not — it
       // is the same one line applySessionLink already knows how to patch.
-      if (!myReview) loadSession();
+      if (!myReview) loadSession().then(() => {   // the rebuild drops the line above; a failed post must still be said
+        const c = document.getElementById('saveConfirm'); if (c && postErr) { c.style.color = '#f59e0b'; c.textContent = `Review saved · it didn’t go on your page: ${postErr}`; }
+      });
       else if (titleChanged) applySessionLink({ linked: !!sessionTitle, title: sessionTitle });
     } catch (err) {
       confirmEl.style.color = '#f87171';

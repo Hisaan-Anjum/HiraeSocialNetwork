@@ -3595,3 +3595,17 @@ h1, h2, h3, .brand { letter-spacing: -0.015em; }
 .pg-strength-bar span { display: block; height: 100%; border-radius: inherit; background: var(--grad-cta); }
 .pg-strength-sub { font-size: 13px; color: var(--ink-faint); margin-bottom: 8px; }
 .pg-strength-steps { display: flex; flex-wrap: wrap; gap: 6px; }
+/* For you: watch parties to join (COMMUNITY-PLAN §3) */
+.pf-card { padding: 16px 18px; }
+.pf-head { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; color: var(--ink); margin-bottom: 8px; }
+.pf-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid rgba(var(--fg-rgb, 0, 0, 0), .07); color: var(--ink); text-decoration: none; }
+.pf-text { display: flex; flex-direction: column; min-width: 0; }
+.pf-text b, .pf-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-text span { font-size: 13px; color: var(--ink-faint); }
+.pf-when { flex: none; font-size: 12.5px; color: var(--ink-faint); }
+.pf-live { color: var(--accent, #d61f69); font-weight: 700; }
+.pf-all { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 13.5px; font-weight: 600; }
+/* one photo / a video: a reserved square frame (contain, on black), so the card never jumps when it loads (taps landed on the wrong thing) */
+.pc-n1 .pc-photo { aspect-ratio: 1; max-height: 560px; width: 100%; }
+.pc-n1 .pc-photo img { height: 100%; max-height: none; }
+.pc-video video { aspect-ratio: 1; max-height: 560px; object-fit: contain; }
