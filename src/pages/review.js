@@ -22,6 +22,7 @@ import { openShareSheet } from '../components/shareSheet.js';
 import { mountFoundVia } from '../components/foundVia.js';
 import { mountPlanNext } from '../components/planNext.js';
 import { mountRateHerae, RATE_ASKED_KEY as RATE_KEY } from '../components/rateHerae.js';
+import { AUDIENCES } from '../components/composer.js';
 
 const { requireAuth, getSessionDetail, postReview, getUserProfile } = window;
 
@@ -107,6 +108,35 @@ function applySessionLink({ linked, title } = {}) {
   } else if (banner) {
     banner.remove();
   }
+}
+
+// COMMUNITY-PLAN phase 4: the end of a night is the first-post moment. The review can also go on your page as a post, the
+// film tagged with your stars. On by default and plainly labelled with who sees it (the founder: public by default, but clear,
+// with a dropdown), once per night.
+const POSTED = (sid) => `herae_review_posted_${sid}`;
+function alsoPostHtml(myReview) {
+  const sid = getSessionIdFromUrl();
+  if (myReview || localStorage.getItem(POSTED(sid))) return '';
+  const aud = AUDIENCES[localStorage.getItem('herae_post_audience')] ? localStorage.getItem('herae_post_audience') : 'public';
+  return `<div class="review-also-post">
+    <label><input type="checkbox" id="alsoPost" checked> Also post it on my Herae page</label>
+    <select id="alsoPostAud" aria-label="Who can see the post">${Object.entries(AUDIENCES).map(([k, a]) =>
+      `<option value="${k}"${k === aud ? ' selected' : ''}>${a.label}: ${a.help.toLowerCase()}</option>`).join('')}</select>
+  </div>`;
+}
+const norm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+async function alsoPost(sid, text, rating, title) {
+  const box = document.getElementById('alsoPost');
+  if (!box || !box.checked || localStorage.getItem(POSTED(sid))) return;
+  const visibility = document.getElementById('alsoPostAud').value;
+  // the night's page title ("Film | Netflix") → the catalogue film whose title it starts with; none → a post without a film
+  let film = null;
+  if (title) {
+    const { recommendations } = await window.getRecommendations(null, title.split(/ [|–·-] /)[0].slice(0, 80)).catch(() => ({}));
+    film = (recommendations || []).find((r) => norm(r.title).length >= 3 && (norm(title) + ' ').startsWith(norm(r.title) + ' ')) || null;
+  }
+  await window.createPost({ body: text, visibility, titleId: film ? film.id : null, rating: film ? rating : null, from: 'review' });
+  localStorage.setItem(POSTED(sid), '1'); localStorage.setItem('herae_posted_once', '1'); localStorage.setItem('herae_post_audience', visibility);
 }
 
 // `detail` is held at module scope so applySessionLink above can keep it in
@@ -216,6 +246,7 @@ async function loadSession() {
                placeholder="e.g. Finale night" value="${escapeHtml(detail.sessionTitle || '')}">
         <div id="sessionLinkMount"></div>
       </div>
+      ${alsoPostHtml(myReview)}
       <button class="btn btn-gold" id="saveReviewBtn" style="width:100%">${myReview ? 'Update review' : 'Save review'}</button>
       <div class="save-confirm" id="saveConfirm"></div>
       ${myReview ? `<div style="margin-top:14px">${renderReactionRow('review', myReview.id, myReview.likes, myReview.comments)}</div>` : ''}
@@ -360,6 +391,7 @@ async function loadSession() {
     try {
       if (!text) await window.setSessionTitle(sessionId, sessionTitle);
       else await postReview(sessionId, text, { rating, sessionTitle, content: detail.content || undefined });
+      if (text) await alsoPost(sessionId, text, rating, title).catch(() => {});   // the review is saved either way
       confirmEl.style.color = '#6ee7b7';
       confirmEl.textContent = 'Saved';
       if (text) btn.textContent = 'Update review';

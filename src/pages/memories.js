@@ -25,6 +25,7 @@ import { mountFoundVia } from '../components/foundVia.js';
 import { mountPlanNext } from '../components/planNext.js';
 import { mountWatchLink } from '../components/watchLink.js';
 import { mountComposer } from '../components/composer.js';
+import { renderStrength } from '../components/pageStrength.js';
 import { renderPostCard, attachPostCardHandlers } from '../components/postCard.js';
 
 const {
@@ -208,15 +209,28 @@ function selectTab(scope) {
 let composer = null;
 async function mountHomeComposer() {
   const el = document.getElementById('composer'); if (!el) return;
-  let avatarUrl = null;
-  try { avatarUrl = (await getUserProfile(auth.username)).avatarUrl; } catch (e) { /* the initial is fine */ }
+  let mine = null;
+  try { mine = await getUserProfile(auth.username); } catch (e) { /* the initial is fine */ }
+  // day one (COMMUNITY-PLAN §5): someone who has never posted is asked the easiest first post there is
+  const neverPosted = mine && mine.counts && !mine.counts.posts;
   composer = mountComposer(el, {
-    me: { username: auth.username, avatarUrl }, from: 'home',
+    me: { username: auth.username, avatarUrl: mine ? mine.avatarUrl : null }, from: 'home',
+    placeholder: neverPosted ? 'Introduce yourself: what’s your all-time favourite film?' : undefined,
     onPosted: (post) => {
       if (state.mode !== 'foryou') selectTab('foryou');
       else { contentEl.querySelector('.empty-state')?.remove(); contentEl.insertAdjacentHTML('afterbegin', renderPostCard(post)); state.postIds.add(post.id); }
     },
-  });
+  });  if (location.hash === '#compose') { el.scrollIntoView({ block: 'center' }); el.querySelector('.cmp-text')?.focus({ preventScroll: true }); }
+  // page strength on Home until the page is complete; hidden for a week from its ✕
+  const HIDE = 'herae_strength_hidden_until';
+  if (mine && Number(localStorage.getItem(HIDE) || 0) < Date.now()) {
+    const html = renderStrength(mine, { home: true });
+    if (html) {
+      el.insertAdjacentHTML('beforebegin', html);
+      const card = el.previousElementSibling;
+      card.querySelector('.pg-strength-x').addEventListener('click', () => { localStorage.setItem(HIDE, String(Date.now() + 7 * 864e5)); card.remove(); });
+    }
+  }
 }
 
 async function loadPosts(isFirstPage) {

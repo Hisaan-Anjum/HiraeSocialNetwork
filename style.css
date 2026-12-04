@@ -3576,3 +3576,22 @@ h1, h2, h3, .brand { letter-spacing: -0.015em; }
 .profile-header .profile-stat:nth-child(4) { --stat-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Crect x='3' y='6' width='13' height='12' rx='2'/%3E%3Cpath d='M16 10l5-3v10l-5-3z'/%3E%3C/svg%3E"); }
 /* the header's main action keeps its gradient (the ghost-pill rule above blanked "Request contact" on light pages) */
 .profile-header .profile-actions > .btn-primary { background: var(--grad-cta) !important; border: 0 !important; color: #fff !important; }
+/* review → also a post on your page (COMMUNITY-PLAN phase 4) */
+.review-also-post { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0 12px; font-size: 14px; color: var(--ink); }
+.review-also-post label { display: flex; align-items: center; gap: 8px; cursor: pointer; text-transform: none; letter-spacing: 0; font-weight: 500; margin: 0; }
+.review-also-post input { width: 18px; height: 18px; accent-color: var(--accent, #d61f69); }
+.review-also-post select { border: 1px solid var(--border); background: var(--bg-1); color: var(--ink); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; }
+/* badges + page strength (COMMUNITY-PLAN §2, §4) */
+.pg-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 10px; }
+.pg-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+  color: var(--ink); background: rgba(var(--accent-rgb, 214, 31, 105), .08); border: 1px solid rgba(var(--accent-rgb, 214, 31, 105), .22); }
+.pg-badge svg { color: var(--accent, #d61f69); }
+.pg-badge-supporter { background: var(--grad-cta); color: #fff; border-color: transparent; }
+.pg-badge-supporter svg { color: #fff; }
+.pg-strength { margin: 10px 0 12px; padding: 14px 16px; border-radius: 16px; border: 1px solid rgba(var(--accent-rgb, 214, 31, 105), .22); background: rgba(var(--accent-rgb, 214, 31, 105), .05); }
+.pg-strength-home { margin: 0 0 14px; background: var(--bg-1, #fff); }
+.pg-strength-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; color: var(--ink); }
+.pg-strength-bar { height: 8px; border-radius: 999px; background: rgba(var(--fg-rgb, 0, 0, 0), .08); margin: 10px 0 8px; overflow: hidden; }
+.pg-strength-bar span { display: block; height: 100%; border-radius: inherit; background: var(--grad-cta); }
+.pg-strength-sub { font-size: 13px; color: var(--ink-faint); margin-bottom: 8px; }
+.pg-strength-steps { display: flex; flex-wrap: wrap; gap: 6px; }

@@ -14,6 +14,7 @@ import { renderAvatarLink } from '../components/avatar.js';
 import { attachPostActionHandlers, renderPostMenu, renderReviewBody } from '../components/postActions.js';
 import { registerSessionForPanel, momentViewerOpts } from '../components/momentPanel.js';
 import { openShareSheet } from '../components/shareSheet.js';
+import { renderPostCard, attachPostCardHandlers } from '../components/postCard.js';
 
 const { requireAuth, getAuth, whenExtensionMaybeSignsIn, logout, getMomentById, getReviewById } = window;
 
@@ -34,7 +35,8 @@ function getParams() {
   // permanent and lives in other people's message histories.
   const fromPath = window.location.pathname.match(/^\/post\/(\d+)\/?$/);
   const id = params.get('id') || (fromPath ? fromPath[1] : null);
-  return { type: params.get('type') === 'review' ? 'review' : 'moment', id };
+  const t = params.get('type');
+  return { type: t === 'review' || t === 'post' ? t : 'moment', id };
 }
 
 if (auth) {
@@ -200,7 +202,12 @@ async function load() {
   }
 
   try {
-    if (type === 'review') {
+    if (type === 'post') {   // a post (COMMUNITY-PLAN): where the bell's "liked / commented on your post" leads
+      const { post } = await window.getPost(id);
+      contentEl.innerHTML = renderPostCard(post);
+      if (!contentEl.dataset.postHandlers) { contentEl.dataset.postHandlers = '1'; attachPostCardHandlers(contentEl, { onDeleted: () => { location.href = 'memories.html'; } }); }
+      if (location.hash === '#comments') contentEl.querySelector('.comment-toggle-btn')?.click();
+    } else if (type === 'review') {
       const { review, moment } = await getReviewById(id);
       if (moment) {
         registerSessionForPanel({

@@ -32,6 +32,7 @@ import { lockScroll } from '../lib/scrollLock.js';
 import { mountComposer } from '../components/composer.js';
 import { renderPostCard, attachPostCardHandlers } from '../components/postCard.js';
 import { icon } from '../lib/icons.js';
+import { renderBadges, renderStrength } from '../components/pageStrength.js';
 
 const {
   requireAuth, logout, getPostsByUser, getUserProfile,
@@ -214,6 +215,7 @@ function renderHeader(profile) {
     </header>`;
 
   renderAbout(profile);
+  if (profile.isMe && location.hash === '#about') document.querySelector('#pageAbout [data-about="edit"]')?.click();   // from the page-strength steps
   // Your own profile is where you manage your picture — same page a viewer
   // sees, so what you set is exactly what they get.
   if (profile.isMe) {
@@ -245,9 +247,11 @@ function renderAbout(profile) {
       ${t.creators.length ? `<div><div class="pg-label">Favourite creators</div><div class="pg-chips">${t.creators.map((g) => `<span class="pg-chip">${escapeHtml(g)}</span>`).join('')}</div></div>` : ''}
       ${t.languages.length || t.when.length ? `<div class="pg-chips">${t.languages.map((g) => `<span class="pg-chip">${icon('globe', 12)} ${escapeHtml(g)}</span>`).join('')}${t.when.map((w) => `<span class="pg-chip">${icon('clock', 12)} ${escapeHtml(WHEN[w] || w)}</span>`).join('')}</div>` : ''}
     </div>` : '';
-  if (!profile.isMe) { el.innerHTML = (profile.about ? `<div class="pg-about">${escapeHtml(profile.about)}</div>` : '') + tasteHtml; return; }
+  if (!profile.isMe) { el.innerHTML = renderBadges(profile.badges) + (profile.about ? `<div class="pg-about">${escapeHtml(profile.about)}</div>` : '') + tasteHtml; return; }
   // your own page: edit About in place; say plainly whether the page shows it
   el.innerHTML = `
+    ${renderBadges(profile.badges)}
+    ${renderStrength(profile)}
     ${profile.about ? `<div class="pg-about">${escapeHtml(profile.about)}</div><button type="button" class="pg-add" data-about="edit">${icon('edit', 14)} Edit About</button>`
       : `<button type="button" class="pg-add" data-about="edit">${icon('plus', 14)} Add an About — a line about you and what you love to watch</button>`}
     ${tasteHtml}
