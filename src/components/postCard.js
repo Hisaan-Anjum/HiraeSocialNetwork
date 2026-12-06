@@ -23,21 +23,48 @@ function renderText(body) {
     .replace(/(^|[\s(>])#([\p{L}\p{N}_]{2,40})/gu, (m, pre, t) => `${pre}<a class="pc-tag" href="tag.html?t=${encodeURIComponent(t.toLowerCase())}">#${t}</a>`);
 }
 
+// sound off / on, drawn here (the icon set has no speaker)
+const SPK = (on) => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor"/>${on ? '<path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>' : '<path d="m22 9-6 6M16 9l6 6"/>'}</svg>`;
+let soundOn = false;   // like Instagram: videos start muted; one tap turns sound on for every video after it
+
+// Photos and videos like Instagram (founder 12-07): edge to edge, swipe between them, videos play muted as they scroll
+// into view and loop, tap a video for sound, tap a photo to open it, double-tap to like.
 function renderMedia(post) {
   const m = post.media || [];
   if (!m.length) return '';
-  if (m.length === 1 && m[0].kind === 'video') {
-    return `<div class="pc-media pc-video"><video src="${escapeHtml(mediaUrl(m[0].url))}" poster="${escapeHtml(mediaUrl(m[0].posterUrl || ''))}"
-      controls playsinline preload="none"></video></div>`;
-  }
-  // photos and videos together: tiles; a video tile shows its first frame and a play mark, and plays in the viewer
-  const shown = m.slice(0, 4);
-  return `<div class="pc-media pc-grid pc-n${shown.length}">${shown.map((x, i) => `
-    <button type="button" class="pc-photo${x.kind === 'video' ? ' is-video' : ''}" data-post-photo="${i}" aria-label="Open ${x.kind === 'video' ? 'video' : 'photo'} ${i + 1} of ${m.length}">
-      <img src="${escapeHtml(mediaUrl(x.kind === 'video' ? x.posterUrl || '' : x.url))}" alt="" loading="lazy" decoding="async">
-      ${x.kind === 'video' ? `<span class="pc-play">${icon('play', 22)}</span>` : ''}
-      ${i === 3 && m.length > 4 ? `<span class="pc-more">+${m.length - 4}</span>` : ''}
-    </button>`).join('')}</div>`;
+  // shortcut: sizes aren't stored, so a post that starts with a video (phone video) gets 4:5, photos a square; store w×h on upload to fit each exactly
+  return `<div class="pc-media pc-ig${m[0].kind === 'video' ? ' is-tall' : ''}">
+    <div class="pc-track">${m.map((x, i) => `<div class="pc-slide${x.kind === 'video' ? ' is-video' : ''}" data-post-photo="${i}" role="button" tabindex="0" aria-label="${x.kind === 'video' ? 'Video' : 'Photo'} ${i + 1} of ${m.length}">
+      ${x.kind === 'video' ? `<video src="${escapeHtml(mediaUrl(x.url))}" poster="${escapeHtml(mediaUrl(x.posterUrl || ''))}" muted loop playsinline preload="none"></video><span class="pc-mute">${SPK(false)}</span>`
+        : `<img src="${escapeHtml(mediaUrl(x.url))}" alt="" loading="lazy" decoding="async" draggable="false">`}
+    </div>`).join('')}</div>
+    ${m.length > 1 ? `<span class="pc-count">1/${m.length}</span><div class="pc-dots" aria-hidden="true">${m.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
+    <span class="pc-burst" aria-hidden="true">${icon('heart', 92)}</span>
+  </div>`;
+}
+
+const slideAt = (track) => Math.round(track.scrollLeft / (track.clientWidth || 1));
+// the slide in view plays (sound as last chosen) while the post is on screen; every other video waits
+function playIn(ig) {
+  const at = slideAt(ig.querySelector('.pc-track'));
+  ig.querySelectorAll('.pc-slide').forEach((sl, k) => { const v = sl.querySelector('video'); if (!v) return;
+    if (ig._vis && k === at) { v.muted = !soundOn; sl.querySelector('.pc-mute').innerHTML = SPK(soundOn); v.play().catch(() => {}); } else v.pause(); });
+}
+function mediaBehaviour(container) {
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((en) => { en.target._vis = en.isIntersecting; playIn(en.target); }), { threshold: 0.6 }) : null;
+  const watch = () => container.querySelectorAll('.pc-ig:not([data-io])').forEach((el) => { el.dataset.io = '1'; if (io) io.observe(el); });
+  new MutationObserver(watch).observe(container, { childList: true, subtree: true }); watch();
+  container.addEventListener('scroll', (e) => {   // swiping: the counter, the dots, and which video plays
+    const t = e.target; if (!t.classList || !t.classList.contains('pc-track')) return;
+    const ig = t.parentElement; const at = slideAt(t);
+    const c = ig.querySelector('.pc-count'); if (c) c.textContent = `${at + 1}/${t.children.length}`;
+    ig.querySelectorAll('.pc-dots i').forEach((d, k) => d.classList.toggle('on', k === at));
+    playIn(ig);
+  }, true);
+}
+function doubleTapLike(card) {
+  const b = card.querySelector('.pc-burst'); if (b) { b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
+  const like = card.querySelector('.like-btn'); if (like && !like.classList.contains('like-btn-active')) like.click();
 }
 
 function renderBody(post) {
@@ -84,6 +111,7 @@ export function renderPostCard(post) {
         </div>
       </div>
     </header>
+    ${renderMedia(post)}
     ${renderBody(post)}
     ${post.film ? `
       <a class="pc-film" href="${escapeHtml(filmHref(post.film))}">
@@ -92,7 +120,6 @@ export function renderPostCard(post) {
           ${post.rating ? renderStars(post.rating, { size: 'sm' }) : ''}</span>
         <span class="pc-film-go">${post.film.id ? `${icon('play', 14)} Watch together` : `${icon('chat', 14)} Reviews`}</span>
       </a>` : ''}
-    ${renderMedia(post)}
     <div class="pc-foot">
       ${renderReactionRow('post', post.id, post.likes, post.comments)}
       ${post.visibility === 'public' ? `<button type="button" class="pc-share" data-post-act="share" aria-label="Share">${icon('share', 18)}<span>Share</span></button>` : ''}
@@ -102,6 +129,7 @@ export function renderPostCard(post) {
 
 /** Menus, audience changes, delete, report, photo viewer: one delegated handler per container. */
 export function attachPostCardHandlers(container, { onDeleted } = {}) {
+  mediaBehaviour(container);
   container.addEventListener('click', async (e) => {
     const card = e.target.closest('.post-card');
     if (!card) return;
@@ -109,8 +137,14 @@ export function attachPostCardHandlers(container, { onDeleted } = {}) {
     const menu = card.querySelector('.pc-menu');
     if (menuBtn) { const open = menu.hidden; container.querySelectorAll('.pc-menu').forEach((m) => { m.hidden = true; }); menu.hidden = !open; return; }
     const photo = e.target.closest('[data-post-photo]');
-    if (photo) {
-      openPhotos(JSON.parse(card.dataset.postJson).media, Number(photo.dataset.postPhoto));
+    if (photo) {   // one tap: a photo opens, a video's sound toggles; two quick taps: like
+      clearTimeout(photo._timer);
+      if (Date.now() - (photo._t || 0) < 300) { photo._t = 0; doubleTapLike(card); return; }
+      photo._t = Date.now();
+      photo._timer = setTimeout(() => {
+        if (photo.querySelector('video')) { soundOn = !soundOn; playIn(photo.closest('.pc-ig')); }
+        else openPhotos(JSON.parse(card.dataset.postJson).media, Number(photo.dataset.postPhoto));
+      }, 300);
       return;
     }
     const act = e.target.closest('[data-post-act]');
@@ -141,7 +175,7 @@ export function attachPostCardHandlers(container, { onDeleted } = {}) {
       const form = document.createElement('form'); form.className = 'pc-edit';
       form.innerHTML = '<textarea maxlength="5000" rows="3" aria-label="Edit your post"></textarea><div class="pc-edit-row"><button type="submit" class="btn btn-primary">Save</button><button type="button" class="btn btn-ghost" data-x>Cancel</button></div>';
       const ta = form.querySelector('textarea'); ta.value = bodyEl ? bodyEl.innerText.trim() : '';
-      if (bodyEl) bodyEl.replaceWith(form); else card.querySelector('.pc-head').after(form);
+      if (bodyEl) bodyEl.replaceWith(form); else (card.querySelector('.pc-ig') || card.querySelector('.pc-head')).after(form);
       ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
       form.querySelector('[data-x]').onclick = () => { if (bodyEl) form.replaceWith(bodyEl); else form.remove(); };
       form.onsubmit = async (e) => { e.preventDefault();
