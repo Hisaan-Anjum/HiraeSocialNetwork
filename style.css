@@ -4195,3 +4195,12 @@ button.gr-faces span { margin-left: 18px; font-size: 13.5px; font-weight: 600; c
 .av-view.is-zoomed .av-view-stage img { cursor: grab; border-radius: 0; }
 .av-view-x { position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.14); color: #fff; font-size: 18px; cursor: pointer; }
 .av-view-hint { position: absolute; bottom: 18px; left: 0; right: 0; text-align: center; color: rgba(255,255,255,.6); font-size: 13px; margin: 0; }
+/* Hashtags (founder 12-06) */
+.pc-tag { color: var(--accent, #d61f69); font-weight: 600; text-decoration: none; }
+.pc-tag:hover { text-decoration: underline; }
+.tg-head { margin: 8px 0 14px; }
+.tg-trend { margin: 0 0 16px; }
+.tg-h { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--ink-dim); margin-bottom: 8px; }
+.tg-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.tg-chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: var(--bg-2); border: 1px solid var(--border); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14px; }
+.tg-chip small { color: var(--ink-dim); font-weight: 500; }

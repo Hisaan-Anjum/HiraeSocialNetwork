@@ -18,7 +18,9 @@ const REASONS = [['inappropriate', 'Nudity or something inappropriate'], ['haras
 function renderText(body) {
   // escaped, line breaks kept, links made clickable (http/https only, never javascript:)
   return escapeHtml(body).replace(/\n/g, '<br>')
-    .replace(/(https?:\/\/[^\s<]{3,200})/g, (u) => `<a href="${u}" target="_blank" rel="noopener nofollow ugc">${u.length > 48 ? u.slice(0, 45) + '…' : u}</a>`);
+    .replace(/(https?:\/\/[^\s<]{3,200})/g, (u) => `<a href="${u}" target="_blank" rel="noopener nofollow ugc">${u.length > 48 ? u.slice(0, 45) + '…' : u}</a>`)
+    // #hashtags (founder 12-06): only after a space, a line start or a bracket, so an escaped &#39; or a link's #part never is one
+    .replace(/(^|[\s(>])#([\p{L}\p{N}_]{2,40})/gu, (m, pre, t) => `${pre}<a class="pc-tag" href="tag.html?t=${encodeURIComponent(t.toLowerCase())}">#${t}</a>`);
 }
 
 function renderMedia(post) {

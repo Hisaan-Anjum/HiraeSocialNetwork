@@ -358,7 +358,7 @@ async function loadPosts(isFirstPage) {
   state.loading = true;
   sentinelEl.classList.remove('hidden'); sentinelEl.textContent = 'Loading more…';
   try {
-    const [items, parties, top, groups, today, pymk, pages, browse] = await Promise.all([
+    const [items, parties, top, groups, today, pymk, pages, browse, trending] = await Promise.all([
       feed.next(),
       isFirstPage ? window.apiRequest('/api/parties/featured').then((r) => r.parties || []).catch(() => []) : [],
       isFirstPage ? window.getTopCreators().then((r) => r.creators || []).catch(() => []) : [],
@@ -367,6 +367,7 @@ async function loadPosts(isFirstPage) {
       isFirstPage ? window.apiRequest('/api/users/suggestions').then((r) => r.people || []).catch(() => []) : [],
       isFirstPage ? window.apiRequest('/api/groups?kind=page').then((r) => (r.groups || []).slice(0, 10)).catch(() => []) : [],   // real Pages (founder 12-06)
       isFirstPage ? window.apiRequest('/api/users/browse').then((r) => (r.users || []).slice(0, 10)).catch(() => []) : [],
+      isFirstPage ? window.apiRequest('/api/posts/tags/trending').then((r) => (r.tags || []).slice(0, 8)).catch(() => []) : [],   // hashtags (founder 12-06)
     ]);
     if (isFirstPage) disc = { people: pymk, groups, pages, browse, shown: new Set() };
     state.postsDone = feed.done;
@@ -384,6 +385,7 @@ async function loadPosts(isFirstPage) {
     }
     const html = [];
     if (today) html.push(renderTodayCard(today));
+    if (trending.length) html.push(`<section class="feed-card tg-home"><div class="tg-h">${icon('zap', 15)} Trending on Herae</div><div class="tg-chips">${trending.map((t) => `<a class="tg-chip" href="tag.html?t=${encodeURIComponent(t.tag)}">#${escapeHtml(t.tag)}</a>`).join('')}</div></section>`);
     for (const x of fresh) {
       if (x.kind === 'post') { state.postIds.add(x.item.id); html.push(renderPostCard(x.item)); }
       else { registerSessionForPanel(x.item); allSessionsSeen.push(x.item); html.push(renderSessionCard(x.item)); }

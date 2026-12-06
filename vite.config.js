@@ -36,6 +36,7 @@ export default defineConfig({
         contacts: resolve(__dirname, 'contacts.html'),
         groups: resolve(__dirname, 'groups.html'),
         pages: resolve(__dirname, 'pages.html'),
+        tag: resolve(__dirname, 'tag.html'),
         // user.html replaced the old contact.html: a "contact's memories"
         // page and a "user profile" page were the same page (same feed, same
         // grouping, same handlers) with a different heading, so there's one.
