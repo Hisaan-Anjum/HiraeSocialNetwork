@@ -296,6 +296,7 @@
         <li role="none"><a role="menuitem" href="billing.html">Plan &amp; billing</a></li>
         <li role="none"><a role="menuitem" href="user.html?u=${encodeURIComponent(me)}&amp;settings=1">Account settings</a></li>
         <li role="none"><a role="menuitem" href="groups.html">Groups</a></li>
+        <li role="none"><a role="menuitem" href="pages.html">Pages</a></li>
         <li role="none"><a role="menuitem" href="refer.html">Invite friends</a></li>
         <li role="none"><a role="menuitem" href="help.html">Help</a></li>
         <li role="none"><button role="menuitem" type="button" data-logout>Log out</button></li>`;

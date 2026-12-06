@@ -81,6 +81,12 @@ if (auth) {
   initSearch({ getSessions: () => allSessionsSeen });
 
   attachPostCardHandlers(contentEl);
+  contentEl.addEventListener('click', async (e) => {   // ✕ on a suggestion (founder 12-06): gone, and never suggested again
+    const px = e.target.closest('[data-pymk-hide]'); const gx = e.target.closest('[data-ghide]'); const pf = e.target.closest('[data-pfollow]');
+    if (px) { px.closest('.pymk').remove(); window.apiRequest('/api/users/suggestions/hide', { method: 'POST', body: JSON.stringify({ username: px.dataset.pymkHide }) }).catch(() => {}); return; }
+    if (gx) { (gx.closest('.pymk') || gx.closest('.gfy-row')).remove(); window.apiRequest(`/api/groups/${encodeURIComponent(gx.dataset.ghide)}/hide`, { method: 'POST' }).catch(() => {}); return; }
+    if (pf) { pf.disabled = true; try { await window.apiRequest(`/api/groups/${encodeURIComponent(pf.dataset.pfollow)}/join`, { method: 'POST' }); pf.textContent = 'Following'; } catch (err) { pf.disabled = false; } }
+  });
   contentEl.addEventListener('click', async (e) => {   // People you may know: a friend request in one tap
     const b = e.target.closest('[data-pymk-add]'); if (!b) return;
     b.disabled = true;
@@ -285,7 +291,7 @@ function renderTopCreators(list) {
 // A row of people to swipe through (Facebook's "People you may know"): their picture, name, why, and one button.
 function renderPeopleRow(list, title, add) {
   return `<section class="feed-card pymk-card"><div class="pf-head">${icon(add ? 'userPlus' : 'users', 18)} ${escapeHtml(title)}</div>
-    <div class="pymk-row">${list.map((u) => `<div class="pymk">
+    <div class="pymk-row">${list.map((u) => `<div class="pymk">${add ? `<button type="button" class="pymk-x" data-pymk-hide="${escapeHtml(u.username)}" aria-label="Don’t suggest ${escapeHtml(u.displayName || u.username)}" title="Don’t suggest">${icon('x', 14)}</button>` : ''}
       <a class="pymk-main" href="user.html?u=${encodeURIComponent(u.username)}">${renderAvatar({ username: u.username, avatarUrl: u.avatarUrl }, { size: 'lg' })}
         <b>${escapeHtml(u.displayName || u.username)}</b><small>${escapeHtml(u.why || '@' + u.username)}</small></a>
       ${add ? `<button type="button" class="btn btn-primary pymk-btn" data-pymk-add="${escapeHtml(u.username)}">${icon('userPlus', 14)} Add friend</button>`
@@ -293,9 +299,19 @@ function renderPeopleRow(list, title, add) {
     <a class="pf-all" href="search.html">${add ? 'Find more people' : 'All of People on Herae'} ${icon('chevronRight', 14)}</a></section>`;
 }
 
+// Pages you might like: follow in one tap, or ✕ to never see it suggested again.
+function renderPagesRow(list) {
+  return `<section class="feed-card pymk-card"><div class="pf-head">${icon('star', 18)} Pages you might like</div>
+    <div class="pymk-row">${list.map((g) => `<div class="pymk"><button type="button" class="pymk-x" data-ghide="${escapeHtml(g.slug)}" aria-label="Don’t suggest ${escapeHtml(g.name)}" title="Don’t suggest">${icon('x', 14)}</button>
+      <a class="pymk-main" href="pages.html?g=${encodeURIComponent(g.slug)}"><span class="gr-mark pymk-mark"${g.theme ? ` data-theme="${escapeHtml(g.theme)}"` : ''}>${g.logoUrl ? `<img src="${escapeHtml(g.logoUrl)}" alt="">` : escapeHtml((g.name || '?').trim().charAt(0).toUpperCase())}</span>
+        <b>${escapeHtml(g.name)}</b><small>${escapeHtml(g.why || `${g.category || 'Page'} · ${g.members} follower${g.members === 1 ? '' : 's'}`)}</small></a>
+      <button type="button" class="btn btn-primary pymk-btn" data-pfollow="${escapeHtml(g.slug)}">Follow</button></div>`).join('')}</div>
+    <a class="pf-all" href="pages.html">All pages ${icon('chevronRight', 14)}</a></section>`;
+}
+
 function renderGroupsCard(list) {
   return `<section class="feed-card gfy-card"><div class="pf-head">${icon('users', 18)} Groups for you</div>
-    ${list.map((g) => `<div class="gfy-row"><a class="gfy-main" href="groups.html?g=${encodeURIComponent(g.slug)}"><span class="gr-mark" aria-hidden="true">${escapeHtml((g.name || '?').trim().charAt(0).toUpperCase())}</span>
+    ${list.map((g) => `<div class="gfy-row"><button type="button" class="gfy-x" data-ghide="${escapeHtml(g.slug)}" aria-label="Don’t suggest ${escapeHtml(g.name)}" title="Don’t suggest">${icon('x', 14)}</button><a class="gfy-main" href="groups.html?g=${encodeURIComponent(g.slug)}"><span class="gr-mark" aria-hidden="true">${escapeHtml((g.name || '?').trim().charAt(0).toUpperCase())}</span>
       <span class="gfy-text"><b>${escapeHtml(g.name)}</b><small>${escapeHtml(g.why || `${g.members} member${g.members === 1 ? '' : 's'}`)}</small></span></a>
       <button type="button" class="btn btn-primary gfy-join" data-gjoin="${escapeHtml(g.slug)}">Join</button></div>`).join('')}
     <a class="pf-all" href="groups.html">All groups ${icon('chevronRight', 14)}</a></section>`;
@@ -322,14 +338,14 @@ async function loadPosts(isFirstPage) {
   state.loading = true;
   sentinelEl.classList.remove('hidden'); sentinelEl.textContent = 'Loading more…';
   try {
-    const [items, parties, top, groups, today, pymk, pages] = await Promise.all([
+    let [items, parties, top, groups, today, pymk, pages] = await Promise.all([
       feed.next(),
       isFirstPage ? window.apiRequest('/api/parties/featured').then((r) => r.parties || []).catch(() => []) : [],
       isFirstPage ? window.getTopCreators().then((r) => r.creators || []).catch(() => []) : [],
       isFirstPage ? window.apiRequest('/api/groups').then((r) => (r.groups || []).slice(0, 3)).catch(() => []) : [],
       isFirstPage ? loadCommunity().catch(() => null) : null,   // Today on Herae: quests, streak, what to do now (founder 12-06)
       isFirstPage ? window.apiRequest('/api/users/suggestions').then((r) => r.people || []).catch(() => []) : [],
-      isFirstPage ? window.apiRequest('/api/users/browse').then((r) => (r.users || []).slice(0, 10)).catch(() => []) : [],
+      isFirstPage ? window.apiRequest('/api/groups?kind=page').then((r) => (r.groups || []).slice(0, 10)).catch(() => []) : [],   // real Pages (founder 12-06)
     ]);
     state.postsDone = feed.done;
     const fresh = items.filter((x) => x.kind !== 'post' || !state.postIds.has(x.item.id));
@@ -350,12 +366,15 @@ async function loadPosts(isFirstPage) {
       state.itemsRendered += 1;
       if (state.itemsRendered === 2 && parties.length) html.push(renderPartiesCard(parties));
       if (state.itemsRendered === 5 && top.length >= 3) html.push(renderTopCreators(top));
-      if (state.itemsRendered === 9 && groups.length) html.push(renderGroupsCard(groups));
-      if (state.itemsRendered === 3 && pymk.length) html.push(renderPeopleRow(pymk, 'People you may know', true));
-      if (state.itemsRendered === 13 && pages.length) html.push(renderPeopleRow(pages, 'Pages you might like', false));
+      if (state.itemsRendered === 6 && groups.length) { html.push(renderGroupsCard(groups)); groups = []; }
+      if (state.itemsRendered === 3 && pymk.length) { html.push(renderPeopleRow(pymk, 'People you may know', true)); pymk = []; }
+      if (state.itemsRendered === 9 && pages.length) { html.push(renderPagesRow(pages)); pages = []; }
       if (state.itemsRendered % 6 === 0) { const rec = nextRecommendation(); if (rec) html.push(renderRecommendationCard(rec)); }
     }
     if (isFirstPage) contentEl.innerHTML = html.join(''); else contentEl.insertAdjacentHTML('beforeend', html.join(''));
+    // a short feed: the cards that had no place yet come at its end (people, groups, pages still to discover)
+    if (state.postsDone) { const rest = [pymk.length ? renderPeopleRow(pymk, 'People you may know', true) : '', groups.length ? renderGroupsCard(groups) : '', pages.length ? renderPagesRow(pages) : ''].join('');
+      if (rest) contentEl.insertAdjacentHTML('beforeend', rest); }
     if (state.postsDone) sentinelEl.innerHTML = `You’re all caught up · <a href="social.html">Meet new people</a> · <a href="user.html?u=${encodeURIComponent(auth.username)}">Your page</a>`;
   } catch (err) {
     if (isFirstPage) contentEl.innerHTML = renderErrorState(err.message);

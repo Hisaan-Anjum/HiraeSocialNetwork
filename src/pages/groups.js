@@ -17,6 +17,18 @@ const auth = requireAuth();
 const root = document.getElementById('groupsRoot');
 const slug = (new URLSearchParams(location.search).get('g') || '').toLowerCase().slice(0, 64);
 const linkToken = (new URLSearchParams(location.search).get('t') || '').slice(0, 64);   // the group's link (unlisted/private)
+// Pages (founder 12-06: "allow people to create pages too") share this page: pages.html is the same screens for a
+// community of kind 'page' — always public, followed rather than joined, its managers post as it.
+const KIND = /pages\.html$/.test(location.pathname) ? 'page' : 'group';
+const W = KIND === 'page'
+  ? { file: 'pages.html', title: 'Pages', sub: 'Pages for film clubs, cinemas, creators and fans. Follow the ones you love; their posts come to your feed.',
+      start: 'Create a page', create: 'Create page', yours: 'Pages you follow', forYou: 'Pages for you', noun: 'page', join: 'Follow', joined: 'Following',
+      members: 'Followers', search: 'Search pages: a film club, a cinema, a creator…', none: 'No pages yet.', write: (n) => `Post as ${n}…`, leave: 'Unfollow', remove: 'Delete page' }
+  : { file: 'groups.html', title: 'Groups', sub: 'Your film people in one place: post, talk films, and watch together on a schedule.',
+      start: 'Start a group', create: 'Create group', yours: 'Your groups', forYou: 'Groups for you', noun: 'group', join: 'Join group', joined: 'Joined',
+      members: 'Members', search: 'Search groups: a film, a genre, a language…', none: 'No groups yet.', write: (n) => `Write something to ${n}…`, leave: 'Leave group', remove: 'Delete group' };
+const CATEGORIES = ['Film club', 'Cinema', 'Creator', 'Fan page', 'Festival', 'Podcast', 'Critic', 'Community', 'Other'];
+const api = (path, opts) => apiRequest(`/api/groups${path}${KIND === 'page' && /^(\?|$)/.test(path) ? `${path.includes('?') ? '&' : '?'}kind=page` : ''}`, opts);
 // Groups v2 (founder 12-06): who can join, the themes, the roles
 const VIS = { public: ['globe', 'Public', 'Anyone on Herae can see the posts and join'], private: ['lock', 'Private', 'Listed in Groups; only members see inside; you approve who joins'],
   unlisted: ['link', 'Unlisted', 'Never listed or searchable; only people you invite, by username or link, can join'] };
@@ -25,7 +37,6 @@ const ROLE_NAME = { owner: 'Owner', admin: 'Admin', mod: 'Moderator', member: 'M
 const RANK = { owner: 3, admin: 2, mod: 1, member: 0 };
 const mark = (g, cls = 'gr-mark') => g.logoUrl ? `<span class="${cls} has-logo" aria-hidden="true"><img src="${escapeHtml(g.logoUrl)}" alt="" loading="lazy"></span>`
   : `<span class="${cls}" aria-hidden="true">${escapeHtml((g.name || '?').trim().charAt(0).toUpperCase())}</span>`;
-const api = (path, opts) => apiRequest(`/api/groups${path}`, opts);
 function toast(message) {   // the same toast as the relationship section
   const t = document.createElement('div'); t.className = 'ms-toast'; t.setAttribute('role', 'status'); t.textContent = message;
   document.body.appendChild(t); setTimeout(() => t.classList.add('is-in'), 10);
@@ -47,42 +58,43 @@ function lazy(sentinel, more) {
 const when = (s) => { const d = new Date(String(s).replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(String(s)) ? '' : 'Z')); return isNaN(d) ? null : d; };
 const groupCard = (g, join) => `
   <article class="gr-card" data-slug="${escapeHtml(g.slug)}" data-theme="${escapeHtml(g.theme || 'rose')}">
-    <a class="gr-card-main" href="groups.html?g=${encodeURIComponent(g.slug)}">
+    <a class="gr-card-main" href="${W.file}?g=${encodeURIComponent(g.slug)}">
       ${mark(g)}
       <span class="gr-card-text"><b>${escapeHtml(g.name)}</b>
         ${g.why ? `<span class="gr-why">${icon('sparkle', 12)} ${escapeHtml(g.why)}</span>` : ''}
         ${g.invited ? `<span class="gr-why">${icon('mail', 12)} ${escapeHtml(g.invitedBy || 'Someone')} invited you</span>` : ''}
-        <small>${icon((VIS[g.visibility] || VIS.public)[0], 12)} ${(VIS[g.visibility] || VIS.public)[1]} · ${g.members} member${g.members === 1 ? '' : 's'}${g.weekPosts ? ` · ${g.weekPosts} post${g.weekPosts === 1 ? '' : 's'} this week` : ''}</small>
+        <small>${KIND === 'page' ? `${escapeHtml(g.category || 'Page')} · ${g.members} follower${g.members === 1 ? '' : 's'}` : `${icon((VIS[g.visibility] || VIS.public)[0], 12)} ${(VIS[g.visibility] || VIS.public)[1]} · ${g.members} member${g.members === 1 ? '' : 's'}${g.weekPosts ? ` · ${g.weekPosts} post${g.weekPosts === 1 ? '' : 's'} this week` : ''}`}</small>
         ${g.about ? `<span class="gr-card-about">${escapeHtml(g.about)}</span>` : ''}</span>
     </a>
     ${g.invited ? `<span class="gr-inv-act"><button type="button" class="btn btn-primary gr-join" data-join="${escapeHtml(g.slug)}">Join</button><button type="button" class="btn btn-ghost gr-join" data-decline="${escapeHtml(g.slug)}">Decline</button></span>` : ''}
-    ${join && !g.role && !g.invited ? `<button type="button" class="btn btn-primary gr-join" data-join="${escapeHtml(g.slug)}"${g.requested ? ' disabled' : ''}>${g.requested ? 'Requested' : g.visibility === 'private' ? 'Ask to join' : 'Join'}</button>` : ''}
+    ${join && !g.role && !g.invited ? `<button type="button" class="gr-x" data-hide="${escapeHtml(g.slug)}" aria-label="Don’t suggest this ${W.noun}" title="Don’t suggest this">${icon('x', 15)}</button><button type="button" class="btn btn-primary gr-join" data-join="${escapeHtml(g.slug)}"${g.requested ? ' disabled' : ''}>${g.requested ? 'Requested' : g.visibility === 'private' ? 'Ask to join' : KIND === 'page' ? 'Follow' : 'Join'}</button>` : ''}
   </article>`;
 
 // ── the list ─────────────────────────────────────────────────────────
 async function renderIndex() {
-  document.title = 'Groups — Herae';
+  document.title = `${W.title} — Herae`;
   root.innerHTML = `
     <div class="gr-top">
-      <div><div class="page-title">Groups</div>
-        <div class="page-sub">Your film people in one place: post, talk films, and watch together on a schedule.</div></div>
-      <button type="button" class="btn btn-primary gr-new-btn">${icon('plus', 16)} Start a group</button>
+      <div><div class="page-title">${W.title}</div>
+        <div class="page-sub">${W.sub} <a href="${KIND === 'page' ? 'groups.html' : 'pages.html'}">${KIND === 'page' ? 'See groups' : 'See pages'}</a></div></div>
+      <button type="button" class="btn btn-primary gr-new-btn">${icon('plus', 16)} ${W.start}</button>
     </div>
     <form class="gr-new" hidden>
       <label>Name<input name="name" maxlength="60" required placeholder="Horror Fridays, Ghibli lovers, Film club…"></label>
       <label>What it’s about<textarea name="about" maxlength="600" rows="2" placeholder="What you watch, how often, who it’s for"></textarea></label>
-      <fieldset class="gr-vis"><legend>Who can join</legend>
+      ${KIND === 'page' ? `<label>What kind of page<select name="category">${CATEGORIES.map((c) => `<option>${c}</option>`).join('')}</select></label>` : ''}
+      <fieldset class="gr-vis"${KIND === 'page' ? ' hidden' : ''}><legend>Who can join</legend>
         <label><input type="radio" name="visibility" value="public" checked> <span><b>${icon('globe', 14)} Public</b><small>Anyone on Herae can see the posts and join</small></span></label>
         <label><input type="radio" name="visibility" value="private"> <span><b>${icon('lock', 14)} Private</b><small>${VIS.private[2]}</small></span></label>
         <label><input type="radio" name="visibility" value="unlisted"> <span><b>${icon('link', 14)} Unlisted</b><small>${VIS.unlisted[2]}</small></span></label>
       </fieldset>
-      <div class="gr-form-row"><button type="submit" class="btn btn-primary">Create group</button><button type="button" class="btn btn-ghost gr-cancel">Cancel</button></div>
+      <div class="gr-form-row"><button type="submit" class="btn btn-primary">${W.create}</button><button type="button" class="btn btn-ghost gr-cancel">Cancel</button></div>
       <div class="gr-err" role="alert" hidden></div>
     </form>
     <label class="gr-search"><input type="search" aria-label="Search groups" placeholder="Search groups: a film, a genre, a language…" autocomplete="off" maxlength="60"></label>
     <section class="gr-sec gr-inv-sec" hidden><h2 class="gr-h">Invitations</h2><div class="gr-list gr-invs"></div></section>
-    <section class="gr-sec gr-mine-sec" hidden><h2 class="gr-h">Your groups</h2><div class="gr-grid gr-mine"></div></section>
-    <section class="gr-sec"><h2 class="gr-h gr-list-h">Groups for you</h2><div class="gr-list gr-more"></div><div class="gr-sentinel" aria-hidden="true"></div></section>`;
+    <section class="gr-sec gr-mine-sec" hidden><h2 class="gr-h">${W.yours}</h2><div class="gr-grid gr-mine"></div></section>
+    <section class="gr-sec"><h2 class="gr-h gr-list-h">${W.forYou}</h2><div class="gr-list gr-more"></div><div class="gr-sentinel" aria-hidden="true"></div></section>`;
   const form = root.querySelector('.gr-new');
   root.querySelector('.gr-new-btn').onclick = () => { form.hidden = false; form.name.focus(); };
   root.querySelector('.gr-cancel').onclick = () => { form.hidden = true; };
@@ -90,19 +102,22 @@ async function renderIndex() {
     e.preventDefault();
     const err = form.querySelector('.gr-err'); err.hidden = true;
     try {
-      const { group } = await api('', { method: 'POST', body: JSON.stringify({ name: form.name.value, about: form.about.value, visibility: form.visibility.value }) });
-      location.href = `groups.html?g=${encodeURIComponent(group.slug)}`;
+      const { group } = await apiRequest('/api/groups', { method: 'POST', body: JSON.stringify(KIND === 'page' ? { kind: 'page', name: form.name.value, about: form.about.value, category: form.category.value }
+        : { name: form.name.value, about: form.about.value, visibility: form.visibility.value }) });
+      location.href = `${W.file}?g=${encodeURIComponent(group.slug)}`;
     } catch (x) { err.textContent = x.message || 'Could not create the group.'; err.hidden = false; }
   };
   const more = root.querySelector('.gr-more');
   root.addEventListener('click', async (e) => {
+    const hx = e.target.closest('[data-hide]');
+    if (hx) { hx.closest('.gr-card').remove(); api(`/${encodeURIComponent(hx.dataset.hide)}/hide`, { method: 'POST' }).catch(() => {}); return; }
     const d = e.target.closest('[data-decline]');
     if (d) { d.disabled = true; await api(`/${encodeURIComponent(d.dataset.decline)}/invites/decline`, { method: 'POST' }).catch(() => {}); d.closest('.gr-card').remove();
       root.querySelector('.gr-inv-sec').hidden = !root.querySelector('.gr-invs').children.length; return; }
     const b = e.target.closest('[data-join]'); if (!b) return;
     b.disabled = true;
     try { const r = await api(`/${encodeURIComponent(b.dataset.join)}/join`, { method: 'POST' });
-      if (r.state === 'member') location.href = `groups.html?g=${encodeURIComponent(b.dataset.join)}`; else { b.textContent = 'Requested'; } }
+      if (r.state === 'member') location.href = `${W.file}?g=${encodeURIComponent(b.dataset.join)}`; else { b.textContent = 'Requested'; } }
     catch (x) { toast(x.message || 'Could not join.'); b.disabled = false; }
   });
   // One list, two modes: groups for you (ranked by your taste and friends), or a search; both load as you scroll.
@@ -124,7 +139,7 @@ async function renderIndex() {
   };
   const restart = () => {
     gen += 1; cursor = 0; first = true; more.innerHTML = '';
-    root.querySelector('.gr-list-h').textContent = q ? 'Results' : 'Groups for you';
+    root.querySelector('.gr-list-h').textContent = q ? 'Results' : W.forYou;
     root.querySelector('.gr-mine-sec').hidden = !!q || !root.querySelector('.gr-mine').children.length;
     if (io) io.disconnect();
     const my = gen;
@@ -135,6 +150,7 @@ async function renderIndex() {
     io.observe(root.querySelector('.gr-sentinel'));
   };
   let t = null;
+  root.querySelector('.gr-search input').placeholder = W.search;
   root.querySelector('.gr-search input').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => { const v = e.target.value.trim(); if (v !== q) { q = v; restart(); } }, 300); });
   restart();
 }
@@ -143,21 +159,21 @@ async function renderIndex() {
 async function renderGroup() {
   let g;
   try { g = (await api(`/${encodeURIComponent(slug)}${linkToken ? `?t=${encodeURIComponent(linkToken)}` : ''}`)).group; }
-  catch (x) { root.innerHTML = `<div class="gr-empty">${icon('users', 28)}<b>This group isn’t available.</b><span>It may be private, invitation-only, or no longer exist.</span><a class="btn btn-primary" href="groups.html">See groups</a></div>`; return; }
+  catch (x) { root.innerHTML = `<div class="gr-empty">${icon('users', 28)}<b>This ${W.noun} isn’t available.</b><span>It may be private, invitation-only, or no longer exist.</span><a class="btn btn-primary" href="${W.file}">See ${W.title.toLowerCase()}</a></div>`; return; }
   document.title = `${g.name} — Herae`;
   const member = !!g.role, rank = member ? RANK[g.role] : -1, mod = rank >= 1, admin = rank >= 2;
   const straightIn = g.visibility === 'public' || g.viaLink;
   const action = member ? `${mod ? `<div class="ph-more-wrap"><button type="button" class="btn btn-ghost ph-btn" data-g="nudge">${icon('bell', 16)} Nudge</button></div>` : ''}<button type="button" class="btn btn-ghost ph-btn" data-g="invite">${icon('userPlus', 16)} Invite</button>
-      <div class="gr-more-wrap"><button type="button" class="btn btn-ghost ph-btn gr-joined" data-g="menu" aria-haspopup="menu">${icon('check', 16)} ${ROLE_NAME[g.role] === 'Member' ? 'Joined' : ROLE_NAME[g.role]}</button>
+      <div class="gr-more-wrap"><button type="button" class="btn btn-ghost ph-btn gr-joined" data-g="menu" aria-haspopup="menu">${icon('check', 16)} ${ROLE_NAME[g.role] === 'Member' ? W.joined : ROLE_NAME[g.role]}</button>
         <div class="gr-menu" role="menu" hidden>${admin ? '<button type="button" role="menuitem" data-g="edit">Group settings</button>' : ''}
-          <button type="button" role="menuitem" data-g="members">Members${mod ? ' and roles' : ''}</button>
-          ${g.role === 'owner' ? '<button type="button" role="menuitem" data-g="delete" class="pc-danger">Delete group</button>' : '<button type="button" role="menuitem" data-g="leave" class="pc-danger">Leave group</button>'}</div></div>`
-    : g.invited ? `<button type="button" class="btn btn-primary ph-btn" data-g="join">Join group</button><button type="button" class="btn btn-ghost ph-btn" data-g="decline">Decline</button>`
+          <button type="button" role="menuitem" data-g="members">${W.members}${mod ? ' and roles' : ''}</button>
+          ${g.role === 'owner' ? `<button type="button" role="menuitem" data-g="delete" class="pc-danger">${W.remove}</button>` : `<button type="button" role="menuitem" data-g="leave" class="pc-danger">${W.leave}</button>`}</div></div>`
+    : g.invited ? `<button type="button" class="btn btn-primary ph-btn" data-g="join">${W.join}</button><button type="button" class="btn btn-ghost ph-btn" data-g="decline">Decline</button>`
     : g.requested ? '<button type="button" class="btn btn-ghost ph-btn" disabled>Requested</button>'
-      : `<button type="button" class="btn btn-primary ph-btn" data-g="join">${straightIn ? 'Join group' : 'Ask to join'}</button>`;
+      : `<button type="button" class="btn btn-primary ph-btn" data-g="join">${straightIn ? W.join : 'Ask to join'}</button>`;
   const vis = VIS[g.visibility] || VIS.public;
   root.innerHTML = `
-    ${g.invited ? `<div class="gr-invited">${icon('mail', 16)} <span><b>${escapeHtml(g.invitedBy || 'Someone')}</b> invited you to join this group.</span></div>` : ''}
+    ${g.invited ? `<div class="gr-invited">${icon('mail', 16)} <span><b>${escapeHtml(g.invitedBy || 'Someone')}</b> invited you to ${KIND === 'page' ? 'follow this page' : 'join this group'}.</span></div>` : ''}
     <header class="ph ph-group" data-theme="${escapeHtml(g.theme || 'rose')}">
       <div class="ph-cover">${coverInner({ coverUrl: g.coverUrl, artUrl: null, editable: admin })}</div>
       <div class="ph-body">
@@ -166,14 +182,15 @@ async function renderGroup() {
           <div class="ph-actions">${action}</div>
         </div>
         <h1 class="ph-name">${escapeHtml(g.name)}</h1>
-        <div class="ph-sub"><span title="${escapeHtml(vis[2])}">${icon(vis[0], 13)} ${vis[1]} group</span>
-          <span>${g.members.toLocaleString()} member${g.members === 1 ? '' : 's'}</span></div>
+        <div class="ph-sub">${KIND === 'page' ? `<span>${icon('star', 13)} ${escapeHtml(g.category || 'Page')}</span>` : `<span title="${escapeHtml(vis[2])}">${icon(vis[0], 13)} ${vis[1]} group</span>`}
+          <span>${g.members.toLocaleString()} ${KIND === 'page' ? 'follower' : 'member'}${g.members === 1 ? '' : 's'}</span></div>
         ${g.about ? `<p class="gr-about">${escapeHtml(g.about)}</p>` : ''}
         ${(g.faces || []).length ? `<button type="button" class="gr-faces" data-g="members" aria-label="See all ${g.members} members">${g.faces.slice(0, 8).map((f) => renderAvatar(f, { size: 'sm' })).join('')}<span>See all</span></button>` : ''}
         <form class="gr-edit" hidden>
           <label>Name<input name="name" maxlength="60" value="${escapeHtml(g.name)}"></label>
           <label>What it’s about<textarea name="about" maxlength="600" rows="2">${escapeHtml(g.about || '')}</textarea></label>
-          <fieldset class="gr-vis"><legend>Who can join</legend>${Object.entries(VIS).map(([k, [ic, l, d]]) => `<label><input type="radio" name="visibility" value="${k}"${g.visibility === k ? ' checked' : ''}> <span><b>${icon(ic, 14)} ${l}</b><small>${d}</small></span></label>`).join('')}</fieldset>
+          ${KIND === 'page' ? `<label>What kind of page<select name="category">${CATEGORIES.map((c) => `<option${c === g.category ? ' selected' : ''}>${c}</option>`).join('')}</select></label>` : ''}
+          <fieldset class="gr-vis"${KIND === 'page' ? ' hidden' : ''}><legend>Who can join</legend>${Object.entries(VIS).map(([k, [ic, l, d]]) => `<label><input type="radio" name="visibility" value="${k}"${g.visibility === k ? ' checked' : ''}> <span><b>${icon(ic, 14)} ${l}</b><small>${d}</small></span></label>`).join('')}</fieldset>
           <fieldset class="gr-themes"><legend>Theme</legend>${THEMES.map(([k, l, tog]) => `<label class="gr-theme" data-theme="${k}" title="${l}${tog ? ' · comes with Together' : ''}"><input type="radio" name="theme" value="${k}"${(g.theme || 'rose') === k ? ' checked' : ''}><span class="gr-swatch"></span><small>${l}${tog ? ' ★' : ''}</small></label>`).join('')}</fieldset>
           <div class="gr-form-row"><button class="btn btn-primary" type="submit">Save</button><button class="btn btn-ghost" type="button" data-g="editx">Cancel</button></div>
         </form>
@@ -190,11 +207,11 @@ async function renderGroup() {
         ${g.requests.map((r) => `<div class="gr-req" data-user="${escapeHtml(r.username)}">${renderAvatarLink({ username: r.username }, { size: 'sm' })}<a href="user.html?u=${encodeURIComponent(r.username)}">${escapeHtml(r.username)}</a>
           <span class="gr-req-act"><button type="button" class="btn btn-primary" data-req="approve">Approve</button><button type="button" class="btn btn-ghost" data-req="reject">Decline</button></span></div>`).join('')}</section>` : ''}
       ${member || g.visibility === 'public' ? `
-      <section class="gr-panel gr-peek"><div class="gr-h-row"><h2 class="gr-h">Members <span class="gr-count">${g.members.toLocaleString()}</span></h2></div>
+      <section class="gr-panel gr-peek"><div class="gr-h-row"><h2 class="gr-h">${W.members} <span class="gr-count">${g.members.toLocaleString()}</span></h2></div>
         <div class="gr-peek-list"></div>
-        ${g.members > 5 ? `<button type="button" class="btn btn-ghost gr-see-all" data-g="members">See all ${g.members.toLocaleString()} members ${icon('chevronRight', 14)}</button>` : ''}</section>
+        ${g.members > 5 ? `<button type="button" class="btn btn-ghost gr-see-all" data-g="members">See all ${g.members.toLocaleString()} ${W.members.toLowerCase()} ${icon('chevronRight', 14)}</button>` : ''}</section>
       <section class="gr-panel gr-events">
-        <div class="gr-h-row"><h2 class="gr-h">Watch events</h2>${member ? `<button type="button" class="btn btn-ghost gr-sched-btn" data-g="schedule">${icon('calendar', 15)} Schedule</button>` : ''}</div>
+        <div class="gr-h-row"><h2 class="gr-h">Watch events</h2>${member && (KIND !== 'page' || mod) ? `<button type="button" class="btn btn-ghost gr-sched-btn" data-g="schedule">${icon('calendar', 15)} Schedule</button>` : ''}</div>
         <form class="gr-sched" hidden>
           <label>What you’ll watch<input name="film" maxlength="120" placeholder="A film or show" required></label>
           <label>When<input name="at" type="datetime-local" required></label>
@@ -205,7 +222,7 @@ async function renderGroup() {
         </form>
         <div class="gr-ev-list">${eventsHtml(g.events || [], member)}</div>
       </section>
-      ${member ? '<div class="gr-board"></div><div class="gr-compose"></div>' : ''}
+      ${member ? `<div class="gr-board"></div>${KIND !== 'page' || mod ? '<div class="gr-compose"></div>' : ''}` : ''}
       <div class="gr-feed"></div><div class="gr-sentinel" aria-hidden="true"></div>`
     : `<div class="gr-empty">${icon('lock', 28)}<b>This group is ${g.visibility === 'unlisted' ? 'invitation-only' : 'private'}</b><span>${g.requested ? 'Your request is waiting for a moderator.' : g.invited || g.viaLink ? 'Join to see its posts and watch events.' : 'Ask to join to see its posts and watch events.'}</span></div>`}
     </div>`;
@@ -214,7 +231,8 @@ async function renderGroup() {
   const edit = root.querySelector('.gr-edit');
   if (edit) edit.onsubmit = async (e) => {
     e.preventDefault();
-    try { await api(`/${encodeURIComponent(g.slug)}`, { method: 'PATCH', body: JSON.stringify({ name: edit.name.value, about: edit.about.value, visibility: edit.visibility.value, theme: edit.theme.value }) }); location.reload(); }
+    try { await api(`/${encodeURIComponent(g.slug)}`, { method: 'PATCH', body: JSON.stringify(KIND === 'page' ? { name: edit.name.value, about: edit.about.value, category: edit.category.value, theme: edit.theme.value }
+      : { name: edit.name.value, about: edit.about.value, visibility: edit.visibility.value, theme: edit.theme.value }) }); location.reload(); }
     catch (x) { toast(x.message || 'Could not save.'); if (x.status === 402 || /Together/.test(x.message || '')) setTimeout(() => { if (window.confirm('Upgrade to Together to use this theme?')) location.href = 'upgrade.html?from=group-theme'; }, 300); }
   };
   // live preview of a theme while choosing
@@ -270,7 +288,7 @@ async function renderGroup() {
   if (composeEl) {
     let me = null; try { me = await getUserProfile(auth.username); } catch (x) { /* initial instead of picture */ }
     mountComposer(composeEl, { me: { username: auth.username, avatarUrl: me && me.avatarUrl }, from: 'group', group: { slug: g.slug, name: g.name },
-      placeholder: `Write something to ${g.name}…`,
+      placeholder: W.write(g.name),
       onPosted: (post) => { feed.querySelector('.gr-empty')?.remove(); feed.insertAdjacentHTML('afterbegin', renderPostCard(post)); } });
   }
   let cursor; let first = true;
@@ -350,8 +368,8 @@ function openMembers(g) {
   const mod = (RANK[g.role] ?? -1) >= 1; const prev = document.activeElement;
   const bd = document.createElement('div'); bd.className = 'cd-backdrop mm-backdrop';
   bd.innerHTML = `<div class="mm-card" role="dialog" aria-modal="true" aria-labelledby="mmTitle">
-    <div class="mm-head"><h2 id="mmTitle">Members <span class="gr-count">${g.members.toLocaleString()}</span></h2><button type="button" class="icon-btn mm-x" aria-label="Close">${icon('x', 18)}</button></div>
-    ${mod ? `<div class="mm-tabs" role="tablist"><button type="button" role="tab" data-tab="members" aria-selected="true">Members</button><button type="button" role="tab" data-tab="banned" aria-selected="false">Banned</button></div>` : ''}
+    <div class="mm-head"><h2 id="mmTitle">${W.members} <span class="gr-count">${g.members.toLocaleString()}</span></h2><button type="button" class="icon-btn mm-x" aria-label="Close">${icon('x', 18)}</button></div>
+    ${mod ? `<div class="mm-tabs" role="tablist"><button type="button" role="tab" data-tab="members" aria-selected="true">${W.members}</button><button type="button" role="tab" data-tab="banned" aria-selected="false">Banned</button></div>` : ''}
     <label class="mm-search">${icon('search', 16)}<input type="search" placeholder="Search by name or username" aria-label="Search members" autocomplete="off" maxlength="40"></label>
     <div class="mm-list"><div class="mm-items"></div><div class="mm-sentinel" aria-hidden="true"></div></div></div>`;
   document.body.appendChild(bd); document.body.classList.add('cd-open');
@@ -433,10 +451,10 @@ async function onGroupClick(e, g) {
   if (act === 'join') {
     t.disabled = true;
     try { const r = await api(`/${enc}/join`, { method: 'POST', body: JSON.stringify(linkToken ? { t: linkToken } : {}) });
-      if (r.state === 'member') location.href = `groups.html?g=${enc}`; else { t.textContent = 'Requested'; toast('Asked. A moderator will let you in.'); } }
+      if (r.state === 'member') location.href = `${W.file}?g=${enc}`; else { t.textContent = 'Requested'; toast('Asked. A moderator will let you in.'); } }
     catch (x) { toast(x.message || 'Could not join.'); t.disabled = false; }
   } else if (act === 'decline') {
-    await api(`/${enc}/invites/decline`, { method: 'POST' }).catch(() => {}); location.href = 'groups.html';
+    await api(`/${enc}/invites/decline`, { method: 'POST' }).catch(() => {}); location.href = W.file;
   } else if (act === 'invite') {
     const p = root.querySelector('.gr-invite'); p.hidden = !p.hidden; if (!p.hidden) { p.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); p.querySelector('input').focus(); }
   } else if (act === 'copylink' || act === 'resetlink') {
@@ -455,8 +473,8 @@ async function onGroupClick(e, g) {
   else if (act === 'editx') root.querySelector('.gr-edit').hidden = true;
   else if (act === 'leave' || act === 'delete') {
     menu.hidden = true;
-    if (!window.confirm(act === 'leave' ? `Leave ${g.name}?` : `Delete ${g.name}? Nobody will be able to open it again.`)) return;
-    try { await api(act === 'leave' ? `/${enc}/leave` : `/${enc}`, { method: act === 'leave' ? 'POST' : 'DELETE' }); location.href = 'groups.html'; }
+    if (!window.confirm(act === 'leave' ? `${W.leave}: ${g.name}?` : `Delete ${g.name}? Nobody will be able to open it again.`)) return;
+    try { await api(act === 'leave' ? `/${enc}/leave` : `/${enc}`, { method: act === 'leave' ? 'POST' : 'DELETE' }); location.href = W.file; }
     catch (x) { toast(x.message || 'Could not do that.'); }
   }
 }

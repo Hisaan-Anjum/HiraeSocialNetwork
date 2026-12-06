@@ -4145,3 +4145,14 @@ button.gr-faces span { margin-left: 18px; font-size: 13.5px; font-weight: 600; c
 .pymk-main b { font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pymk-main small { font-size: 12px; color: var(--ink-dim); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pymk-btn { width: 100%; justify-content: center; min-height: 34px !important; padding: 0 10px !important; font-size: 13px !important; }
+/* ✕ on suggestions, Pages on Home, page posts and cards (founder 12-06) */
+.pymk { position: relative; }
+.pymk-x, .gfy-x, .gr-x { border: 0; background: transparent; color: var(--ink-faint, var(--ink-dim)); cursor: pointer; border-radius: 50%; display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; }
+.pymk-x { position: absolute; top: 6px; right: 6px; }
+.pymk-x:hover, .gfy-x:hover, .gr-x:hover { background: var(--bg-2); color: var(--ink); }
+.gfy-row { position: relative; }
+.gfy-x { flex: none; margin-right: 2px; }
+.gr-x { flex: none; }
+.pymk-mark { width: 64px; height: 64px; border-radius: 18px; font-size: 26px; overflow: hidden; }
+.pymk-mark img, .pc-page-mark img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pc-page-mark { width: 44px; height: 44px; flex: none; border-radius: 12px; display: grid; place-items: center; background: var(--grad-cta); color: #fff; font-weight: 800; font-size: 18px; text-decoration: none; overflow: hidden; }
