@@ -3916,3 +3916,4 @@ html body .avatar-img { inset: 0 !important; width: 100% !important; height: 100
 .pg-badge-first { --bd: #2563eb; } .pg-badge-founding { --bd: #ff7a59; } .pg-badge-top { --bd: #f59e0b; }
 .pg-badge-founding svg, .pg-badge-top svg { background: linear-gradient(135deg, #f59e0b, #d61f69); }
 .pg-badge-supporter { background: var(--grad-cta) !important; color: #fff !important; }
+:root:not(#_) body .avatar, :root:not(#_) body .avatar .avatar-initial { color: var(--ink) !important; }   /* the letter in ink, as in the app; beats theme.css's rose (:not(#_) only lifts specificity) */
