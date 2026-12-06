@@ -129,13 +129,15 @@ export function playIg(ig) {
     if (ig._vis && k === at) { const v = igVideo(tile, 'auto'); v.muted = !window.heraeSoundOn; v.play().catch(() => {}); }
     else { const v = tile.querySelector('video.media-tile-inline'); if (v) v.pause(); } });
   // the next slide's clip gets ready too
-  const nx = items[at + 1] && items[at + 1].querySelector('.media-tile-video'); if (ig._vis && nx) igVideo(nx, 'auto');
+  const nx = items[at + 1] && items[at + 1].querySelector('.media-tile-video'); if (ig._vis && nx) igVideo(nx, 'metadata');
 }
 function igBehaviour(container) {
   if (!('IntersectionObserver' in window)) return;
   const seen = new IntersectionObserver((es) => es.forEach((en) => { en.target._vis = en.isIntersecting; playIg(en.target); }), { threshold: 0.6 });
   const near = new IntersectionObserver((es) => es.forEach((en) => { if (!en.isIntersecting) return;
-    const t = en.target.querySelector('.carousel-item .media-tile-video'); if (t) igVideo(t, 'auto'); near.unobserve(en.target); }), { rootMargin: '150% 0px' });
+    // only its start (metadata): fully loading every clip ahead filled the browser's few connections, and the page's own
+    // requests waited behind them (12-07); the clip in view loads in full the moment it plays
+    const t = en.target.querySelector('.carousel-item .media-tile-video'); if (t) igVideo(t, 'metadata'); near.unobserve(en.target); }), { rootMargin: '100% 0px' });
   const watch = () => container.querySelectorAll('.carousel-ig:not([data-io])').forEach((el) => { el.dataset.io = '1'; seen.observe(el); near.observe(el); });
   new MutationObserver(watch).observe(container, { childList: true, subtree: true }); watch();
   container.addEventListener('scroll', (e) => { const t = e.target; if (!t.classList || !t.classList.contains('carousel-track')) return;

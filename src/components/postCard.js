@@ -54,8 +54,13 @@ function mediaBehaviour(container) {
   const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((en) => { en.target._vis = en.isIntersecting; playIn(en.target); }), { threshold: 0.6 }) : null;
   // a screen and a half ahead the first clip starts loading, so it plays the moment it's reached
   const near = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((en) => { if (!en.isIntersecting) return;
-    const v = en.target.querySelector('video'); if (v) v.preload = 'auto'; near.unobserve(en.target); }), { rootMargin: '150% 0px' }) : null;
-  const watch = () => container.querySelectorAll('.pc-ig:not([data-io])').forEach((el) => { el.dataset.io = '1'; if (io) io.observe(el); if (near) near.observe(el); });
+    const v = en.target.querySelector('video'); if (v && v.preload === 'none') v.preload = 'metadata'; near.unobserve(en.target); }), { rootMargin: '100% 0px' }) : null;   // its start only (see carousel.js)
+  // the post takes its first picture's own shape, kept between Instagram's 4:5 (tall) and 1.91:1 (wide) — a wide shot
+  // lost its sides in a square (founder 12-07: "should look like Instagram")
+  const shape = (el) => { const m = el.querySelector('.pc-slide img, .pc-slide video'); if (!m) return;
+    const set = () => { const w = m.naturalWidth || m.videoWidth, h = m.naturalHeight || m.videoHeight; if (w && h) el.style.setProperty('--ig-ar', String(Math.min(1.91, Math.max(0.8, w / h)))); };
+    if ((m.naturalWidth || m.videoWidth)) set(); else m.addEventListener(m.tagName === 'VIDEO' ? 'loadedmetadata' : 'load', set, { once: true }); };
+  const watch = () => container.querySelectorAll('.pc-ig:not([data-io])').forEach((el) => { el.dataset.io = '1'; shape(el); if (io) io.observe(el); if (near) near.observe(el); });
   new MutationObserver(watch).observe(container, { childList: true, subtree: true }); watch();
   container.addEventListener('scroll', (e) => {   // swiping: the counter, the dots, and which video plays
     const t = e.target; if (!t.classList || !t.classList.contains('pc-track')) return;

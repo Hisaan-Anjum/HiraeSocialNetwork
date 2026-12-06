@@ -138,10 +138,23 @@
     ['Profile', 'watch-profile.html', 'me', () => /^(watch-profile|billing|upgrade|refer)\.html$/.test(page) || (page === 'user.html' && ownPage())]];
 
   const css = `
-  .an-plan { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 36px; padding: 6px 14px; background: #fff; color: #16121A; border-bottom: 1px solid #ECE8EE; font: 600 13px/1.3 inherit; }
-  .an-plan.is-paid { background: linear-gradient(90deg, #FFF3C4, #F5D06F); color: #5B3A00; border-bottom-color: #E9C25A; }
-  [data-theme="dark"] .an-plan:not(.is-paid) { background: #17141B; color: #F8FAFC; border-bottom-color: #2A2630; }
-  .an-plan-cta { padding: 5px 14px; border-radius: 999px; background: linear-gradient(135deg, #D61F69, #FF7A59); color: #fff !important; text-decoration: none; font-weight: 700; font-size: 12.5px; }
+  /* the plan bar (founder 12-07: "make them look very good"): metallic gold for a paid plan, a soft blush with its hours and an
+     Upgrade pill for free, a quiet lilac for a gift */
+  .an-plan { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 40px; padding: 6px 16px;
+    background: linear-gradient(90deg, #FFF7FA, #FFE9F2 55%, #FFF3F8); color: #3B1D2C; border-bottom: 1px solid #F6D3E2; font: 500 13px/1.3 inherit; letter-spacing: .1px; }
+  .an-plan b { font-weight: 800; }
+  .an-plan-txt { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .an-plan-meter { height: 4px; border-radius: 999px; background: rgba(214, 31, 105, .14); overflow: hidden; max-width: 240px; }
+  .an-plan-meter > i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #D61F69, #FF7A59); }
+  .an-plan-star { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; flex: none;
+    background: radial-gradient(circle at 35% 30%, #FFF6D6, #E8B53A 60%, #A9740F); box-shadow: 0 1px 3px rgba(91, 58, 0, .35), inset 0 0 0 1px rgba(255, 255, 255, .5); color: #5B3A00; font-size: 12px; line-height: 1; }
+  .an-plan.is-paid { color: #3D2500; border-bottom-color: #C9971F;
+    background: linear-gradient(100deg, #E7B847 0%, #F9E08F 22%, #FFF3C8 38%, #F2C94C 58%, #D9A030 80%, #F4D27A 100%); box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .35), 0 1px 6px rgba(169, 116, 15, .25); }
+  .an-plan.is-paid::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(255, 255, 255, .35), rgba(255, 255, 255, 0) 55%); }
+  .an-plan.is-gift { background: linear-gradient(90deg, #F8F5FF, #EFE8FF); color: #34245A; border-bottom-color: #E2D8FA; }
+  [data-theme="dark"] .an-plan:not(.is-paid) { background: linear-gradient(90deg, #1B1620, #241A26); color: #F8FAFC; border-bottom-color: #33283A; }
+  .an-plan-cta { flex: none; padding: 6px 16px; border-radius: 999px; background: linear-gradient(135deg, #D61F69, #FF7A59); color: #fff !important; text-decoration: none; font-weight: 700; font-size: 12.5px;
+    box-shadow: 0 2px 8px rgba(214, 31, 105, .35); }
   body.has-app-nav > .topbar, body.has-app-nav > header.h-topbar, body.has-app-nav .topbar:not(.an-top) { display: none !important; }
   .an-top { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 8px; height: 60px; padding: 0 max(16px, calc((100vw - 1120px) / 2));
     background: var(--nav-bg, rgba(11, 11, 15, .86)); backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid var(--nav-line, rgba(255, 255, 255, .07));
@@ -379,11 +392,17 @@
     const name = st.plan === 'together' ? 'Herae Together' : st.plan === 'plus' ? 'Herae Plus' : 'Herae Unlimited';
     const fmt = (d) => (d % 1 === 0 ? String(d) : d.toFixed(1));
     const limit = st.hoursLimit > 0 ? st.hoursLimit : 4; const left = Math.max(0, Math.round((limit - (st.hoursUsed || 0)) * 10) / 10); const welcome = st.welcomeNightsLeft || 0;
-    const text = st.unlimited ? (!paid ? `${name} · a gift · unlimited nights` : st.source === 'partner' ? `★  ${name} · with your partner · unlimited` : `★  ${name} · unlimited nights`)
-      : st.inWelcomeNight && !welcome ? 'Free · tonight is a welcome night' : welcome ? `Free · ${welcome} welcome night${welcome === 1 ? '' : 's'} left, then ${fmt(left)} h`
-      : st.atLimit ? `Free · all ${fmt(limit)} h used this month` : `Free · ${fmt(left)} of ${fmt(limit)} h left this month`;
-    const bar = document.createElement('div'); bar.className = `an-plan${paid ? ' is-paid' : ''}`; bar.setAttribute('role', 'status');
-    const t = document.createElement('span'); t.textContent = text; bar.append(t);
+    const rest = st.unlimited ? (!paid ? 'a gift · unlimited nights' : st.source === 'partner' ? 'with your partner · unlimited nights' : 'unlimited nights')
+      : st.inWelcomeNight && !welcome ? 'tonight is a welcome night' : welcome ? `${welcome} welcome night${welcome === 1 ? '' : 's'} left, then ${fmt(left)} h`
+      : st.atLimit ? `all ${fmt(limit)} h used this month` : `${fmt(left)} of ${fmt(limit)} h left this month`;
+    const bar = document.createElement('div'); bar.className = `an-plan${paid ? ' is-paid' : st.unlimited ? ' is-gift' : ''}`; bar.setAttribute('role', 'status');
+    if (paid) { const star = document.createElement('span'); star.className = 'an-plan-star'; star.setAttribute('aria-hidden', 'true'); star.textContent = '★'; bar.append(star); }
+    const t = document.createElement('span'); t.className = 'an-plan-txt';
+    const line = document.createElement('span'); const strong = document.createElement('b'); strong.textContent = st.unlimited ? name : 'Free';
+    line.append(strong, ` · ${rest}`); t.append(line);
+    if (!st.unlimited && !(st.inWelcomeNight && !welcome)) { const m = document.createElement('span'); m.className = 'an-plan-meter'; const f = document.createElement('i');
+      f.style.width = `${Math.max(4, Math.min(100, Math.round(((st.hoursUsed || 0) / limit) * 100)))}%`; m.append(f); t.append(m); }
+    bar.append(t);
     if (!st.unlimited && !/HeraePlay\b/.test(navigator.userAgent)) { const a = document.createElement('a'); a.className = 'an-plan-cta'; a.href = 'upgrade.html?from=planbar'; a.textContent = 'Upgrade'; bar.append(a); }
     const top = document.querySelector('.an-top'); if (top) top.before(bar);
   }

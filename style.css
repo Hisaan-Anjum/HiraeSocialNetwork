@@ -4239,3 +4239,8 @@ button.gr-faces span { margin-left: 18px; font-size: 13.5px; font-weight: 600; c
 .carousel-ig .pc-dots { bottom: auto; top: calc(min(125vw, 680px) - 18px); }
 @media (hover: none) { .carousel-ig .carousel-arrow { display: none; } }
 .carousel-ig, .carousel-ig .carousel-item { background: transparent; }
+
+/* a post's media takes its first picture's shape (postCard.js shape(): 4:5 to 1.91:1); a video's poster sets it before it plays */
+.pc-ig .pc-slide { aspect-ratio: var(--ig-ar, 1); }
+.pc-ig.is-tall .pc-slide { aspect-ratio: var(--ig-ar, 4 / 5); }
+.pc-ig .pc-slide video { object-fit: cover; }
