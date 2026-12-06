@@ -4129,3 +4129,19 @@ button.gr-faces span { margin-left: 18px; font-size: 13.5px; font-weight: 600; c
 .mm-list .gr-mem-menu { z-index: 5; }
 .mm-empty { padding: 28px 8px; text-align: center; color: var(--ink-dim); font-size: 14px; }
 .mm-sentinel { height: 1px; }
+
+/* ── Covers, editing posts, People you may know (founder 12-06) ───────────────────────────────────────────── */
+.ph-cover-img { position: absolute; inset: 0; background-size: cover; background-position: center; }
+.ph-cover-acts { position: absolute; right: 12px; bottom: 12px; z-index: 2; display: flex; gap: 6px; }
+.ph-cover-edit { display: inline-flex; align-items: center; gap: 6px; border: 0; padding: 7px 12px; border-radius: 999px; background: rgba(0,0,0,.45); color: #fff; font: 600 12.5px/1 inherit; cursor: pointer; backdrop-filter: blur(6px); }
+.ph-cover-edit:hover { background: rgba(0,0,0,.6); }
+.pc-edit { margin: 10px 0 4px; }
+.pc-edit textarea { width: 100%; min-height: 90px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-2); color: var(--ink); font: inherit; resize: vertical; box-sizing: border-box; }
+.pc-edit-row { display: flex; gap: 8px; margin-top: 8px; }
+.pymk-row { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 10px 2px 6px; scrollbar-width: none; }
+.pymk-row::-webkit-scrollbar { display: none; }
+.pymk { flex: none; width: 150px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 10px 12px; border: 1px solid var(--border); border-radius: 18px; background: var(--card); text-align: center; }
+.pymk-main { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--ink); text-decoration: none; min-width: 0; width: 100%; }
+.pymk-main b { font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pymk-main small { font-size: 12px; color: var(--ink-dim); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pymk-btn { width: 100%; justify-content: center; min-height: 34px !important; padding: 0 10px !important; font-size: 13px !important; }

@@ -30,6 +30,7 @@ import { renderStrength, levelPill } from '../components/pageStrength.js';
 import { renderPostCard, attachPostCardHandlers } from '../components/postCard.js';
 import { timeline, toMs } from '../lib/timeline.js';
 import { loadCommunity, renderTodayCard } from '../components/community.js';
+import { coverInner, wireCover } from '../components/cover.js';
 
 const {
   requireAuth, logout, getFeed, getSessionsMine, getRecommendations, getFeaturedRecommendation,
@@ -80,6 +81,11 @@ if (auth) {
   initSearch({ getSessions: () => allSessionsSeen });
 
   attachPostCardHandlers(contentEl);
+  contentEl.addEventListener('click', async (e) => {   // People you may know: a friend request in one tap
+    const b = e.target.closest('[data-pymk-add]'); if (!b) return;
+    b.disabled = true;
+    try { await window.requestContact(b.dataset.pymkAdd); b.textContent = 'Requested'; } catch (err) { b.disabled = false; window.alert(err.message); }
+  });
   contentEl.addEventListener('click', async (e) => {   // "Groups for you": join in one tap, then open it
     const b = e.target.closest('[data-gjoin]'); if (!b) return;
     b.disabled = true;
@@ -114,7 +120,7 @@ async function loadMyPanel() {
     const stat = (n, one, many) => `<span class="ph-stat"><b>${Number(n || 0).toLocaleString()}</b> ${n === 1 ? one : many}</span>`;
     el.innerHTML = `
       <header class="ph ph-home">
-        <div class="ph-cover">${art && window.mediaUrl ? `<div class="ph-cover-art" style="background-image:url('${escapeHtml(window.mediaUrl(art.posterUrl))}')"></div>` : ''}</div>
+        <div class="ph-cover">${coverInner({ coverUrl: p.coverUrl, artUrl: art && window.mediaUrl ? window.mediaUrl(art.posterUrl) : null, editable: true })}</div>
         <div class="ph-body">
           <div class="ph-row">
             <div class="ph-avatar" id="feedAvatarWrap">${renderAvatar(p, { size: 'xl', className: 'profile-avatar' })}</div>
@@ -128,6 +134,7 @@ async function loadMyPanel() {
           <div class="ph-stats">${stat(p.counts.nights, 'night', 'nights')}${stat(p.counts.posts, 'post', 'posts')}${stat(p.counts.popcorn, 'like', 'likes')}</div>
         </div>
       </header>`;
+    wireCover(el, '/api/me/cover', () => loadMyPanel());
     mountAvatarControls(document.getElementById('feedAvatarWrap'), p.avatarUrl, () => {});
     // "Paste a movie link → watch together" (watchLink.js) for anyone with a partner connected.
     mountWatchLink(el.querySelector('header') || el.firstElementChild, { inviteBox: !(p.counts.sessions === 0 && getStartedShows()) }).catch(() => {});
@@ -275,6 +282,17 @@ function renderTopCreators(list) {
 }
 
 // Groups for you (founder 12-06): the top three from your Groups ranking, each with why, one tap to join.
+// A row of people to swipe through (Facebook's "People you may know"): their picture, name, why, and one button.
+function renderPeopleRow(list, title, add) {
+  return `<section class="feed-card pymk-card"><div class="pf-head">${icon(add ? 'userPlus' : 'users', 18)} ${escapeHtml(title)}</div>
+    <div class="pymk-row">${list.map((u) => `<div class="pymk">
+      <a class="pymk-main" href="user.html?u=${encodeURIComponent(u.username)}">${renderAvatar({ username: u.username, avatarUrl: u.avatarUrl }, { size: 'lg' })}
+        <b>${escapeHtml(u.displayName || u.username)}</b><small>${escapeHtml(u.why || '@' + u.username)}</small></a>
+      ${add ? `<button type="button" class="btn btn-primary pymk-btn" data-pymk-add="${escapeHtml(u.username)}">${icon('userPlus', 14)} Add friend</button>`
+        : `<a class="btn btn-ghost pymk-btn" href="user.html?u=${encodeURIComponent(u.username)}">See their page</a>`}</div>`).join('')}</div>
+    <a class="pf-all" href="search.html">${add ? 'Find more people' : 'All of People on Herae'} ${icon('chevronRight', 14)}</a></section>`;
+}
+
 function renderGroupsCard(list) {
   return `<section class="feed-card gfy-card"><div class="pf-head">${icon('users', 18)} Groups for you</div>
     ${list.map((g) => `<div class="gfy-row"><a class="gfy-main" href="groups.html?g=${encodeURIComponent(g.slug)}"><span class="gr-mark" aria-hidden="true">${escapeHtml((g.name || '?').trim().charAt(0).toUpperCase())}</span>
@@ -304,12 +322,14 @@ async function loadPosts(isFirstPage) {
   state.loading = true;
   sentinelEl.classList.remove('hidden'); sentinelEl.textContent = 'Loading more…';
   try {
-    const [items, parties, top, groups, today] = await Promise.all([
+    const [items, parties, top, groups, today, pymk, pages] = await Promise.all([
       feed.next(),
       isFirstPage ? window.apiRequest('/api/parties/featured').then((r) => r.parties || []).catch(() => []) : [],
       isFirstPage ? window.getTopCreators().then((r) => r.creators || []).catch(() => []) : [],
       isFirstPage ? window.apiRequest('/api/groups').then((r) => (r.groups || []).slice(0, 3)).catch(() => []) : [],
       isFirstPage ? loadCommunity().catch(() => null) : null,   // Today on Herae: quests, streak, what to do now (founder 12-06)
+      isFirstPage ? window.apiRequest('/api/users/suggestions').then((r) => r.people || []).catch(() => []) : [],
+      isFirstPage ? window.apiRequest('/api/users/browse').then((r) => (r.users || []).slice(0, 10)).catch(() => []) : [],
     ]);
     state.postsDone = feed.done;
     const fresh = items.filter((x) => x.kind !== 'post' || !state.postIds.has(x.item.id));
@@ -331,6 +351,8 @@ async function loadPosts(isFirstPage) {
       if (state.itemsRendered === 2 && parties.length) html.push(renderPartiesCard(parties));
       if (state.itemsRendered === 5 && top.length >= 3) html.push(renderTopCreators(top));
       if (state.itemsRendered === 9 && groups.length) html.push(renderGroupsCard(groups));
+      if (state.itemsRendered === 3 && pymk.length) html.push(renderPeopleRow(pymk, 'People you may know', true));
+      if (state.itemsRendered === 13 && pages.length) html.push(renderPeopleRow(pages, 'Pages you might like', false));
       if (state.itemsRendered % 6 === 0) { const rec = nextRecommendation(); if (rec) html.push(renderRecommendationCard(rec)); }
     }
     if (isFirstPage) contentEl.innerHTML = html.join(''); else contentEl.insertAdjacentHTML('beforeend', html.join(''));

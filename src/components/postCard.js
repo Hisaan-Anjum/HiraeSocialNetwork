@@ -74,6 +74,7 @@ export function renderPostCard(post) {
         <div class="pc-menu" role="menu" hidden>
           ${post.isMine ? `
             ${post.group ? '' : Object.entries(AUDIENCES).map(([k, x]) => `<button type="button" role="menuitemradio" aria-checked="${k === post.visibility}" data-post-act="aud" data-aud="${k}">${icon(x.icon, 16)} ${x.label}</button>`).join('')}
+            <button type="button" role="menuitem" data-post-act="edit">${icon('edit', 16)} Edit post</button>
             <button type="button" role="menuitem" data-post-act="delete" class="pc-danger">${icon('trash', 16)} Delete post</button>`
           : `<button type="button" role="menuitem" data-post-act="report">${icon('info', 16)} Report post</button>`}
         </div>
@@ -130,6 +131,19 @@ export function attachPostCardHandlers(container, { onDeleted } = {}) {
       return;
     }
     menu.hidden = true;
+    if (act.dataset.postAct === 'edit') {   // founder 12-06: posts are editable — the text, in place
+      if (card.querySelector('.pc-edit')) return;
+      const bodyEl = card.querySelector('.pc-body');
+      const form = document.createElement('form'); form.className = 'pc-edit';
+      form.innerHTML = '<textarea maxlength="5000" rows="3" aria-label="Edit your post"></textarea><div class="pc-edit-row"><button type="submit" class="btn btn-primary">Save</button><button type="button" class="btn btn-ghost" data-x>Cancel</button></div>';
+      const ta = form.querySelector('textarea'); ta.value = bodyEl ? bodyEl.innerText.trim() : '';
+      if (bodyEl) bodyEl.replaceWith(form); else card.querySelector('.pc-head').after(form);
+      ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+      form.querySelector('[data-x]').onclick = () => { if (bodyEl) form.replaceWith(bodyEl); else form.remove(); };
+      form.onsubmit = async (e) => { e.preventDefault();
+        try { const { post } = await updatePost(id, { body: ta.value }); card.outerHTML = renderPostCard(post); } catch (err) { window.alert(err.message); } };
+      return;
+    }
     try {
       if (act.dataset.postAct === 'aud') {
         const { post } = await updatePost(id, { visibility: act.dataset.aud });

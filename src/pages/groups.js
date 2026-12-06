@@ -10,6 +10,7 @@ import { mountComposer } from '../components/composer.js';
 import { renderPostCard, attachPostCardHandlers } from '../components/postCard.js';
 import { attachPostActionHandlers } from '../components/postActions.js';
 import { mountNudgePopup, nudgeOptions, openNudgeMenu, renderBoard } from '../components/community.js';
+import { coverInner, wireCover } from '../components/cover.js';
 
 const { requireAuth, apiRequest, getUserProfile } = window;
 const auth = requireAuth();
@@ -158,7 +159,7 @@ async function renderGroup() {
   root.innerHTML = `
     ${g.invited ? `<div class="gr-invited">${icon('mail', 16)} <span><b>${escapeHtml(g.invitedBy || 'Someone')}</b> invited you to join this group.</span></div>` : ''}
     <header class="ph ph-group" data-theme="${escapeHtml(g.theme || 'rose')}">
-      <div class="ph-cover"></div>
+      <div class="ph-cover">${coverInner({ coverUrl: g.coverUrl, artUrl: null, editable: admin })}</div>
       <div class="ph-body">
         <div class="ph-row">
           <div class="ph-avatar gr-avatar${admin ? ' is-editable' : ''}"${admin ? ' data-g="logo" role="button" tabindex="0" aria-label="Change the group’s picture"' : ' aria-hidden="true"'}>${g.logoUrl ? `<img src="${escapeHtml(g.logoUrl)}" alt="">` : `<span>${escapeHtml(g.name.trim().charAt(0).toUpperCase())}</span>`}${admin ? `<i class="gr-logo-cam">${icon('camera', 14)}</i><input type="file" accept="image/jpeg,image/png,image/webp" hidden class="gr-logo-in">` : ''}</div>
@@ -252,6 +253,7 @@ async function renderGroup() {
     };
   }
   loadPeek(g);
+  if (admin) wireCover(root.querySelector('.ph-group'), `/api/groups/${encodeURIComponent(g.slug)}/cover`, () => location.reload());
   const boardEl = root.querySelector('.gr-board');   // Top this week, inside the group (Herae Play)
   if (boardEl) api(`/${encodeURIComponent(g.slug)}/board`).then((b) => { const h = renderBoard(b, 'Top this week in the group'); if (h) boardEl.innerHTML = `<section class="gr-panel">${h}</section>`; }).catch(() => {});
   const feed = root.querySelector('.gr-feed');

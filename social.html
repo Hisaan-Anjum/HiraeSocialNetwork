@@ -199,6 +199,21 @@
   .c-msg.mine { align-self: flex-end; background: linear-gradient(135deg, var(--x4f46e5, #B8185A), #D61F69); color: #fff; border-radius: 20px; border-bottom-right-radius: 6px; }
   .c-msg.failed { outline: 2px solid var(--h-danger); }
   .c-msg time { display: block; font-size: 11px; opacity: .7; margin-top: 2px; text-align: right; }
+  .c-media { padding: 4px !important; overflow: hidden; }
+  .c-media img, .c-media video { display: block; max-width: min(280px, 64vw); max-height: 360px; border-radius: 14px; cursor: zoom-in; background: rgba(0,0,0,.08); }
+  .c-media .c-cap { display: block; padding: 6px 8px 0; }
+  .c-media time { padding: 0 6px 2px; }
+  .c-sticker { align-self: flex-start; font-size: 72px; line-height: 1.1; display: flex; flex-direction: column; align-items: flex-start; }
+  .c-sticker.mine { align-self: flex-end; align-items: flex-end; }
+  .c-sticker time { font-size: 11px; opacity: .6; display: flex; gap: 3px; align-items: center; }
+  .c-tray { flex: none; border-top: 1px solid var(--h-line); padding: 10px 2px 4px; height: 240px; overflow-y: auto; background: var(--h-bg); }
+  .c-tray[hidden] { display: none; }
+  .c-tray-h { font-size: 12px; font-weight: 700; color: var(--h-text-2); margin: 4px 4px 6px; text-transform: uppercase; letter-spacing: .04em; }
+  .c-stk-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  .c-stk { font-size: 38px; line-height: 1; padding: 8px 0; border: 0; background: transparent; border-radius: 14px; cursor: pointer; }
+  .c-stk:hover, .c-emo:hover { background: var(--h-surface-2); }
+  .c-emo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 2px; }
+  .c-emo { font-size: 24px; padding: 6px 0; border: 0; background: transparent; border-radius: 10px; cursor: pointer; }
   .c-sys { align-self: center; font-size: var(--h-size-xs); color: var(--h-text-3); padding: 4px 10px; }
   /* Empty Discover (10-28): one promise, one big action, the rest small. */
   .dz-empty { gap: var(--h-3); max-width: 420px; margin: 0 auto; }
@@ -329,6 +344,44 @@
   <script src="film-pick.js"></script>
 <script src="app-nav.js"></script>
   <script>
+  // Chat stickers: the server's fixed set (chats.js STICKERS), drawn big. Emoji: a row to add into the text.
+  const STICKERS = { popcorn: '🍿', film: '🎬', love: '😍', laugh: '😂', cry: '😭', scared: '😱', heart: '❤️', fire: '🔥', clap: '👏',
+    sleepy: '😴', mindblown: '🤯', hug: '🤗', party: '🥳', thinking: '🤔', eyes: '👀', ticket: '🎟️', wave: '👋', kiss: '😘' };
+  const EMOJI = ['😀', '😂', '🥹', '😍', '🥰', '😘', '😎', '🤔', '😮', '😱', '😭', '😴', '👍', '👏', '🙏', '💯', '❤️', '💕', '🔥', '✨', '🎉', '🍿', '🎬', '📺', '🌙', '☕', '🍕', '🥂'];
+  // a picture, no wider or taller than 1600 px, as a JPEG
+  async function chatPhoto(file) {
+    if (!/^image\//.test(file.type)) throw new Error('Choose a photo.');
+    const img = await createImageBitmap(file); const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.82);
+  }
+  const asDataUrl = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(new Error('Couldn’t read that file.')); r.readAsDataURL(blob); });
+  // a video of a minute at most: its first frame as the poster; one over 8 MB is played through once at a lower bitrate
+  async function chatVideo(file, step) {
+    const url = URL.createObjectURL(file);
+    try {
+      const v = document.createElement('video'); v.playsInline = true; v.preload = 'auto'; v.src = url; v.volume = 0;
+      await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error('That video can’t be read here. Try an MP4.')); });
+      const durationMs = Math.round((v.duration || 0) * 1000);
+      if (!durationMs || durationMs > 61000) throw new Error('Videos in a chat can be up to a minute.');
+      const k = Math.min(1, 720 / Math.max(v.videoWidth || 1, v.videoHeight || 1));
+      const c = document.createElement('canvas'); c.width = Math.round((v.videoWidth || 640) * k); c.height = Math.round((v.videoHeight || 360) * k);
+      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); const poster = c.toDataURL('image/jpeg', 0.8);
+      let blob = file;
+      if (file.size > 8 * 1024 * 1024 || !/^video\/(mp4|webm)$/.test(file.type)) {
+        if (!v.captureStream || !window.MediaRecorder) throw new Error('That video is too big to send. Try a shorter clip.');
+        step && step('Making it smaller…');
+        const rec = new MediaRecorder(v.captureStream(), { mimeType: MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm', videoBitsPerSecond: 1_200_000 });
+        const parts = []; rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
+        const done = new Promise((ok) => { rec.onstop = ok; });
+        v.currentTime = 0; rec.start(1000); await v.play(); await new Promise((ok) => { v.onended = ok; }); rec.stop(); await done;
+        blob = new Blob(parts, { type: 'video/webm' });
+      }
+      if (blob.size > 16 * 1024 * 1024) throw new Error('That video is too big to send (16 MB at most). Try a shorter clip.');
+      step && step('Sending…');
+      return { kind: 'video', video: await asDataUrl(blob), poster, durationMs };
+    } finally { URL.revokeObjectURL(url); }
+  }
   requireAuth();
   (() => {
     const $ = (id) => document.getElementById(id);
@@ -880,6 +933,15 @@
       const msgEl = (m, pending) => {
         if (m.kind === 'proposal') return proposalCard(proposals.get(m.refId), m);
         if (m.kind === 'system') return el('div', { class: 'c-sys', 'data-id': m.id }, `${m.sender === me ? 'You' : otherName} ${m.body === 'accepted' ? 'accepted the watch suggestion' : 'declined the watch suggestion'} · ${when(m.createdAt)}`);
+        const stamp = () => el('time', {}, pending === 'sending' ? 'Sending…' : pending === 'failed' ? 'Not sent' : msgTime(m.createdAt), m.sender === me && !pending ? ic('check', 13) : null);
+        if (m.kind === 'sticker') return el('div', { class: `c-sticker${m.sender === me ? ' mine' : ''}`, 'data-id': m.id || '', role: 'img', 'aria-label': `Sticker ${m.body}` }, STICKERS[m.body] || '🎬', stamp());
+        if (m.kind === 'photo' || m.kind === 'video') {
+          const md = m.media || {}; const box = el('div', { class: `c-msg c-media${m.sender === me ? ' mine' : ''}`, 'data-id': m.id || '' });
+          if (m.kind === 'photo') { const img = el('img', { src: md.url || m.preview || '', alt: 'Photo', loading: 'lazy' }); img.onclick = () => { if (md.url) window.open(md.url, '_blank', 'noopener'); }; box.append(img); }
+          else box.append(el('video', { src: md.url || '', poster: md.posterUrl || m.preview || '', controls: true, playsinline: true, preload: 'none' }));
+          if (m.body) box.append(el('span', { class: 'c-cap' }, m.body));
+          box.append(stamp()); return box;
+        }
         return el('div', { class: `c-msg${m.sender === me ? ' mine' : ''}${pending === 'failed' ? ' failed' : ''}`, 'data-id': m.id || '' },
           m.body, el('time', {}, pending === 'sending' ? 'Sending…' : pending === 'failed' ? 'Not sent — tap to retry' : msgTime(m.createdAt), m.sender === me && !pending ? ic('check', 13) : null));   // one tick = sent (no read receipts)
       };
@@ -937,7 +999,35 @@
       const SEND_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>';
       const send = el('button', { type: 'submit', class: 'c-ico send', disabled: !page.canSend, 'aria-label': 'Send' }); send.innerHTML = SEND_SVG;
       const suggest = el('button', { type: 'button', class: 'c-ico', disabled: !page.canSend || !['friends', 'match'].includes(page.relation), onclick: () => suggestWatch(), 'aria-label': 'Suggest a watch', title: 'Suggest a watch' }, ic('plus', 22));
-      const form = el('form', { class: 'c-compose' }, suggest, input, send);
+      // Photos, short videos, stickers and emoji (founder 12-06). Pictures are shrunk and videos kept small before sending.
+      const fileIn = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime', hidden: true });
+      const attach = el('button', { type: 'button', class: 'c-ico', disabled: !page.canSend, onclick: () => fileIn.click(), 'aria-label': 'Send a photo or video', title: 'Photo or video' }, ic('image', 22));
+      const tray = el('div', { class: 'c-tray', hidden: true },
+        el('div', { class: 'c-tray-h' }, 'Stickers'),
+        el('div', { class: 'c-stk-grid' }, ...Object.entries(STICKERS).map(([k, e]) => el('button', { type: 'button', class: 'c-stk', 'aria-label': `Send the ${k} sticker`, onclick: () => { tray.hidden = true; sendKind({ kind: 'sticker', body: k }); } }, e))),
+        el('div', { class: 'c-tray-h' }, 'Emoji'),
+        el('div', { class: 'c-emo-grid' }, ...EMOJI.map((e) => el('button', { type: 'button', class: 'c-emo', 'aria-label': e, onclick: () => { const at = input.selectionStart ?? input.value.length; input.value = input.value.slice(0, at) + e + input.value.slice(at); grow(); input.focus(); } }, e))));
+      const stickBtn = el('button', { type: 'button', class: 'c-ico', disabled: !page.canSend, onclick: () => { tray.hidden = !tray.hidden; if (!tray.hidden) requestAnimationFrame(() => window.scrollTo({ top: document.documentElement.scrollHeight })); }, 'aria-label': 'Stickers and emoji', title: 'Stickers and emoji' }, ic('smile', 22));
+      const form = el('form', { class: 'c-compose' }, suggest, attach, stickBtn, input, send, fileIn);
+      fileIn.onchange = async () => {
+        const f = fileIn.files && fileIn.files[0]; fileIn.value = ''; if (!f) return;
+        const isVideo = /^video\//.test(f.type);
+        const node = msgEl({ sender: me, kind: isVideo ? 'video' : 'photo', body: input.value.trim() || null }, 'sending'); thread.hidden = false; thread.append(node); toBottom();
+        try {
+          const payload = isVideo ? await chatVideo(f, (t) => { const tm = node.querySelector('time'); if (tm) tm.textContent = t; }) : { kind: 'photo', image: await chatPhoto(f) };
+          const caption = input.value.trim(); input.value = ''; grow();
+          await sendKind({ ...payload, body: caption || undefined }, node, true);
+        } catch (e) { node.remove(); toast(e.message || 'Couldn’t send that.'); }
+      };
+      async function sendKind(payload, node, media) {
+        const clientId = 'c' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
+        if (!node) { node = msgEl({ sender: me, ...payload }, 'sending'); thread.hidden = false; thread.append(node); toBottom(); }
+        try { const r = await apiRequest(`/api/chats/${id}/${media ? 'media' : 'messages'}`, { method: 'POST', body: JSON.stringify({ ...payload, clientId }) });
+          node.replaceWith(msgEl(r.message)); newest = Math.max(newest, r.message.id); markRead(); toBottom();
+          if (page.request === 'out') { page.left = Math.max(0, (page.left || 0) - 1); paintReqOut(); }
+          v.querySelectorAll('.c-starters').forEach((x) => x.remove());
+        } catch (e) { node.remove(); toast(e.message || 'Not sent.'); }
+      }
       // A message request (founder 12-06): the person asked answers here; the sender sees where it stands.
       if (page.request === 'in') {
         const answer = async (d) => { try { await apiRequest(`/api/chats/${id}/request/${d}`, { method: 'POST' }); if (d === 'decline') { toast('Request removed. They won’t be told.'); location.hash = 'chats'; } else renderThread(id); }
@@ -950,7 +1040,7 @@
         v.append(el('p', { class: 'c-req-out' }));
         paintReqOut();
       }
-      v.append(form);
+      v.append(tray, form);
       function paintReqOut() {
         const n = v.querySelector('.c-req-out'); if (!n) return;
         n.textContent = page.left > 0 ? `Message request: ${otherName} sees it under Requests. You can send ${page.left} more until they reply.`
@@ -1036,7 +1126,7 @@
         try {
           const p = await apiRequest(`/api/chats/${id}/messages`).catch(() => null); if (!p) return;
           // Theirs, and my own non-text ones (a suggestion I just sent); my texts arrive through deliver().
-          const fresh = p.messages.filter((m) => m.id > newest && (m.sender !== me || m.kind !== 'text'));
+          const fresh = p.messages.filter((m) => m.id > newest && (m.sender !== me || m.kind === 'proposal' || m.kind === 'system'));
           await loadProposals();
           thread.querySelectorAll('.p-card').forEach((cardNode) => { const m = cardNode.__m; const pr = m && proposals.get(m.refId);
             if (pr && cardNode.dataset.state !== pr.state) cardNode.replaceWith(proposalCard(pr, m)); });

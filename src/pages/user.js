@@ -35,6 +35,7 @@ import { icon } from '../lib/icons.js';
 import { timeline, toMs } from '../lib/timeline.js';
 import { renderBadges, renderStrength, renderLevel, levelPill } from '../components/pageStrength.js';
 import { mountNudgePopup, nudgeOptions, openNudgeMenu } from '../components/community.js';
+import { coverInner, wireCover } from '../components/cover.js';
 
 const {
   requireAuth, logout, getPostsByUser, getUserProfile,
@@ -195,7 +196,7 @@ function renderHeader(profile) {
   const stat = (n, label, title) => `<span class="ph-stat"${title ? ` title="${escapeHtml(title)}"` : ''}><b>${Number(n || 0).toLocaleString()}</b> ${label}</span>`;
   headerEl.innerHTML = `
     <header class="ph">
-      <div class="ph-cover">${art ? `<div class="ph-cover-art" style="background-image:url('${escapeHtml(mediaUrl(art.posterUrl))}')"></div>` : ''}</div>
+      <div class="ph-cover">${coverInner({ coverUrl: profile.coverUrl, artUrl: art ? mediaUrl(art.posterUrl) : null, editable: profile.isMe })}</div>
       <div class="ph-body">
         <div class="ph-row">
           <div class="ph-avatar" id="profileAvatarWrap">${renderAvatar(profile, { size: 'xl', className: 'profile-avatar' })}</div>
@@ -474,6 +475,7 @@ async function loadProfile() {
   renderHeader(profile);
   mountMemories();
   mountTabs();
+  if (profile.isMe) wireCover(headerEl, '/api/me/cover', () => loadProfile());
   if (!profile.isMe) mountNudgeButton(profile);
   else mountNudgePopup();
 }
