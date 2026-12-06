@@ -36,6 +36,7 @@ import { timeline, toMs } from '../lib/timeline.js';
 import { renderBadges, renderStrength, renderLevel, levelPill } from '../components/pageStrength.js';
 import { mountNudgePopup, nudgeOptions, openNudgeMenu } from '../components/community.js';
 import { coverInner, wireCover } from '../components/cover.js';
+import { wireAvatarViewer } from '../components/avatarViewer.js';
 
 const {
   requireAuth, logout, getPostsByUser, getUserProfile,
@@ -212,10 +213,10 @@ function renderHeader(profile) {
         <div class="ph-sub">
           <span>@${escapeHtml(profile.username)}</span>
           ${levelPill(profile.level)}
-          <span class="ph-presence${profile.online || profile.isMe ? ' is-online' : ''}">${profile.online || profile.isMe ? 'Online now' : 'Offline'}</span>
+          ${profile.private ? `<span>${icon('lock', 13)} Private page</span>` : `<span class="ph-presence${profile.online || profile.isMe ? ' is-online' : ''}">${profile.online || profile.isMe ? 'Online now' : 'Offline'}</span>`}
           ${joined && !isNaN(joined) ? `<span>${icon('calendar', 13)} Joined ${joined.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</span>` : ''}
         </div>
-        <div class="ph-stats">
+        <div class="ph-stats"${profile.private ? ' hidden' : ''}>
           ${stat(counts.nights, counts.nights === 1 ? 'night' : 'nights')}
           ${stat(counts.posts, counts.posts === 1 ? 'post' : 'posts')}
           ${stat(counts.popcorn, counts.popcorn === 1 ? 'like' : 'likes', 'Likes on their posts')}
@@ -270,9 +271,16 @@ function renderAbout(profile) {
     ${renderStrength(profile)}
     ${t && !(t.genres.length || t.favorites.length) ? `<a class="pg-add" href="watch-profile.html">${icon('film', 14)} Add your favourite films and genres</a>` : ''}
     <div class="pg-taste-off">${profile.pageTaste ? `${icon('globe', 13)} Your About and film taste show on your page.` : `${icon('lock', 13)} Your About and film taste are hidden from your page.`}
-      <button type="button" class="pg-taste-btn" data-about="toggle">${profile.pageTaste ? 'Hide' : 'Show on my page'}</button></div>`;
+      <button type="button" class="pg-taste-btn" data-about="toggle">${profile.pageTaste ? 'Hide' : 'Show on my page'}</button></div>
+    <div class="pg-taste-off pg-privacy">${profile.pagePrivate ? `${icon('lock', 13)} Your page is private: only friends see your posts, nights and taste.` : `${icon('globe', 13)} Your page is public: anyone on Herae can see it.`}
+      <button type="button" class="pg-taste-btn" data-about="private">${profile.pagePrivate ? 'Make it public' : 'Make it private'}</button></div>`;
   el.onclick = async (e) => {
     const b = e.target.closest('[data-about]'); if (!b) return;
+    if (b.dataset.about === 'private') {   // founder 12-06: your page, public or friends only
+      b.disabled = true;
+      try { await window.apiRequest('/api/me/page', { method: 'PUT', body: JSON.stringify({ private: !profile.pagePrivate }) }); await loadProfile(); } catch (err) { window.alert(err.message); b.disabled = false; }
+      return;
+    }
     if (b.dataset.about === 'toggle') {
       b.disabled = true;
       try { await saveWatchProfile({ page_taste: !profile.pageTaste }); await loadProfile(); } catch (err) { window.alert(err.message); b.disabled = false; }
@@ -515,6 +523,15 @@ async function init() {
   } catch (err) {
     headerEl.innerHTML = '';
     contentEl.innerHTML = renderErrorState(escapeHtml(err.message));
+    sentinelEl.classList.add('hidden');
+    return;
+  }
+  wireAvatarViewer(headerEl);
+  // a private page (founder 12-06): the header and the ways in, nothing else
+  if (state.profile && state.profile.private) {
+    const nm = escapeHtml(state.profile.displayName || state.profile.username);
+    contentEl.innerHTML = `<div class="pg-private">${icon('lock', 28)}<b>${nm}’s page is private</b><span>${state.profile.contact && state.profile.contact.status === 'pending_outgoing'
+      ? `You asked to be friends. Once ${nm} says yes, you’ll see their posts and nights here.` : `Only ${nm}’s friends see their posts and nights. Add them as a friend, or send a message.`}</span></div>`;
     sentinelEl.classList.add('hidden');
     return;
   }

@@ -840,7 +840,9 @@
       if (!['all', 'known', 'requests'].includes(chatFilter)) chatFilter = 'all';
       const seg = el('div', { class: 'c-seg', role: 'tablist', 'aria-label': 'Which chats' }, ...[['all', 'All'], ['known', 'Friends & matches'], ['requests', 'Requests']].map(([k, l]) =>
         el('button', { type: 'button', role: 'tab', class: 'c-seg-b', 'aria-selected': String(chatFilter === k), onclick: () => { chatFilter = k; try { sessionStorage.setItem('herae_chat_filter', k); } catch (e) { /* fine */ } renderChats(); } },
-          l, k === 'requests' && reqN ? el('span', { class: 's-badge' }, String(reqN)) : null)));
+          l, (() => { const n = k === 'requests' ? r.conversations.filter(isReq).reduce((s2, c) => s2 + (c.unread || 1), 0)   // unread, on every filter (founder 12-06)
+            : r.conversations.filter((c) => !isReq(c) && (k === 'all' || known(c))).reduce((s2, c) => s2 + (c.unread || 0), 0);
+            return n ? el('span', { class: 's-badge' }, n > 99 ? '99+' : String(n)) : null; })())));
       v.append(seg);
       const shown = r.conversations.filter((c) => (chatFilter === 'requests' ? isReq(c) : chatFilter === 'known' ? known(c) : !isReq(c)));
       if (chatFilter === 'all' && reqN) v.append(el('a', { class: 'c-req-note', href: '#chats', onclick: (e) => { e.preventDefault(); chatFilter = 'requests'; renderChats(); } },

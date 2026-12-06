@@ -138,6 +138,10 @@
     ['Profile', 'watch-profile.html', 'me', () => /^(watch-profile|billing|upgrade|refer)\.html$/.test(page) || (page === 'user.html' && ownPage())]];
 
   const css = `
+  .an-plan { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 36px; padding: 6px 14px; background: #fff; color: #16121A; border-bottom: 1px solid #ECE8EE; font: 600 13px/1.3 inherit; }
+  .an-plan.is-paid { background: linear-gradient(90deg, #FFF3C4, #F5D06F); color: #5B3A00; border-bottom-color: #E9C25A; }
+  [data-theme="dark"] .an-plan:not(.is-paid) { background: #17141B; color: #F8FAFC; border-bottom-color: #2A2630; }
+  .an-plan-cta { padding: 5px 14px; border-radius: 999px; background: linear-gradient(135deg, #D61F69, #FF7A59); color: #fff !important; text-decoration: none; font-weight: 700; font-size: 12.5px; }
   body.has-app-nav > .topbar, body.has-app-nav > header.h-topbar, body.has-app-nav .topbar:not(.an-top) { display: none !important; }
   .an-top { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 8px; height: 60px; padding: 0 max(16px, calc((100vw - 1120px) / 2));
     background: var(--nav-bg, rgba(11, 11, 15, .86)); backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid var(--nav-line, rgba(255, 255, 255, .07));
@@ -283,6 +287,7 @@
     const bottom = document.createElement('nav'); bottom.className = 'an-bottom'; bottom.setAttribute('aria-label', 'Main');
     bottom.innerHTML = BOTTOM.map(([t, h, i]) => `<a href="${h}" data-key="${i}">${svg(i)}<span>${t}</span></a>`).join('');
     document.body.prepend(top); document.body.append(bottom); document.body.classList.add('has-app-nav');
+    planBar();
     // search: pages with their own search overlay keep it
     top.querySelector('[data-search]').onclick = (e) => { const own = document.getElementById('searchTrigger'); if (own) { e.preventDefault(); own.click(); } };
     // account menu
@@ -363,6 +368,25 @@
   const unblockLine = () => `Your browser said no. ${allowLine()}`;
   // The bars (founder 11-02: persistent, fast, beautiful on phones): sticky at the very top, above the sticky header, which
   // (and Discover's tabs) move down by the bar's height (--push-h). Icon, a short title and line, one clear button.
+  // The plan bar, as in the app (founder 12-01/12-03, 12-06 "don't mess this up again"): GOLD with the plan's star for a plan
+  // someone pays for (their own, or their partner's Together); WHITE for a gift or a free month ("a gift"); WHITE with the
+  // hours left and a pink Upgrade for the free plan. Not inside the Android app, which draws its own.
+  async function planBar() {
+    if (/HeraeAndroid\//.test(navigator.userAgent) || document.querySelector('.an-plan')) return;
+    const st = await apiRequest('/api/subscription/status').catch(() => null);
+    if (!st || !('unlimited' in st)) return;
+    const paid = !!st.unlimited && ['own', 'partner'].includes(st.source);
+    const name = st.plan === 'together' ? 'Herae Together' : st.plan === 'plus' ? 'Herae Plus' : 'Herae Unlimited';
+    const fmt = (d) => (d % 1 === 0 ? String(d) : d.toFixed(1));
+    const limit = st.hoursLimit > 0 ? st.hoursLimit : 4; const left = Math.max(0, Math.round((limit - (st.hoursUsed || 0)) * 10) / 10); const welcome = st.welcomeNightsLeft || 0;
+    const text = st.unlimited ? (!paid ? `${name} · a gift · unlimited nights` : st.source === 'partner' ? `★  ${name} · with your partner · unlimited` : `★  ${name} · unlimited nights`)
+      : st.inWelcomeNight && !welcome ? 'Free · tonight is a welcome night' : welcome ? `Free · ${welcome} welcome night${welcome === 1 ? '' : 's'} left, then ${fmt(left)} h`
+      : st.atLimit ? `Free · all ${fmt(limit)} h used this month` : `Free · ${fmt(left)} of ${fmt(limit)} h left this month`;
+    const bar = document.createElement('div'); bar.className = `an-plan${paid ? ' is-paid' : ''}`; bar.setAttribute('role', 'status');
+    const t = document.createElement('span'); t.textContent = text; bar.append(t);
+    if (!st.unlimited && !/HeraePlay\b/.test(navigator.userAgent)) { const a = document.createElement('a'); a.className = 'an-plan-cta'; a.href = 'upgrade.html?from=planbar'; a.textContent = 'Upgrade'; bar.append(a); }
+    const top = document.querySelector('.an-top'); if (top) top.before(bar);
+  }
   const keepTop = (bar) => {
     const set = () => document.documentElement.style.setProperty('--push-h', `${bar.isConnected ? bar.offsetHeight : 0}px`);
     set(); if (window.ResizeObserver) new ResizeObserver(set).observe(bar);
@@ -388,6 +412,10 @@
     let state = ext && !extOff ? 'ext' : await webPushState().catch(() => 'unsupported');
     // Phone browser (founder 11-02): the install ask first; the notifications bar only once the install was turned down,
     // and then with both buttons (Install app, Turn on notifications).
+    if (isPhone && !inApp) {   // the app is installed and signed in here (founder 12-06): it notifies; nothing to ask
+      const app = await apiRequest('/api/push/app-installed').catch(() => null);
+      if (app && app.installed) { try { localStorage.setItem('herae_installed', String(Date.now())); } catch (e) { /* fine */ } return; }
+    }
     if (isPhone && !inApp && !installSaidNo()) state = 'install';
     else if (state === 'unsupported' && isIos && !inApp) return;   // said no to installing: an iPhone browser can't notify, email does
     if (state === 'ext' || state === 'on' || state === 'unsupported') return;
@@ -558,11 +586,13 @@
   }
   async function badges() {
     try {
-      const [c, f, nt] = await Promise.all([apiRequest('/api/chats'), apiRequest('/api/contacts'), apiRequest('/api/notifications/count').catch(() => ({ unread: 0 }))]);
+      const [c, f, nt, mt] = await Promise.all([apiRequest('/api/chats'), apiRequest('/api/contacts'), apiRequest('/api/notifications/count').catch(() => ({ unread: 0 })),
+        apiRequest('/api/discover/matches').catch(() => ({ matches: [] }))]);
       const unread = (c.conversations || []).reduce((s, x) => s + (x.unread || 0), 0); const reqs = (f.incoming || []).length;
       const set = (key, n) => document.querySelectorAll(`[data-key="${key}"]`).forEach((a) => { let b = a.querySelector('.an-badge'); if (!n) { if (b) b.remove(); return; }
         if (!b) { b = document.createElement('span'); b.className = 'an-badge'; a.append(b); } b.textContent = n > 9 ? '9+' : String(n); b.setAttribute('aria-label', `${n} new`); });
       set('chats', unread); set('friends', reqs); set('bell', page === 'notifications.html' ? 0 : nt.unread);
+      set('newpeople', (mt.matches || []).filter((x) => x.isNew).length);
     } catch (e) { /* badges are a convenience */ }
   }
   window.heraeNavBadges = () => badges();

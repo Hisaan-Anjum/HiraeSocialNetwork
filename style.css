@@ -4184,3 +4184,14 @@ button.gr-faces span { margin-left: 18px; font-size: 13.5px; font-weight: 600; c
 /* Discovery, always somewhere on Home (founder 12-06) */
 .disc-cta p { margin: 8px 0 12px; color: var(--ink-dim); font-size: 14px; line-height: 1.45; }
 .disc-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+/* A private page, and a picture opened big (founder 12-06) */
+.pg-private { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 36px 20px; margin: 12px auto; max-width: 520px; border: 1px dashed var(--border); border-radius: 20px; color: var(--ink-dim); }
+.pg-private b { color: var(--ink); font-size: 17px; }
+.pg-private .ico { color: var(--accent, #d61f69); }
+.ph-avatar .avatar-img { cursor: zoom-in; }
+.av-view { position: fixed; inset: 0; z-index: 4000; background: rgba(8,7,10,.92); display: grid; place-items: center; touch-action: none; animation: cd-fade .15s ease; }
+.av-view-stage { width: min(92vw, 720px); height: min(80vh, 720px); display: grid; place-items: center; overflow: hidden; }
+.av-view-stage img { max-width: 100%; max-height: 100%; border-radius: 18px; transform-origin: center; transition: transform .08s linear; user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none; cursor: zoom-in; }
+.av-view.is-zoomed .av-view-stage img { cursor: grab; border-radius: 0; }
+.av-view-x { position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.14); color: #fff; font-size: 18px; cursor: pointer; }
+.av-view-hint { position: absolute; bottom: 18px; left: 0; right: 0; text-align: center; color: rgba(255,255,255,.6); font-size: 13px; margin: 0; }

@@ -31,6 +31,7 @@ import { renderPostCard, attachPostCardHandlers } from '../components/postCard.j
 import { timeline, toMs } from '../lib/timeline.js';
 import { loadCommunity, renderTodayCard, celebrate } from '../components/community.js';
 import { coverInner, wireCover } from '../components/cover.js';
+import { wireAvatarViewer } from '../components/avatarViewer.js';
 
 const {
   requireAuth, logout, getFeed, getSessionsMine, getRecommendations, getFeaturedRecommendation,
@@ -141,6 +142,7 @@ async function loadMyPanel() {
         </div>
       </header>`;
     wireCover(el, '/api/me/cover', () => loadMyPanel());
+    if (!el.dataset.avView) { el.dataset.avView = '1'; wireAvatarViewer(el); }
     celebrate(p);   // a level reached or a badge earned since the last visit
     mountAvatarControls(document.getElementById('feedAvatarWrap'), p.avatarUrl, () => {});
     // "Paste a movie link → watch together" (watchLink.js) for anyone with a partner connected.
