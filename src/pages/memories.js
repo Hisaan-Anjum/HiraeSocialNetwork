@@ -238,8 +238,8 @@ async function mountHomeComposer() {
   if (mine && Number(localStorage.getItem(HIDE) || 0) < Date.now()) {
     const html = renderStrength(mine, { home: true });
     if (html) {
-      el.insertAdjacentHTML('beforebegin', html);
-      const card = el.previousElementSibling;
+      el.insertAdjacentHTML('afterend', html);   // under the post box (which sits right under the film hero)
+      const card = el.nextElementSibling;
       card.querySelector('.pg-strength-x').addEventListener('click', () => { localStorage.setItem(HIDE, String(Date.now() + 7 * 864e5)); card.remove(); });
     }
   }

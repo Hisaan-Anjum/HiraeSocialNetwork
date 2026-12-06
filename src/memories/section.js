@@ -98,7 +98,7 @@ async function mountRelationship(container, profile, opts = {}) {
 
   function monthsText(mt) {
     if (mt >= 12) { const y = Math.floor(mt / 12), mo = mt % 12; return `${y} year${y === 1 ? '' : 's'}${mo ? ` ${mo} mo` : ''}`; }
-    return `${mt} month${mt === 1 ? '' : 's'}`;
+    return mt < 1 ? 'under a month' : `${mt} month${mt === 1 ? '' : 's'}`;
   }
 
   // The unified top banner: couple identity on the left, the two action tiles
@@ -111,20 +111,27 @@ async function mountRelationship(container, profile, opts = {}) {
     const s = summary;
     const st = s.stats || {};
     body.querySelector('.ph-rel')?.remove();
+    headerEl.querySelector('#profileActions [data-action="message"]')?.remove();   // Message is one of the tiles below
     const el = document.createElement('div');
     el.className = 'ph-rel';
+    const tile = (act, ic, title, sub, main) => `<button type="button" class="ph-tile${main ? ' is-main' : ''}" data-ms="${act}"><span class="ph-tile-ico">${icon(ic, 18)}</span><b>${title}</b><small>${sub}</small></button>`;
+    // a smaller copy of the old relationship card (founder 12-06), inside the one header
     el.innerHTML = `
-      <div class="ph-rel-top">
-        <span class="ph-rel-pair">${renderAvatar({ username: s.me, avatarUrl: s.meAvatarUrl }, { size: 'sm' })}<span>You &amp; ${escapeHtml(s.them)}</span></span>
-        <span class="ph-rel-meta">${icon('heart', 14)} Together ${escapeHtml(monthsText(s.monthsTogether))}${s.label?.text ? ` · ${escapeHtml(s.label.text)}` : ''}</span>
+      <div class="ph-rel-pair">
+        <span class="ph-rel-avs">${renderAvatar({ username: s.them, avatarUrl: profile.avatarUrl }, { size: 'md' })}${renderAvatar({ username: s.me, avatarUrl: s.meAvatarUrl }, { size: 'md' })}</span>
+        <span class="ph-rel-names">${escapeHtml(s.them)} <i>&amp;</i> ${escapeHtml(s.me)}</span>
       </div>
+      <div class="ph-rel-meta"><span>${icon('heart', 14)} Together for ${escapeHtml(monthsText(s.monthsTogether))}</span>${s.label?.text ? `<span class="ph-rel-label">${icon('sparkle', 12)} ${escapeHtml(s.label.text)}</span>` : ''}</div>
       <div class="ph-rel-stats">
-        <span><b>${st.movieNights || 0}</b> movie nights</span><span><b>${st.estimatedHours || 0}</b> hours</span><span><b>${st.momentsSaved || 0}</b> memories</span>
+        <div>${icon('play', 15)}<b>${st.movieNights || 0}</b><small>Movie nights</small></div>
+        <div>${icon('clock', 15)}<b>${st.estimatedHours || 0}</b><small>Hours</small></div>
+        <div>${icon('bookmark', 15)}<b>${st.momentsSaved || 0}</b><small>Memories</small></div>
       </div>
-      <div class="ph-rel-actions">
-        <button class="ph-chip ph-chip-main" data-ms="watch">${icon('play', 15)} Watch together</button>
-        <button class="ph-chip" data-ms="sharecard">${icon('share', 15)} Share card</button>
-        <button class="ph-chip" data-ms="dates">${icon('calendar', 15)} ${s.importantDates?.length ? `${s.importantDates.length} dates` : 'Important dates'}</button>
+      <div class="ph-tiles">
+        ${tile('watch', 'play', 'Watch together', 'Start a session', true)}
+        ${tile('message', 'chat', 'Message', 'Open your chat')}
+        ${tile('sharecard', 'share', 'Share card', 'Post your story')}
+        ${tile('dates', 'calendar', 'Important dates', s.importantDates?.length ? `${s.importantDates.length} saved` : 'Add events')}
       </div>`;
     const about = body.querySelector('#pageAbout');
     about ? body.insertBefore(el, about) : body.appendChild(el);

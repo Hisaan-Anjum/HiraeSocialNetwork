@@ -177,7 +177,7 @@ const CONTACT_ACTIONS = {
   none: { label: `${icon('userPlus', 17)} Add friend`, cls: 'btn-primary', action: 'request' },
   pending_outgoing: { label: 'Cancel request', cls: 'btn-ghost', action: 'cancel', note: 'Friend request sent. Waiting for them to accept.' },
   pending_incoming: { label: `${icon('check', 17)} Accept`, cls: 'btn-primary', action: 'accept', note: 'They asked to be friends with you.' },
-  accepted: { label: 'Remove friend', cls: 'btn-ghost', action: 'remove', note: 'You’re friends.' },
+  accepted: { label: `${icon('check', 16)} Friends`, cls: 'btn-ghost', action: 'friendsmenu' },   // founder 12-06: Remove friend lives in its menu
   self: null,
 };
 
@@ -201,7 +201,8 @@ function renderHeader(profile) {
           <div class="ph-actions" id="profileActions">
             ${profile.isMe ? `<a class="btn btn-ghost ph-btn" href="watch-profile.html">${icon('edit', 16)} Edit profile</a>` : ''}
             ${!profile.isMe ? `<button class="btn ${profile.contact.status === 'accepted' ? 'btn-primary' : 'btn-ghost'} ph-btn" data-action="message">${icon('chat', 16)} Message</button>` : ''}
-            ${conf ? `<button class="btn ${conf.cls} ph-btn" id="contactActionBtn" data-action="${conf.action}">${conf.label}</button>` : ''}
+            ${conf ? `<div class="ph-more-wrap"><button class="btn ${conf.cls} ph-btn" id="contactActionBtn" data-action="${conf.action}">${conf.label}</button>
+              ${conf.action === 'friendsmenu' ? `<div class="ph-menu" role="menu" hidden><button type="button" role="menuitem" data-action="remove">Remove friend</button></div>` : ''}</div>` : ''}
             ${profile.contact.status === 'pending_incoming' ? '<button class="btn btn-ghost ph-btn" id="contactDeclineBtn" data-action="decline">Decline</button>' : ''}
           </div>
         </div>
@@ -253,7 +254,7 @@ function renderAbout(profile) {
         <a class="pg-fav" ${f.id ? `href="movie.html?id=${f.id}"` : ''} title="${escapeHtml(f.title)}">${f.posterUrl ? `<img src="${escapeHtml(mediaUrl(f.posterUrl))}" alt="" loading="lazy">` : `<span class="pg-fav-ph">${icon('film', 20)}</span>`}<span>${escapeHtml(f.title)}</span></a>`).join('')}</div></div>` : ''}
       ${t.genres.length ? `<div><div class="pg-label">Loves</div><div class="pg-chips">${t.genres.map((g) => `<span class="pg-chip">${escapeHtml(g)}</span>`).join('')}</div></div>` : ''}
       ${t.creators.length ? `<div><div class="pg-label">Favourite creators</div><div class="pg-chips">${t.creators.map((g) => `<span class="pg-chip">${escapeHtml(g)}</span>`).join('')}</div></div>` : ''}
-      ${t.languages.length || t.when.length ? `<div class="pg-chips">${t.languages.map((g) => `<span class="pg-chip">${icon('globe', 12)} ${escapeHtml(g)}</span>`).join('')}${t.when.map((w) => `<span class="pg-chip">${icon('clock', 12)} ${escapeHtml(WHEN[w] || w)}</span>`).join('')}</div>` : ''}
+      ${t.languages.length || t.when.length ? `<div><div class="pg-label">Languages and times</div><div class="pg-chips">${t.languages.map((g) => `<span class="pg-chip">${icon('globe', 12)} ${escapeHtml(g)}</span>`).join('')}${t.when.map((w) => `<span class="pg-chip">${icon('clock', 12)} ${escapeHtml(WHEN[w] || w)}</span>`).join('')}</div></div>` : ''}
     </div>` : '';
   const badges = (profile.badges || []).filter((b) => b.id !== 'supporter' || profile.isMe);   // the heart by the name says Supporter
   if (!profile.isMe) { el.innerHTML = (profile.about ? `<div class="pg-about">${escapeHtml(profile.about)}</div>` : '') + renderBadges(badges) + tasteHtml; return; }
@@ -267,7 +268,7 @@ function renderAbout(profile) {
     ${renderStrength(profile)}
     ${t && !(t.genres.length || t.favorites.length) ? `<a class="pg-add" href="watch-profile.html">${icon('film', 14)} Add your favourite films and genres</a>` : ''}
     <div class="pg-taste-off">${profile.pageTaste ? `${icon('globe', 13)} Your About and film taste show on your page.` : `${icon('lock', 13)} Your About and film taste are hidden from your page.`}
-      <button type="button" class="btn btn-ghost" data-about="toggle">${profile.pageTaste ? 'Hide them' : 'Show them on my page'}</button></div>`;
+      <button type="button" class="pg-taste-btn" data-about="toggle">${profile.pageTaste ? 'Hide' : 'Show on my page'}</button></div>`;
   el.onclick = async (e) => {
     const b = e.target.closest('[data-about]'); if (!b) return;
     if (b.dataset.about === 'toggle') {
@@ -436,6 +437,11 @@ async function runContactAction(action, btn) {
   // `btn` is optional — the default header passes its button (to disable it),
   // but the relationship banner's "Remove contact" calls this without one.
   if (btn) btn.disabled = true;
+  if (action === 'friendsmenu') {   // the quiet "Friends" button opens its little menu (Remove friend)
+    const m = btn && btn.parentElement.querySelector('.ph-menu'); if (btn) btn.disabled = false;
+    if (m) { m.hidden = !m.hidden; if (!m.hidden) setTimeout(() => document.addEventListener('click', function off(e) { if (!m.contains(e.target)) { m.hidden = true; document.removeEventListener('click', off); } }), 0); }
+    return;
+  }
   if (action === 'message') {   // founder 11-02: straight into your chat with them
     try { await openChatWith(target); } catch (err) { alert(err.message); if (btn) btn.disabled = false; }
     return;
