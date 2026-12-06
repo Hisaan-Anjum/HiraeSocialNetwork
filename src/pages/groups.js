@@ -9,7 +9,7 @@ import { renderAvatar, renderAvatarLink } from '../components/avatar.js';
 import { mountComposer } from '../components/composer.js';
 import { renderPostCard, attachPostCardHandlers } from '../components/postCard.js';
 import { attachPostActionHandlers } from '../components/postActions.js';
-import { mountNudgePopup, nudgeOptions, openNudgeMenu } from '../components/community.js';
+import { mountNudgePopup, nudgeOptions, openNudgeMenu, renderBoard } from '../components/community.js';
 
 const { requireAuth, apiRequest, getUserProfile } = window;
 const auth = requireAuth();
@@ -201,7 +201,7 @@ async function renderGroup() {
         </form>
         <div class="gr-ev-list">${eventsHtml(g.events || [], member)}</div>
       </section>
-      ${member ? '<div class="gr-compose"></div>' : ''}
+      ${member ? '<div class="gr-board"></div><div class="gr-compose"></div>' : ''}
       <div class="gr-feed"></div><div class="gr-sentinel" aria-hidden="true"></div>`
     : `<div class="gr-empty">${icon('lock', 28)}<b>This group is ${g.visibility === 'unlisted' ? 'invitation-only' : 'private'}</b><span>${g.requested ? 'Your request is waiting for a moderator.' : g.invited || g.viaLink ? 'Join to see its posts and watch events.' : 'Ask to join to see its posts and watch events.'}</span></div>`}
     </div>`;
@@ -248,6 +248,8 @@ async function renderGroup() {
       } catch (x) { err.textContent = x.message || 'Could not schedule it.'; err.hidden = false; }
     };
   }
+  const boardEl = root.querySelector('.gr-board');   // Top this week, inside the group (Herae Play)
+  if (boardEl) api(`/${encodeURIComponent(g.slug)}/board`).then((b) => { const h = renderBoard(b, 'Top this week in the group'); if (h) boardEl.innerHTML = `<section class="gr-panel">${h}</section>`; }).catch(() => {});
   const feed = root.querySelector('.gr-feed');
   if (!feed) return;
   attachPostCardHandlers(feed);

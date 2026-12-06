@@ -210,6 +210,7 @@ export function mountComposer(el, opts = {}) {
       $('.cmp-style').hidden = true; $('.cmp-emoji').hidden = true;
       paintMedia(); paintFilm(); text.style.height = '';
       if (opts.onPosted) opts.onPosted(post);
+      if (post && post.visibility !== 'private' && window.heraeXp) window.heraeXp(4, 'points · counts for today’s streak');   // Herae Play
     } catch (err) {
       showError(err.message, /Together/.test(err.message));
     } finally {

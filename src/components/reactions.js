@@ -118,6 +118,7 @@ export function attachReactionHandlers(container) {
       submitBtn.disabled = true;
       try {
         const comment = await COMMENT[postType](postId, text);
+        if (postType === 'post' && window.heraeXp && row.closest('[data-post-owner]')?.dataset.postOwner !== (window.getAuth && (window.getAuth() || {}).username)) window.heraeXp(2, 'points');
         const block = row.closest('.comments-block');
         const list = block.querySelector('.comments-list');
         if (list.querySelector('.comment-empty')) list.innerHTML = '';

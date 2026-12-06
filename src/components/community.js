@@ -16,15 +16,40 @@ export function renderTodayCard(d) {
   const sugs = (d.suggestions || []).slice(0, 3);
   return `<section class="feed-card td-card" aria-label="Today on Herae">
     <div class="td-head"><span class="td-title">${icon('zap', 18)} Today on Herae</span>
-      <span class="td-streak${q.streak ? ' is-on' : ''}">${q.streak ? `${q.streak}-day streak` : 'Start a streak today'}</span></div>
+      <span class="td-streak${q.streak ? ' is-on' : ''}"${q.saves ? ` title="${q.saves} streak save${q.saves === 1 ? '' : 's'}: a missed day won’t end your streak"` : ''}>${q.streak ? `${q.streak}-day streak` : 'Start a streak today'}${q.saves ? ` · ${q.saves} save${q.saves === 1 ? '' : 's'}` : ''}</span></div>
+    ${q.savedNow ? `<p class="td-saved">${icon('zap', 13)} A streak save kept your streak going.</p>` : ''}
     <div class="td-progress" aria-label="${done} of ${q.items.length} done"><span style="width:${Math.round((done / q.items.length) * 100)}%"></span></div>
     <ul class="td-quests">${q.items.map((i) => `<li class="${i.done ? 'is-done' : ''}"><a href="${escapeHtml(i.href)}">
       <span class="td-tick" aria-hidden="true">${i.done ? icon('check', 13) : ''}</span><span class="td-label">${escapeHtml(i.label)}</span>
       ${i.points ? `<span class="td-pts">+${i.points}</span>` : ''}</a></li>`).join('')}</ul>
+    ${(d.pairs || []).length ? `<div class="td-pairs">${d.pairs.map((p) => `<a class="td-pair${p.atRisk ? ' is-risk' : ''}" href="user.html?u=${encodeURIComponent(p.username)}">
+      <span class="td-pair-n">${p.weeks}</span><span><b>${p.weeks}-week movie-night streak</b> with ${escapeHtml(p.name)}${p.atRisk ? ' · ends Sunday' : ''}</span></a>`).join('')}</div>` : ''}
+    ${renderBoard(d.board, 'This week among friends')}
     ${sugs.length ? `<div class="td-sugs">${sugs.map((s) => `<a class="td-sug" href="${escapeHtml(s.href)}" data-nudge-key="${escapeHtml(s.key)}">
       <span>${escapeHtml(s.text)}</span><b>${escapeHtml(s.cta || 'Open')} ${icon('chevronRight', 13)}</b></a>`).join('')}</div>` : ''}
   </section>`;
 }
+
+// This week's points (Herae Play): the top 3, and you if you're further down.
+export function renderBoard(b, title) {
+  if (!b || !b.top || b.top.length < 2) return '';
+  const rows = b.top.slice(0, 3); if (b.me.rank > 3) { const m = b.top.find((r) => r.me); if (m) rows.push(m); }
+  return `<div class="td-board"><div class="td-board-h">${icon('trophy', 14)} ${escapeHtml(title)}</div>
+    ${rows.map((r) => `<a class="td-row${r.me ? ' is-me' : ''}" href="user.html?u=${encodeURIComponent(r.username)}"><span class="td-rank">${r.rank}</span>
+      ${r.avatarUrl ? `<img class="td-av" src="${escapeHtml(r.avatarUrl)}" alt="" loading="lazy">` : `<span class="td-av">${escapeHtml((r.name || '?').charAt(0).toUpperCase())}</span>`}
+      <span class="td-name">${r.me ? 'You' : escapeHtml(r.name)}</span><span class="td-pts">${r.pts} pts</span></a>`).join('')}
+    <p class="td-board-note">A night together 10 · a post 4 · a comment 2 · a like on your post 2. Starts again every Monday.</p></div>`;
+}
+
+// Points, the moment they're earned (Herae Play): a small "+4" that floats up.
+export function xpToast(n, label) {
+  if (!n) return;
+  const t = document.createElement('div'); t.className = 'xp-toast'; t.setAttribute('role', 'status');
+  t.innerHTML = `<b>+${n}</b> ${escapeHtml(label || 'points')}`;
+  document.body.appendChild(t); requestAnimationFrame(() => t.classList.add('is-in'));
+  setTimeout(() => { t.classList.remove('is-in'); setTimeout(() => t.remove(), 300); }, 2200);
+}
+window.heraeXp = xpToast;
 
 // The pop-up: one suggestion, at most once every 2 hours, never the same one twice; closing it counts as seen.
 export async function mountNudgePopup() {
