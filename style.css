@@ -4181,3 +4181,6 @@ button.gr-faces span { margin-left: 18px; font-size: 13.5px; font-weight: 600; c
 .cel-burst i:nth-child(13) { --dx: -60px; --dy: 20px; } .cel-burst i:nth-child(14) { --dx: 0px; --dy: -100px; }
 @keyframes cel-fly { 0% { opacity: 1; transform: translate(-50%, 0) rotate(0); } 100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), var(--dy)) rotate(260deg); } }
 @media (prefers-reduced-motion: reduce) { .cel-burst { display: none; } .cel-card { animation: none; } }
+/* Discovery, always somewhere on Home (founder 12-06) */
+.disc-cta p { margin: 8px 0 12px; color: var(--ink-dim); font-size: 14px; line-height: 1.45; }
+.disc-acts { display: flex; gap: 8px; flex-wrap: wrap; }

@@ -97,6 +97,7 @@ async function renderIndex() {
     <section class="gr-sec"><h2 class="gr-h gr-list-h">${W.forYou}</h2><div class="gr-list gr-more"></div><div class="gr-sentinel" aria-hidden="true"></div></section>`;
   const form = root.querySelector('.gr-new');
   root.querySelector('.gr-new-btn').onclick = () => { form.hidden = false; form.name.focus(); };
+  if (location.hash === '#new') { form.hidden = false; setTimeout(() => form.name.focus(), 50); }   // from Home's "Start a group" / "Create a page"
   root.querySelector('.gr-cancel').onclick = () => { form.hidden = true; };
   form.onsubmit = async (e) => {
     e.preventDefault();

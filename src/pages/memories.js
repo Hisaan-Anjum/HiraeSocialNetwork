@@ -289,6 +289,23 @@ function renderTopCreators(list) {
 }
 
 // Groups for you (founder 12-06): the top three from your Groups ranking, each with why, one tap to join.
+// The discovery cards: always something, even with nothing to suggest (then the way to start one).
+let disc = { people: [], groups: [], pages: [], browse: [], shown: new Set() };
+function discoveryCard(kind) {
+  disc.shown.add(kind);
+  if (kind === 'people') return disc.people.length ? renderPeopleRow(disc.people, 'People you may know', true)
+    : disc.browse.length ? renderPeopleRow(disc.browse, 'People on Herae', false)
+    : ctaCard('userPlus', 'Bring your people', 'Herae is better with the people you watch with. Send your link; whoever opens it is connected to you.', 'refer.html', 'Invite friends', 'search.html', 'Find people');
+  if (kind === 'groups') return disc.groups.length ? renderGroupsCard(disc.groups)
+    : ctaCard('users', 'Groups for the films you love', 'Horror Fridays, Ghibli lovers, a film club: post, talk films and schedule watch nights together.', 'groups.html', 'See groups', 'groups.html#new', 'Start a group');
+  return disc.pages.length ? renderPagesRow(disc.pages)
+    : ctaCard('star', 'Pages for clubs, cinemas and creators', 'Make a page for your film club, cinema or fan community. People follow it and your posts reach them.', 'pages.html', 'See pages', 'pages.html#new', 'Create a page');
+}
+function ctaCard(ic, title, text, href1, label1, href2, label2) {
+  return `<section class="feed-card disc-cta"><div class="pf-head">${icon(ic, 18)} ${escapeHtml(title)}</div><p>${escapeHtml(text)}</p>
+    <div class="disc-acts"><a class="btn btn-primary" href="${href2}">${escapeHtml(label2)}</a><a class="btn btn-ghost" href="${href1}">${escapeHtml(label1)}</a></div></section>`;
+}
+
 // A row of people to swipe through (Facebook's "People you may know"): their picture, name, why, and one button.
 function renderPeopleRow(list, title, add) {
   return `<section class="feed-card pymk-card"><div class="pf-head">${icon(add ? 'userPlus' : 'users', 18)} ${escapeHtml(title)}</div>
@@ -339,7 +356,7 @@ async function loadPosts(isFirstPage) {
   state.loading = true;
   sentinelEl.classList.remove('hidden'); sentinelEl.textContent = 'Loading more…';
   try {
-    let [items, parties, top, groups, today, pymk, pages] = await Promise.all([
+    const [items, parties, top, groups, today, pymk, pages, browse] = await Promise.all([
       feed.next(),
       isFirstPage ? window.apiRequest('/api/parties/featured').then((r) => r.parties || []).catch(() => []) : [],
       isFirstPage ? window.getTopCreators().then((r) => r.creators || []).catch(() => []) : [],
@@ -347,7 +364,9 @@ async function loadPosts(isFirstPage) {
       isFirstPage ? loadCommunity().catch(() => null) : null,   // Today on Herae: quests, streak, what to do now (founder 12-06)
       isFirstPage ? window.apiRequest('/api/users/suggestions').then((r) => r.people || []).catch(() => []) : [],
       isFirstPage ? window.apiRequest('/api/groups?kind=page').then((r) => (r.groups || []).slice(0, 10)).catch(() => []) : [],   // real Pages (founder 12-06)
+      isFirstPage ? window.apiRequest('/api/users/browse').then((r) => (r.users || []).slice(0, 10)).catch(() => []) : [],
     ]);
+    if (isFirstPage) disc = { people: pymk, groups, pages, browse, shown: new Set() };
     state.postsDone = feed.done;
     const fresh = items.filter((x) => x.kind !== 'post' || !state.postIds.has(x.item.id));
     if (isFirstPage && !fresh.length) {
@@ -356,6 +375,8 @@ async function loadPosts(isFirstPage) {
         <div class="post-empty-acts"><button class="btn btn-primary" data-empty="write">Write a post</button>
         <a class="btn btn-ghost" href="social.html">Meet new people</a></div></div>`;
       contentEl.querySelector('[data-empty="write"]').addEventListener('click', () => { composer && composer.focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      // nothing to read yet: people, groups and pages to discover, right here (founder 12-06: "always show somewhere")
+      contentEl.insertAdjacentHTML('beforeend', ['people', 'groups', 'pages'].map(discoveryCard).join(''));
       sentinelEl.classList.add('hidden');
       return;
     }
@@ -367,15 +388,16 @@ async function loadPosts(isFirstPage) {
       state.itemsRendered += 1;
       if (state.itemsRendered === 2 && parties.length) html.push(renderPartiesCard(parties));
       if (state.itemsRendered === 5 && top.length >= 3) html.push(renderTopCreators(top));
-      if (state.itemsRendered === 6 && groups.length) { html.push(renderGroupsCard(groups)); groups = []; }
-      if (state.itemsRendered === 3 && pymk.length) { html.push(renderPeopleRow(pymk, 'People you may know', true)); pymk = []; }
-      if (state.itemsRendered === 9 && pages.length) { html.push(renderPagesRow(pages)); pages = []; }
+      // people, groups and pages to discover (founder 12-06: "always show somewhere, and users always see it"): early, after
+      // the 1st, 3rd and 5th item, then one of the three every 5 items however long the feed is
+      const at = { 1: 'people', 3: 'groups', 5: 'pages' }[state.itemsRendered]
+        || (state.itemsRendered > 5 && state.itemsRendered % 5 === 0 ? ['people', 'groups', 'pages'][(state.itemsRendered / 5 - 2) % 3] : null);
+      if (at) html.push(discoveryCard(at));
       if (state.itemsRendered % 6 === 0) { const rec = nextRecommendation(); if (rec) html.push(renderRecommendationCard(rec)); }
     }
     if (isFirstPage) contentEl.innerHTML = html.join(''); else contentEl.insertAdjacentHTML('beforeend', html.join(''));
-    // a short feed: the cards that had no place yet come at its end (people, groups, pages still to discover)
-    if (state.postsDone) { const rest = [pymk.length ? renderPeopleRow(pymk, 'People you may know', true) : '', groups.length ? renderGroupsCard(groups) : '', pages.length ? renderPagesRow(pages) : ''].join('');
-      if (rest) contentEl.insertAdjacentHTML('beforeend', rest); }
+    // a short feed: whichever of the three had no place yet comes at its end
+    if (state.postsDone) contentEl.insertAdjacentHTML('beforeend', ['people', 'groups', 'pages'].filter((k) => !disc.shown.has(k)).map(discoveryCard).join(''));
     if (state.postsDone) sentinelEl.innerHTML = `You’re all caught up · <a href="social.html">Meet new people</a> · <a href="user.html?u=${encodeURIComponent(auth.username)}">Your page</a>`;
   } catch (err) {
     if (isFirstPage) contentEl.innerHTML = renderErrorState(err.message);
