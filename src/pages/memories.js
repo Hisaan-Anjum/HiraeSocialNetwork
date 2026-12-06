@@ -79,6 +79,13 @@ if (auth) {
   initSearch({ getSessions: () => allSessionsSeen });
 
   attachPostCardHandlers(contentEl);
+  contentEl.addEventListener('click', async (e) => {   // "Groups for you": join in one tap, then open it
+    const b = e.target.closest('[data-gjoin]'); if (!b) return;
+    b.disabled = true;
+    try { const r = await window.apiRequest(`/api/groups/${encodeURIComponent(b.dataset.gjoin)}/join`, { method: 'POST' });
+      if (r.state === 'member') location.href = `groups.html?g=${encodeURIComponent(b.dataset.gjoin)}`; else b.textContent = 'Requested'; }
+    catch (err) { b.disabled = false; }
+  });
   document.querySelectorAll('.feed-scope-tab').forEach((tab) => {
     tab.addEventListener('click', () => selectTab(tab.dataset.scope));
   });
@@ -266,6 +273,15 @@ function renderTopCreators(list) {
     <div class="tc-foot">Post something people love and you could be here next week.</div></section>`;
 }
 
+// Groups for you (founder 12-06): the top three from your Groups ranking, each with why, one tap to join.
+function renderGroupsCard(list) {
+  return `<section class="feed-card gfy-card"><div class="pf-head">${icon('users', 18)} Groups for you</div>
+    ${list.map((g) => `<div class="gfy-row"><a class="gfy-main" href="groups.html?g=${encodeURIComponent(g.slug)}"><span class="gr-mark" aria-hidden="true">${escapeHtml((g.name || '?').trim().charAt(0).toUpperCase())}</span>
+      <span class="gfy-text"><b>${escapeHtml(g.name)}</b><small>${escapeHtml(g.why || `${g.members} member${g.members === 1 ? '' : 's'}`)}</small></span></a>
+      <button type="button" class="btn btn-primary gfy-join" data-gjoin="${escapeHtml(g.slug)}">Join</button></div>`).join('')}
+    <a class="pf-all" href="groups.html">All groups ${icon('chevronRight', 14)}</a></section>`;
+}
+
 // Nights for Home: your own and your friends' (and public ones), newest first, from the two night lists.
 function nightsSource() {
   const seen = new Set();
@@ -287,10 +303,11 @@ async function loadPosts(isFirstPage) {
   state.loading = true;
   sentinelEl.classList.remove('hidden'); sentinelEl.textContent = 'Loading more…';
   try {
-    const [items, parties, top] = await Promise.all([
+    const [items, parties, top, groups] = await Promise.all([
       feed.next(),
       isFirstPage ? window.apiRequest('/api/parties/featured').then((r) => r.parties || []).catch(() => []) : [],
       isFirstPage ? window.getTopCreators().then((r) => r.creators || []).catch(() => []) : [],
+      isFirstPage ? window.apiRequest('/api/groups').then((r) => (r.groups || []).slice(0, 3)).catch(() => []) : [],
     ]);
     state.postsDone = feed.done;
     const fresh = items.filter((x) => x.kind !== 'post' || !state.postIds.has(x.item.id));
@@ -310,6 +327,7 @@ async function loadPosts(isFirstPage) {
       state.itemsRendered += 1;
       if (state.itemsRendered === 2 && parties.length) html.push(renderPartiesCard(parties));
       if (state.itemsRendered === 5 && top.length >= 3) html.push(renderTopCreators(top));
+      if (state.itemsRendered === 9 && groups.length) html.push(renderGroupsCard(groups));
       if (state.itemsRendered % 6 === 0) { const rec = nextRecommendation(); if (rec) html.push(renderRecommendationCard(rec)); }
     }
     if (isFirstPage) contentEl.innerHTML = html.join(''); else contentEl.insertAdjacentHTML('beforeend', html.join(''));

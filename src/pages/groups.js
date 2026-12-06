@@ -39,10 +39,11 @@ const groupCard = (g, join) => `
     <a class="gr-card-main" href="groups.html?g=${encodeURIComponent(g.slug)}">
       <span class="gr-mark" aria-hidden="true">${escapeHtml((g.name || '?').trim().charAt(0).toUpperCase())}</span>
       <span class="gr-card-text"><b>${escapeHtml(g.name)}</b>
+        ${g.why ? `<span class="gr-why">${icon('sparkle', 12)} ${escapeHtml(g.why)}</span>` : ''}
         <small>${icon(g.visibility === 'private' ? 'lock' : 'globe', 12)} ${g.visibility === 'private' ? 'Private' : 'Public'} · ${g.members} member${g.members === 1 ? '' : 's'}${g.weekPosts ? ` · ${g.weekPosts} post${g.weekPosts === 1 ? '' : 's'} this week` : ''}</small>
         ${g.about ? `<span class="gr-card-about">${escapeHtml(g.about)}</span>` : ''}</span>
     </a>
-    ${join ? `<button type="button" class="btn btn-primary gr-join" data-join="${escapeHtml(g.slug)}">${g.visibility === 'private' ? 'Ask to join' : 'Join'}</button>` : ''}
+    ${join && !g.role ? `<button type="button" class="btn btn-primary gr-join" data-join="${escapeHtml(g.slug)}"${g.requested ? ' disabled' : ''}>${g.requested ? 'Requested' : g.visibility === 'private' ? 'Ask to join' : 'Join'}</button>` : ''}
   </article>`;
 
 // ── the list ─────────────────────────────────────────────────────────
@@ -64,8 +65,9 @@ async function renderIndex() {
       <div class="gr-form-row"><button type="submit" class="btn btn-primary">Create group</button><button type="button" class="btn btn-ghost gr-cancel">Cancel</button></div>
       <div class="gr-err" role="alert" hidden></div>
     </form>
+    <label class="gr-search"><input type="search" aria-label="Search groups" placeholder="Search groups: a film, a genre, a language…" autocomplete="off" maxlength="60"></label>
     <section class="gr-sec gr-mine-sec" hidden><h2 class="gr-h">Your groups</h2><div class="gr-grid gr-mine"></div></section>
-    <section class="gr-sec"><h2 class="gr-h">Groups to join</h2><div class="gr-list gr-more"></div><div class="gr-sentinel" aria-hidden="true"></div></section>`;
+    <section class="gr-sec"><h2 class="gr-h gr-list-h">Groups for you</h2><div class="gr-list gr-more"></div><div class="gr-sentinel" aria-hidden="true"></div></section>`;
   const form = root.querySelector('.gr-new');
   root.querySelector('.gr-new-btn').onclick = () => { form.hidden = false; form.name.focus(); };
   root.querySelector('.gr-cancel').onclick = () => { form.hidden = true; };
@@ -78,7 +80,6 @@ async function renderIndex() {
     } catch (x) { err.textContent = x.message || 'Could not create the group.'; err.hidden = false; }
   };
   const more = root.querySelector('.gr-more');
-  let cursor = 0, first = true;
   root.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-join]'); if (!b) return;
     b.disabled = true;
@@ -86,18 +87,37 @@ async function renderIndex() {
       if (r.state === 'member') location.href = `groups.html?g=${encodeURIComponent(b.dataset.join)}`; else { b.textContent = 'Requested'; } }
     catch (x) { toast(x.message || 'Could not join.'); b.disabled = false; }
   });
-  lazy(root.querySelector('.gr-sentinel'), async () => {
-    if (cursor == null) return false;
-    let r; try { r = await api(cursor ? `?cursor=${cursor}` : ''); } catch (x) { more.insertAdjacentHTML('beforeend', `<p class="h-empty">${escapeHtml(x.message || 'Could not load groups.')}</p>`); return false; }
+  // One list, two modes: groups for you (ranked by your taste and friends), or a search; both load as you scroll.
+  let q = '', cursor = 0, first = true, gen = 0, io = null;
+  const load = async (my) => {
+    if (cursor == null || my !== gen) return false;
+    let r; try { r = await api(`?cursor=${cursor}${q ? `&q=${encodeURIComponent(q)}` : ''}`); } catch (x) { more.insertAdjacentHTML('beforeend', `<p class="h-empty">${escapeHtml(x.message || 'Could not load groups.')}</p>`); return false; }
+    if (my !== gen) return false;   // a newer search started meanwhile
     if (first) {
       first = false;
-      if (r.mine.length) { root.querySelector('.gr-mine-sec').hidden = false; root.querySelector('.gr-mine').innerHTML = r.mine.map((g) => groupCard(g, false)).join(''); }
-      if (!r.groups.length) more.innerHTML = `<div class="gr-empty">${icon('users', 28)}<b>${r.mine.length ? 'You’re in every group there is.' : 'No groups yet.'}</b><span>Start one for the films you love; people who love them too will find it here.</span></div>`;
+      if (!q) { root.querySelector('.gr-mine-sec').hidden = !r.mine.length; root.querySelector('.gr-mine').innerHTML = r.mine.map((g) => groupCard(g, false)).join(''); }
+      if (!r.groups.length) more.innerHTML = q ? `<div class="gr-empty">${icon('search', 26)}<b>No group matches “${escapeHtml(q)}”</b><span>Start it: the people who love it will find it here.</span></div>`
+        : `<div class="gr-empty">${icon('users', 28)}<b>${r.mine.length ? 'You’re in every group there is.' : 'No groups yet.'}</b><span>Start one for the films you love; people who love them too will find it here.</span></div>`;
     }
     more.insertAdjacentHTML('beforeend', r.groups.map((g) => groupCard(g, true)).join(''));
     cursor = r.nextCursor;
     return cursor != null;
-  });
+  };
+  const restart = () => {
+    gen += 1; cursor = 0; first = true; more.innerHTML = '';
+    root.querySelector('.gr-list-h').textContent = q ? 'Results' : 'Groups for you';
+    root.querySelector('.gr-mine-sec').hidden = !!q || !root.querySelector('.gr-mine').children.length;
+    if (io) io.disconnect();
+    const my = gen;
+    if (!('IntersectionObserver' in window)) { load(my); return; }
+    let busy = false;
+    io = new IntersectionObserver(async (es) => { if (busy || !es.some((e) => e.isIntersecting)) return; busy = true;
+      try { if (!(await load(my))) io.disconnect(); } finally { busy = false; } }, { rootMargin: '600px 0px' });
+    io.observe(root.querySelector('.gr-sentinel'));
+  };
+  let t = null;
+  root.querySelector('.gr-search input').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => { const v = e.target.value.trim(); if (v !== q) { q = v; restart(); } }, 300); });
+  restart();
 }
 
 // ── one group ────────────────────────────────────────────────────────
