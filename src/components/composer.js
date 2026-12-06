@@ -43,7 +43,7 @@ export function mountComposer(el, opts = {}) {
     media: [], film: opts.film || null, rating: 0, busy: false, style: {},
     visibility: AUDIENCES[store.get(AUDIENCE_KEY)] ? store.get(AUDIENCE_KEY) : 'public',
   };
-  const firstPost = !store.get(POSTED_KEY);
+  const firstPost = !store.get(POSTED_KEY) && !opts.group;   // opts.group { slug, name }: a group's post, seen by its members only
   el.classList.add('cmp');
   el.innerHTML = `
     <div class="cmp-row">
@@ -110,6 +110,10 @@ export function mountComposer(el, opts = {}) {
     $('.cmp-aa').classList.toggle('is-on', !!(s.style.bg || (s.style.font && s.style.font !== 'sans') || (s.style.size && s.style.size !== 'm')));
   };
   const paintAudience = () => {
+    if (opts.group) {   // the group is the audience; nothing to choose
+      $('.cmp-aud').innerHTML = `${icon('users', 16)}<span>${escapeHtml(opts.group.name)}</span>`; $('.cmp-aud').disabled = true; $('.cmp-aud').title = 'Members of this group';
+      $('.cmp-webnote').hidden = true; return;
+    }
     const a = AUDIENCES[s.visibility];
     $('.cmp-aud').innerHTML = `${icon(a.icon, 16)}<span>${a.label}</span>${icon('chevronRight', 14, 'cmp-aud-caret')}`;
     $('.cmp-aud').title = a.help;
@@ -200,7 +204,7 @@ export function mountComposer(el, opts = {}) {
       const style = { ...s.style }; if (!canBg()) delete style.bg;
       const { post } = await createPost({ body: text.value, visibility: s.visibility,
         titleId: s.film && s.film.id ? s.film.id : null, filmTitle: s.film && !s.film.id ? s.film.title : null,
-        rating: s.film && s.rating ? s.rating : null, media: s.media.map((m) => m.id).filter(Boolean), style, from: opts.from || null });
+        rating: s.film && s.rating ? s.rating : null, media: s.media.map((m) => m.id).filter(Boolean), style, from: opts.from || null, ...(opts.group ? { group: opts.group.slug } : {}) });
       store.set(POSTED_KEY, '1'); $('.cmp-firstnote')?.remove();
       text.value = ''; s.media = []; s.film = opts.keepFilm ? s.film : null; s.rating = 0; s.style = {};
       $('.cmp-style').hidden = true; $('.cmp-emoji').hidden = true;

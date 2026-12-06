@@ -63,7 +63,11 @@ async function mountReviews(film) {
     list.insertAdjacentHTML('beforeend', r.posts.map(renderPostCard).join(''));
     more.hidden = cursor == null;
   };
-  more.addEventListener('click', () => page(false).catch(() => {}));
+  // loads as the reader nears the end (founder 12-06: lazy loading everywhere); the button stays for no-observer browsers
+  let busy = false;
+  const go = () => { if (busy || more.hidden) return; busy = true; page(false).catch(() => {}).finally(() => { busy = false; }); };
+  more.addEventListener('click', go);
+  if ('IntersectionObserver' in window) new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) go(); }, { rootMargin: '500px 0px' }).observe(more);
   await page(true).catch(() => { list.innerHTML = ''; });
   if (location.hash === '#reviews') sec.scrollIntoView({ block: 'start' });
 }

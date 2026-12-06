@@ -103,66 +103,31 @@ async function mountRelationship(container, profile, opts = {}) {
 
   // The unified top banner: couple identity on the left, the two action tiles
   // (+ a discreet Remove contact) on the right — one full-bleed header.
+  // Founder 12-06: one profile header everywhere. The relationship lives INSIDE it as one slim strip
+  // (together for, nights, hours, memories + the couple's actions), never as a second, different header.
   function renderBanner() {
-    if (!headerEl) return;
+    const body = headerEl && headerEl.querySelector('.ph-body');
+    if (!body) return;
     const s = summary;
-    const avThem = renderAvatar({ username: s.them, avatarUrl: profile.avatarUrl }, { size: 'xl' });
-    const avMe = renderAvatar({ username: s.me, avatarUrl: s.meAvatarUrl }, { size: 'lg' });
     const st = s.stats || {};
-    headerEl.innerHTML = `
-      <header class="profile-header rel-header">
-        <div class="profile-header-inner rel-header-inner">
-          <div class="rel-identity">
-            <div class="rel-avatars-wrap">
-              <div class="rel-avatars">${avThem}${avMe}</div>
-              <div class="rel-presence ${profile.online ? 'is-online' : ''}">
-                <span class="rel-dot"></span>${profile.online ? 'Online' : 'Offline'}
-              </div>
-            </div>
-            <div class="rel-idtext">
-              <h1 class="rel-names">
-                <span class="rel-name-line">
-                  <span class="rel-name-them">${escapeHtml(s.them)}</span>
-                  <span class="rel-amp">&amp;</span>
-                </span>
-                <span class="rel-name-me">${escapeHtml(s.me)}</span>
-              </h1>
-              <div class="rel-meta">
-                <span class="rel-together">${icon('heart', 16)} Together for ${escapeHtml(monthsText(s.monthsTogether))}</span>
-              </div>
-              <div><span class="rel-label">${icon('sparkle', 14)} ${escapeHtml(s.label?.text || '')}</span></div>
-              <div class="rel-stats">
-                <div class="profile-stat"><span class="profile-stat-num">${st.movieNights || 0}</span> movie nights</div>
-                <div class="profile-stat"><span class="profile-stat-num">${st.estimatedHours || 0}</span> hours</div>
-                <div class="profile-stat"><span class="profile-stat-num">${st.momentsSaved || 0}</span> memories</div>
-              </div>
-            </div>
-          </div>
-          <div class="rel-actions">
-            <button class="ms-action-tile ms-action-primary" data-ms="watch">
-              <span class="ms-action-ico">${icon('play', 22)}</span>
-              <span class="ms-action-title">Watch Together</span>
-              <span class="ms-action-sub">Start a session</span>
-            </button>
-            <button class="ms-action-tile" data-ms="message">
-              <span class="ms-action-ico">${icon('chat', 22)}</span>
-              <span class="ms-action-title">Message</span>
-              <span class="ms-action-sub">Open your chat</span>
-            </button>
-            <button class="ms-action-tile" data-ms="sharecard">
-              <span class="ms-action-ico">${icon('share', 22)}</span>
-              <span class="ms-action-title">Share Card</span>
-              <span class="ms-action-sub">Post your story</span>
-            </button>
-            <button class="ms-action-tile" data-ms="dates">
-              <span class="ms-action-ico">${icon('calendar', 22)}</span>
-              <span class="ms-action-title">Important Dates</span>
-              <span class="ms-action-sub">${s.importantDates?.length ? `${s.importantDates.length} saved` : 'Add events'}</span>
-            </button>
-            ${onRemoveContact ? '<button class="rel-remove" data-ms="remove">Remove contact</button>' : ''}
-          </div>
-        </div>
-      </header>`;
+    body.querySelector('.ph-rel')?.remove();
+    const el = document.createElement('div');
+    el.className = 'ph-rel';
+    el.innerHTML = `
+      <div class="ph-rel-top">
+        <span class="ph-rel-pair">${renderAvatar({ username: s.me, avatarUrl: s.meAvatarUrl }, { size: 'sm' })}<span>You &amp; ${escapeHtml(s.them)}</span></span>
+        <span class="ph-rel-meta">${icon('heart', 14)} Together ${escapeHtml(monthsText(s.monthsTogether))}${s.label?.text ? ` · ${escapeHtml(s.label.text)}` : ''}</span>
+      </div>
+      <div class="ph-rel-stats">
+        <span><b>${st.movieNights || 0}</b> movie nights</span><span><b>${st.estimatedHours || 0}</b> hours</span><span><b>${st.momentsSaved || 0}</b> memories</span>
+      </div>
+      <div class="ph-rel-actions">
+        <button class="ph-chip ph-chip-main" data-ms="watch">${icon('play', 15)} Watch together</button>
+        <button class="ph-chip" data-ms="sharecard">${icon('share', 15)} Share card</button>
+        <button class="ph-chip" data-ms="dates">${icon('calendar', 15)} ${s.importantDates?.length ? `${s.importantDates.length} dates` : 'Important dates'}</button>
+      </div>`;
+    const about = body.querySelector('#pageAbout');
+    about ? body.insertBefore(el, about) : body.appendChild(el);
   }
 
   function onBannerClick(e) {

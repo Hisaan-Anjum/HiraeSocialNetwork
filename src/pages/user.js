@@ -32,7 +32,8 @@ import { lockScroll } from '../lib/scrollLock.js';
 import { mountComposer } from '../components/composer.js';
 import { renderPostCard, attachPostCardHandlers } from '../components/postCard.js';
 import { icon } from '../lib/icons.js';
-import { renderBadges, renderStrength } from '../components/pageStrength.js';
+import { timeline, toMs } from '../lib/timeline.js';
+import { renderBadges, renderStrength, renderLevel, levelPill } from '../components/pageStrength.js';
 
 const {
   requireAuth, logout, getPostsByUser, getUserProfile,
@@ -199,7 +200,7 @@ function renderHeader(profile) {
           <div class="ph-avatar" id="profileAvatarWrap">${renderAvatar(profile, { size: 'xl', className: 'profile-avatar' })}</div>
           <div class="ph-actions" id="profileActions">
             ${profile.isMe ? `<a class="btn btn-ghost ph-btn" href="watch-profile.html">${icon('edit', 16)} Edit profile</a>` : ''}
-            ${profile.contact.status === 'accepted' ? `<button class="btn btn-primary ph-btn" data-action="message">${icon('chat', 16)} Message</button>` : ''}
+            ${!profile.isMe ? `<button class="btn ${profile.contact.status === 'accepted' ? 'btn-primary' : 'btn-ghost'} ph-btn" data-action="message">${icon('chat', 16)} Message</button>` : ''}
             ${conf ? `<button class="btn ${conf.cls} ph-btn" id="contactActionBtn" data-action="${conf.action}">${conf.label}</button>` : ''}
             ${profile.contact.status === 'pending_incoming' ? '<button class="btn btn-ghost ph-btn" id="contactDeclineBtn" data-action="decline">Decline</button>' : ''}
           </div>
@@ -207,16 +208,17 @@ function renderHeader(profile) {
         <h1 class="ph-name">${escapeHtml(name)}${(profile.badges || []).some((b) => b.id === 'supporter') ? ` <span class="pc-supporter ph-supporter" title="Supports Herae with Together">${icon('heart', 13)}</span>` : ''}</h1>
         <div class="ph-sub">
           <span>@${escapeHtml(profile.username)}</span>
-          <span class="ph-presence${profile.online ? ' is-online' : ''}">${profile.online ? 'Online now' : 'Offline'}</span>
+          ${levelPill(profile.level)}
+          <span class="ph-presence${profile.online || profile.isMe ? ' is-online' : ''}">${profile.online || profile.isMe ? 'Online now' : 'Offline'}</span>
           ${joined && !isNaN(joined) ? `<span>${icon('calendar', 13)} Joined ${joined.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</span>` : ''}
         </div>
         <div class="ph-stats">
-          ${stat(counts.nights, counts.nights === 1 ? 'night together' : 'nights together')}
+          ${stat(counts.nights, counts.nights === 1 ? 'night' : 'nights')}
           ${stat(counts.posts, counts.posts === 1 ? 'post' : 'posts')}
           ${stat(counts.popcorn, counts.popcorn === 1 ? 'like' : 'likes', 'Likes on their posts')}
           ${stat(counts.moments, counts.moments === 1 ? 'moment' : 'moments')}
         </div>
-        ${conf?.note ? `<div class="ph-note">${escapeHtml(conf.note)}</div>` : ''}
+        ${conf?.note && profile.contact.status !== 'accepted' ? `<div class="ph-note">${escapeHtml(conf.note)}</div>` : ''}
         <div id="pageAbout"></div>
       </div>
     </header>`;
@@ -259,6 +261,7 @@ function renderAbout(profile) {
   el.innerHTML = `
     ${profile.about ? `<div class="pg-about">${escapeHtml(profile.about)} <button type="button" class="pg-edit-inline" data-about="edit" aria-label="Edit About">${icon('edit', 14)}</button></div>`
       : `<button type="button" class="pg-add" data-about="edit">${icon('plus', 14)} Add an About: a line about you and what you love to watch</button>`}
+    ${renderLevel(profile.level, profile.nextBadges)}
     ${renderBadges(badges)}
     ${tasteHtml}
     ${renderStrength(profile)}
@@ -291,47 +294,25 @@ let tabsEl = null, pageComposerEl = null;
 const feedHead = () => [pageComposerEl, tabsEl].filter(Boolean);
 function mountTabs() {
   if (!tabsEl) {
-    tabsEl = document.createElement('div'); tabsEl.className = 'pg-tabs'; tabsEl.setAttribute('role', 'tablist');
+    tabsEl = document.createElement('div'); tabsEl.className = 'pg-tabs pg-tabs-phone'; tabsEl.setAttribute('role', 'tablist');
     contentEl.before(tabsEl);
-    tabsEl.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-tab]'); if (!b) return;
-      // on a phone the watchlist is a tab of its own instead of a long column above the posts
-      if (b.dataset.tab === 'list') { state.mlist = true; paintTabs(); return; }
-      const changed = b.dataset.tab !== state.tab || state.mlist;
-      state.mlist = false;
-      if (b.dataset.tab !== state.tab) { state.tab = b.dataset.tab; paintTabs(); resetFeed(); } else if (changed) paintTabs();
-    });
+    tabsEl.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { state.mlist = b.dataset.tab === 'list'; paintTabs(); } });
   }
   if (state.profile && state.profile.isMe && !pageComposerEl) {
     pageComposerEl = document.createElement('div');
     tabsEl.before(pageComposerEl);
     mountComposer(pageComposerEl, { me: { username: auth.username, avatarUrl: state.profile.avatarUrl }, from: 'page',
-      onPosted: (post) => { if (state.tab !== 'posts') { state.tab = 'posts'; paintTabs(); resetFeed(); } else { contentEl.querySelector('.empty-state')?.remove(); contentEl.insertAdjacentHTML('afterbegin', renderPostCard(post)); } } });
+      onPosted: (post) => { contentEl.querySelector('.empty-state')?.remove(); contentEl.insertAdjacentHTML('afterbegin', renderPostCard(post)); } });
   }
   paintTabs();
 }
+// One timeline (founder 12-05: posts and nights blended, newest first). On a phone with a watchlist, a two-way switch
+// between the timeline and the list; on a computer the list is the left column and there is no switch.
 function paintTabs() {
-  const tabs = [['posts', 'Posts', 'edit'], ['nights', 'Nights', 'play']];
-  if (splitEl) tabs.push(['list', 'Watchlist', 'bookmark']);
-  tabsEl.innerHTML = tabs.map(([k, l, ic]) => `<button type="button" role="tab" class="pg-tab${k === 'list' ? ' pg-tab-list' : ''}" data-tab="${k}"
-    aria-selected="${k === 'list' ? !!state.mlist : !state.mlist && state.tab === k}">${icon(ic, 15)} ${l}</button>`).join('');
+  tabsEl.hidden = !splitEl;
+  tabsEl.innerHTML = [['all', 'Posts & nights', 'sparkle'], ['list', 'Watchlist', 'bookmark']].map(([k, l, ic]) => `<button type="button" role="tab" class="pg-tab" data-tab="${k}"
+    aria-selected="${(k === 'list') === !!state.mlist}">${icon(ic, 15)} ${l}</button>`).join('');
   if (splitEl) splitEl.dataset.mtab = state.mlist ? 'list' : 'feed';
-  // your own page: the people you've watched with live under Nights, not above everything
-  if (memoriesEl && state.profile && state.profile.isMe) memoriesEl.hidden = state.tab !== 'nights' || !!state.mlist;
-}
-
-async function loadPostsPage(isFirstPage) {
-  const { posts, nextCursor } = await getUserPosts(target, state.cursor);
-  state.cursor = nextCursor; state.done = nextCursor == null;
-  if (isFirstPage && !posts.length) {
-    const isMe = state.profile?.isMe;
-    contentEl.innerHTML = renderEmptyState('edit', isMe ? 'No posts yet. Write your first one above — what did you watch last?' : `${escapeHtml(state.profile?.displayName || target)} hasn't posted anything you can see yet.`);
-    sentinelEl.classList.add('hidden');
-    return;
-  }
-  const html = posts.map(renderPostCard).join('');
-  if (isFirstPage) contentEl.innerHTML = html; else contentEl.insertAdjacentHTML('beforeend', html);
-  sentinelEl.textContent = state.done ? "That's everything" : 'Loading more…';
 }
 
 // ── Delete account ─────────────────────────────────────────────────────
@@ -535,57 +516,58 @@ async function init() {
   resetFeed();
 }
 
+let feed = null;
 function resetFeed() {
-  state.cursor = undefined;
   state.done = false;
   state.loading = false;
   state.sessionsSeen = [];
   state.recapDone = false;
+  const seenSessions = new Set();
+  feed = timeline([
+    { kind: 'post', at: (p) => toMs(p.createdAt), fetch: async (c) => { const r = await getUserPosts(target, c); return { items: r.posts, nextCursor: r.nextCursor }; } },
+    { kind: 'night', at: (g) => toMs(g.lastActivityAt), fetch: async (c) => {
+      const r = await getPostsByUser(target, c);
+      // one card per night; a night split across two pages shows once
+      const items = groupMomentsBySession(r.moments).filter((g) => !seenSessions.has(g.clientSessionId));
+      items.forEach((g) => seenSessions.add(g.clientSessionId));
+      return { items: items.sort((a, b) => toMs(b.lastActivityAt) - toMs(a.lastActivityAt)), nextCursor: r.nextCursor };
+    } },
+  ]);
   contentEl.innerHTML = renderFeedSkeletons(2);
   sentinelEl.classList.remove('hidden');
   loadMore(true);
 }
 
 async function loadMore(isFirstPage = false) {
-  if (state.loading || state.done) return;
+  if (state.loading || state.done || !feed) return;
   state.loading = true;
   sentinelEl.classList.remove('hidden');
   if (!sentinelEl.querySelector('button')) sentinelEl.textContent = 'Loading more…';
-
   try {
-    if (state.tab === 'posts') { await loadPostsPage(isFirstPage); return; }
-    const { moments, nextCursor } = await getPostsByUser(target, state.cursor);
-    state.cursor = nextCursor;
-    state.done = nextCursor == null;
-
-    // One card per session (newest-active first), exactly like the main feed.
-    const grouped = groupMomentsBySession(moments)
-      .sort((a, b) => (a.lastActivityAt < b.lastActivityAt ? 1 : -1));
-    state.sessionsSeen = state.sessionsSeen.concat(grouped);
-
-    if (isFirstPage && !grouped.length) {
+    const items = await feed.next();
+    state.done = feed.done;
+    if (isFirstPage && !items.length) {
       const isMe = state.profile?.isMe;
-      contentEl.innerHTML = renderEmptyState('film', isMe
-        ? "You haven't captured anything yet — start a watch session from the Herae extension."
-        : `Nothing from ${escapeHtml(target)} is visible to you yet.`);
+      contentEl.innerHTML = renderEmptyState('edit', isMe
+        ? 'Nothing here yet. Write your first post above, or watch a film together: your nights show up here too.'
+        : `${escapeHtml(state.profile?.displayName || target)} hasn't shared anything you can see yet.`);
       sentinelEl.classList.add('hidden');
       return;
     }
-
-    grouped.forEach(registerSessionForPanel);
-    const html = grouped.map(renderSessionCard).join('');
+    const nights = items.filter((x) => x.kind === 'night').map((x) => x.item);
+    state.sessionsSeen = state.sessionsSeen.concat(nights);
+    nights.forEach(registerSessionForPanel);
+    const html = items.map((x) => (x.kind === 'post' ? renderPostCard(x.item) : renderSessionCard(x.item))).join('');
     if (isFirstPage) contentEl.innerHTML = html;
     else contentEl.insertAdjacentHTML('beforeend', html);
-
-    if (state.done) {
-      sentinelEl.textContent = "That's everything";
-    } else if (!sentinelEl.querySelector('button')) {
-      sentinelEl.textContent = 'Loading more…';
-    }
+    if (state.done) sentinelEl.textContent = "That's everything";
+    else if (!sentinelEl.querySelector('button')) sentinelEl.textContent = 'Loading more…';
   } catch (err) {
     if (isFirstPage) contentEl.innerHTML = renderErrorState(escapeHtml(err.message));
     sentinelEl.classList.add('hidden');
   } finally {
     state.loading = false;
   }
+  // a short page never reaches the sentinel: keep going while it is on screen
+  if (!state.done && sentinelEl.getBoundingClientRect().top < window.innerHeight + 400) loadMore(false);
 }

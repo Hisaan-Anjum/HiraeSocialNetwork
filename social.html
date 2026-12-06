@@ -18,6 +18,7 @@
   .s-badge { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 6px; border-radius: 9px; background: var(--h-coral); color: #1b0d09; font-size: 11px; line-height: 18px; text-align: center; }
   .s-badge[hidden] { display: none; }
   .s-tab { white-space: nowrap; }
+  .s-tab-link { display: inline-flex; align-items: center; text-decoration: none; }
   @media (max-width: 640px) {
     /* phones: the global bottom bar is the main nav; these become a row of pills under the header */
     .s-tabs { top: calc(56px + var(--push-h, 0px)); gap: 8px; padding: 10px 16px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--h-line); }
@@ -277,6 +278,19 @@
   @media (max-width: 760px) { .c-view .c-head { top: calc(var(--push-h, 0px) + 56px); } }
   .c-search-in { height: 44px; border-radius: 999px !important; padding-left: 42px !important; background: var(--field-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238E95B2' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") 15px center / 18px no-repeat !important; }
   #v-chats > h1, #v-matches > h1, #v-parties h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+  .s-lead { max-width: 760px; margin: 14px auto 0; padding: 0 20px; font-size: 14.5px; color: var(--h-text-2); text-align: center; }
+  .s-lead a { color: var(--accent, #D61F69); font-weight: 600; }
+  body.in-thread .s-lead { display: none; }
+  .c-seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--h-surface-2, rgba(127,127,127,.1)); margin: 4px 0 14px; max-width: 100%; overflow-x: auto; }
+  .c-seg-b { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--h-text-2); font: 600 14px/1 inherit; padding: 9px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap; min-height: 0; }
+  .c-seg-b[aria-selected="true"] { background: var(--h-surface, #fff); color: var(--h-text); box-shadow: 0 2px 8px -3px rgba(0,0,0,.2); }
+  .c-seg-b .s-badge { position: static; }
+  .c-req-note { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; margin: 0 0 12px; border-radius: 14px; background: rgba(214,31,105,.07); color: var(--h-text); font-weight: 600; font-size: 14px; text-decoration: none; }
+  .c-req-toggle { display: flex; align-items: center; gap: 10px; margin: 6px 0 14px; font-size: 14px; color: var(--h-text-2); }
+  .c-tag { margin-left: 8px; font-size: 11.5px; font-weight: 600; color: var(--h-text-3); padding: 2px 8px; border-radius: 999px; border: 1px solid var(--h-line); vertical-align: 1px; }
+  .c-req { margin: 12px 0; padding: 16px; border-radius: 16px; border: 1px solid var(--h-line); background: var(--h-surface, #fff); }
+  .c-req b { font-size: 15.5px; } .c-req p { margin: 6px 0 12px; color: var(--h-text-2); font-size: 14px; }
+  .c-req-out { margin: 10px 0; font-size: 13.5px; color: var(--h-text-3); text-align: center; }
 </style>
   <link rel="manifest" href="/manifest.webmanifest"><!-- iPhone push needs Home Screen + this (11-01) -->
 </head>
@@ -285,12 +299,14 @@
     <a class="h-brand" href="memories.html" aria-label="herae — home"><img src="herae-logo-on-dark.svg" alt="herae" height="26"></a>
     <a class="hb hb-quiet" href="watch-profile.html">Profile &amp; privacy</a>
   </header>
+  <p class="s-lead" id="sLead"></p>
   <nav class="s-tabs" role="tablist" aria-label="People">
     <button class="s-tab" role="tab" id="t-discover" aria-controls="v-discover" data-tab="discover">New people</button>
     <button class="s-tab" role="tab" id="t-matches" aria-controls="v-matches" data-tab="matches">Matches<span class="s-badge" id="b-matches" hidden></span></button>
     <button class="s-tab" role="tab" id="t-chats" aria-controls="v-chats" data-tab="chats">Chats<span class="s-badge" id="b-chats" hidden></span></button>
     <button class="s-tab" role="tab" id="t-friends" aria-controls="v-friends" data-tab="friends" hidden>Friends<span class="s-badge" id="b-friends" hidden></span></button>
     <button class="s-tab" role="tab" id="t-parties" aria-controls="v-parties" data-tab="parties">Watch parties</button>
+    <a class="s-tab s-tab-link" href="groups.html">Groups</a>
   </nav>
   <main class="h-page" id="main">
     <section id="v-discover" role="tabpanel" aria-labelledby="t-discover" hidden></section>
@@ -436,10 +452,14 @@
       const name = views[tab] ? tab : 'discover';
       for (const t of Object.keys(views)) { $(`v-${t}`).hidden = t !== name; $(`t-${t}`).setAttribute('aria-selected', String(t === name)); $(`t-${t}`).tabIndex = t === name ? 0 : -1; }
       document.body.classList.toggle('in-thread', name === 'chats' && !!args[0]);
+      // Founder 12-06: no doubt which page is for meeting someone new and which holds the friends you have.
+      const lead = { discover: 'Meet someone new who loves the films you love. People you already know are in <a href="contacts.html">My friends</a>.',
+        matches: 'You liked each other. Say hi and plan a night.', parties: 'Watch with a group: join a party or start your own.' }[name] || '';
+      $('sLead').innerHTML = lead; $('sLead').hidden = !lead || (name === 'chats' && !!args[0]);
       views[name](...args);
     }
-    document.querySelectorAll('.s-tab').forEach((b) => { b.onclick = () => { location.hash = b.dataset.tab; }; });
-    document.querySelector('.s-tabs').onkeydown = (e) => { const tabs = [...document.querySelectorAll('.s-tab')].filter((t) => !t.hidden); const i = tabs.indexOf(document.activeElement);
+    document.querySelectorAll('.s-tab[data-tab]').forEach((b) => { b.onclick = () => { location.hash = b.dataset.tab; }; });
+    document.querySelector('.s-tabs').onkeydown = (e) => { const tabs = [...document.querySelectorAll('.s-tab[data-tab]')].filter((t) => !t.hidden); const i = tabs.indexOf(document.activeElement);
       if (i < 0) return; if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; n.focus(); n.click(); } };
     window.addEventListener('hashchange', route);
 
@@ -735,6 +755,7 @@
       ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (err) { return; } if (onLive) onLive(m); if (/^chat_message|^match$|^social_news$/.test(m.type)) refreshBadges(); };
       ws.onclose = (e) => { liveUp = false; if (e.code === 4001) return; setTimeout(live, liveDelay); liveDelay = Math.min(liveDelay * 2, 60000); };
     })();
+    let chatFilter = (() => { try { return sessionStorage.getItem('herae_chat_filter') || 'all'; } catch (e) { return 'all'; } })();
     async function renderChats(id) {
       clearInterval(pollTimer);
       if (id) return renderThread(Number(id));
@@ -758,11 +779,34 @@
         v.append(ul);
         v.append(el('p', { class: 'mx-h' }, 'Messages'));
       }
-      if (!r.conversations.length) { v.append(el('p', { class: 'h-empty' }, 'No conversations yet. You can chat with your friends and your matches.')); return; }
+      // Founder 12-06: messages from people you don't know are kept apart (Requests), the way Instagram does it.
+      const isReq = (c) => c.request === 'in';
+      const reqN = r.conversations.filter(isReq).length;
+      const known = (c) => c.relation === 'friends' || c.relation === 'match';
+      if (!['all', 'known', 'requests'].includes(chatFilter)) chatFilter = 'all';
+      const seg = el('div', { class: 'c-seg', role: 'tablist', 'aria-label': 'Which chats' }, ...[['all', 'All'], ['known', 'Friends & matches'], ['requests', 'Requests']].map(([k, l]) =>
+        el('button', { type: 'button', role: 'tab', class: 'c-seg-b', 'aria-selected': String(chatFilter === k), onclick: () => { chatFilter = k; try { sessionStorage.setItem('herae_chat_filter', k); } catch (e) { /* fine */ } renderChats(); } },
+          l, k === 'requests' && reqN ? el('span', { class: 's-badge' }, String(reqN)) : null)));
+      v.append(seg);
+      const shown = r.conversations.filter((c) => (chatFilter === 'requests' ? isReq(c) : chatFilter === 'known' ? known(c) : !isReq(c)));
+      if (chatFilter === 'all' && reqN) v.append(el('a', { class: 'c-req-note', href: '#chats', onclick: (e) => { e.preventDefault(); chatFilter = 'requests'; renderChats(); } },
+        `${reqN} message request${reqN === 1 ? '' : 's'} from people you don’t know`, ic('chevronRight', 16)));
+      if (!shown.length) {
+        v.append(el('p', { class: 'h-empty' }, chatFilter === 'requests' ? 'No message requests. When someone you don’t know writes to you, it waits here until you answer.'
+          : 'No conversations yet. Message a friend or a match, or anyone from their Herae page.'));
+      }
+      if (chatFilter === 'requests') {
+        const box = el('input', { type: 'checkbox', checked: r.dmRequests !== false, onchange: async () => {
+          try { await apiRequest('/api/chats/settings', { method: 'PUT', body: JSON.stringify({ dmRequests: box.checked }) }); toast(box.checked ? 'People you don’t know can send you a message request.' : 'Message requests are off. Only friends and matches can message you.'); }
+          catch (e) { box.checked = !box.checked; toast(e.message || 'Could not change that.'); } } });
+        v.append(el('label', { class: 'c-req-toggle' }, box, ' Let people I don’t know send me message requests'));
+      }
+      if (!shown.length) { pollTimer = setInterval(() => { if (location.hash === '#chats') renderChats(); }, 15000); return; }
       const ul = el('ul', { class: 'h-list' });
-      for (const c of r.conversations) {
+      for (const c of shown) {
         const preview = c.last ? (c.last.kind === 'text' ? `${c.last.sender === me ? 'You: ' : ''}${c.last.body}` : 'Watch suggestion') : (c.relation === 'match' ? 'New match — say hi' : 'Start a conversation');
-        ul.append(el('li', { class: 'tap-row', onclick: rowGo(`chats/${c.id}`) }, photoAvatar(c.with.username, c.with), el('div', { class: 'row-main' }, el('strong', {}, c.with.name), el('div', { class: 'sub' }, preview)),
+        const tag = c.request === 'in' ? 'Wants to message you' : c.request === 'out' ? 'Request sent' : c.relation === 'match' ? 'Match' : c.relation === 'friends' ? 'Friend' : '';
+        ul.append(el('li', { class: 'tap-row', onclick: rowGo(`chats/${c.id}`) }, photoAvatar(c.with.username, c.with), el('div', { class: 'row-main' }, el('strong', {}, c.with.name, tag ? el('span', { class: 'c-tag' }, tag) : null), el('div', { class: 'sub' }, preview)),
           c.unread ? el('span', { class: 's-badge' }, String(c.unread), el('span', { class: 'sr-only' }, ' unread')) : null,
           el('a', { class: 'hb hb-quiet', href: `#chats/${c.id}`, 'aria-label': `Open chat with ${c.with.name}` }, 'Open')));
       }
@@ -869,7 +913,7 @@
       const granted = (await photosOf(other)).grantedByMe;
       const head = el('div', { class: 'c-head' },
         el('a', { class: 'hb hb-quiet c-back', href: '#chats', 'aria-label': 'Back to chats' }, ic('arrowLeft', 22)), (() => { const a = photoAvatar(other, { name: otherName, avatarUrl: page.withAvatar }); a.style.cursor = 'pointer'; a.onclick = () => showPhotos(other, otherName); return a; })(),
-        el('div', { class: 'c-who' }, el('h1', { class: 'sr-only' }, `Chat with ${otherName}`), el('b', { 'aria-hidden': 'true' }, otherName), el('span', {}, page.relation === 'match' ? 'Match' : page.relation === 'friends' ? 'Friend' : '')),
+        el('div', { class: 'c-who' }, el('h1', { class: 'sr-only' }, `Chat with ${otherName}`), el('b', { 'aria-hidden': 'true' }, otherName), el('span', {}, page.relation === 'match' ? 'Match' : page.relation === 'friends' ? 'Friend' : page.request ? 'Message request' : '')),
         moreMenu([['See their photos', () => showPhotos(other, otherName)],
           ...(page.withPage ? [['See their Herae page', () => { location.href = `user.html?u=${encodeURIComponent(other)}`; }]] : []),
           [granted ? 'Stop showing my photos' : 'Show my photos', async () => {
@@ -892,9 +936,27 @@
       input.oninput = grow;
       const SEND_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>';
       const send = el('button', { type: 'submit', class: 'c-ico send', disabled: !page.canSend, 'aria-label': 'Send' }); send.innerHTML = SEND_SVG;
-      const suggest = el('button', { type: 'button', class: 'c-ico', disabled: !page.canSend, onclick: () => suggestWatch(), 'aria-label': 'Suggest a watch', title: 'Suggest a watch' }, ic('plus', 22));
+      const suggest = el('button', { type: 'button', class: 'c-ico', disabled: !page.canSend || !['friends', 'match'].includes(page.relation), onclick: () => suggestWatch(), 'aria-label': 'Suggest a watch', title: 'Suggest a watch' }, ic('plus', 22));
       const form = el('form', { class: 'c-compose' }, suggest, input, send);
+      // A message request (founder 12-06): the person asked answers here; the sender sees where it stands.
+      if (page.request === 'in') {
+        const answer = async (d) => { try { await apiRequest(`/api/chats/${id}/request/${d}`, { method: 'POST' }); if (d === 'decline') { toast('Request removed. They won’t be told.'); location.hash = 'chats'; } else renderThread(id); }
+          catch (e) { toast(e.message || 'Could not do that.'); } };
+        v.append(el('div', { class: 'c-req' }, el('b', {}, `${otherName} wants to message you`), el('p', {}, 'You aren’t friends or matched. Reply or accept to keep talking; they can’t see whether you’ve read this until you do.'),
+          el('div', { class: 'h-row' }, el('button', { type: 'button', class: 'hb hb-primary', onclick: () => answer('accept') }, 'Accept'),
+            el('button', { type: 'button', class: 'hb hb-quiet', onclick: () => answer('decline') }, 'Delete'),
+            el('button', { type: 'button', class: 'hb hb-quiet', onclick: async () => { if (await blockPerson(other)) location.hash = 'chats'; } }, 'Block'))));
+      } else if (page.request === 'out') {
+        v.append(el('p', { class: 'c-req-out' }));
+        paintReqOut();
+      }
       v.append(form);
+      function paintReqOut() {
+        const n = v.querySelector('.c-req-out'); if (!n) return;
+        n.textContent = page.left > 0 ? `Message request: ${otherName} sees it under Requests. You can send ${page.left} more until they reply.`
+          : `Sent. ${otherName} will see it under Requests; you can write again once they reply.`;
+        if (page.left <= 0) { input.disabled = true; send.disabled = true; input.placeholder = `Waiting for ${otherName} to reply`; }
+      }
       // pre: a film already chosen elsewhere (the catalogue's "Add to… → Suggest it in a chat", founder 10-24) — the
       // same dialog, with the film's name instead of the box, no catalogue button, and where-to-watch instead of the link.
       async function suggestWatch(pre = null) {
@@ -947,11 +1009,13 @@
       // Arrived from "Add to… → Suggest it in a chat": open the suggest dialog with that film already picked.
       let handed = null; try { handed = JSON.parse(sessionStorage.getItem('herae_suggest_film') || 'null'); sessionStorage.removeItem('herae_suggest_film'); } catch (e) { /* none */ }
       if (handed && handed.title && page.canSend) setTimeout(() => suggestWatch(handed), 300);
-      const markRead = () => { if (newest) apiRequest(`/api/chats/${id}/read`, { method: 'POST', body: JSON.stringify({ lastId: newest }) }).then(refreshBadges).catch(() => {}); };
+      const markRead = () => { if (page.request === 'in') return;   // reading a request stays private until they answer
+        if (newest) apiRequest(`/api/chats/${id}/read`, { method: 'POST', body: JSON.stringify({ lastId: newest }) }).then(refreshBadges).catch(() => {}); };
       markRead();
       async function deliver(body, node, clientId) {
         try { const r = await apiRequest(`/api/chats/${id}/messages`, { method: 'POST', body: JSON.stringify({ body, clientId }) });
           node.replaceWith(msgEl(r.message)); newest = Math.max(newest, r.message.id); markRead();
+          if (page.request === 'out') { page.left = Math.max(0, (page.left || 0) - 1); paintReqOut(); }
           v.querySelectorAll('.c-starters').forEach((x) => x.remove());   // the conversation has started
         } catch (e) { const failed = msgEl({ sender: me, body }, 'failed'); failed.tabIndex = 0; failed.setAttribute('role', 'button');
           failed.onclick = () => { const again = msgEl({ sender: me, body }, 'sending'); failed.replaceWith(again); deliver(body, again, clientId); };

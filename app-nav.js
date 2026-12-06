@@ -75,6 +75,7 @@
   } catch (e) { /* storage blocked: unmeasured, never broken */ }
   const I = {   // 24×24 stroke icons
     home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    newpeople: '<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.8-3.6 3.4-5.5 6.5-5.5 1.4 0 2.7.4 3.8 1.1"/><path d="M18.5 13v7M15 16.5h7"/>',
     discover: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
     chats: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/>',
     friends: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.7c1.9.7 3.1 2.4 3.5 5.3"/>',
@@ -122,13 +123,16 @@
   let page, hash;   // re-read on every check: social.html changes tab by hash without reloading
   const refresh = () => { page = location.pathname.replace(/^.*\//, '') || 'memories.html'; hash = location.hash.replace(/^#/, '').split('/')[0]; };
   refresh();
+  const ownPage = () => new URLSearchParams(location.search).get('u') === ((window.getAuth && window.getAuth()) || {}).username;
   const at = (p, h) => page === p && (!h || hash === h || (h === 'discover' && !hash));
   const TOP = [['Home', 'memories.html', 'home', () => /^(memories|movie|post|review|session|search)\.html$/.test(page)],
-    ['People', 'social.html#discover', 'discover', () => page === 'social.html' && hash !== 'friends'],
-    ['Friends', 'contacts.html', 'friends', () => page === 'contacts.html' || at('social.html', 'friends') || page === 'user.html']];   // Watch parties live under People
-  const BOTTOM = [['Home', 'memories.html', 'home', TOP[0][3]], ['People', 'social.html#discover', 'discover', () => at('social.html', 'discover') || at('social.html', 'matches') || at('social.html', 'parties')],
-    ['Chats', 'social.html#chats', 'chats', () => at('social.html', 'chats')], ['Friends', 'contacts.html', 'friends', TOP[2][3]],
-    ['Profile', 'watch-profile.html', 'me', () => /^(watch-profile|billing|upgrade|refer)\.html$/.test(page)]];
+    ['New people', 'social.html#discover', 'newpeople', () => page === 'social.html' && hash !== 'friends'],   // founder 12-06: no doubt which is which
+    ['My friends', 'contacts.html', 'friends', () => page === 'contacts.html' || at('social.html', 'friends') || (page === 'user.html' && !ownPage())],
+    ['Groups', 'groups.html', 'users', () => page === 'groups.html']];   // Watch parties live under People
+  const BOTTOM = [['Home', 'memories.html', 'home', TOP[0][3]], ['New people', 'social.html#discover', 'newpeople', () => at('social.html', 'discover') || at('social.html', 'matches') || at('social.html', 'parties')],
+    ['Chats', 'social.html#chats', 'chats', () => at('social.html', 'chats')], ['My friends', 'contacts.html', 'friends', TOP[2][3]],
+    ['Groups', 'groups.html', 'users', () => page === 'groups.html'],   // the dock on a computer; on a phone it's a tab on People and in the menu
+    ['Profile', 'watch-profile.html', 'me', () => /^(watch-profile|billing|upgrade|refer)\.html$/.test(page) || (page === 'user.html' && ownPage())]];
 
   const css = `
   body.has-app-nav > .topbar, body.has-app-nav > header.h-topbar, body.has-app-nav .topbar:not(.an-top) { display: none !important; }
@@ -208,6 +212,7 @@
   .an-lock small { display: block; margin-top: 14px; font-size: 13px; line-height: 1.45; color: #94A3B8; }
   .an-lock small:empty { display: none; }
   .an-bottom { display: none; }
+  @media (max-width: 760px) { .an-bottom a[data-key="users"] { display: none !important; } }
   /* Desktop (founder 10-23): the same five destinations as the phone, as a floating dock — one way around the app on
      every screen, Chats and Me included (the top tabs only had Home / Watch buddies / Friends). */
   @media (min-width: 761px) {
@@ -288,6 +293,7 @@
         <li role="none"><a role="menuitem" href="watch-profile.html">Watch profile &amp; privacy</a></li>
         <li role="none"><a role="menuitem" href="billing.html">Plan &amp; billing</a></li>
         <li role="none"><a role="menuitem" href="user.html?u=${encodeURIComponent(me)}&amp;settings=1">Account settings</a></li>
+        <li role="none"><a role="menuitem" href="groups.html">Groups</a></li>
         <li role="none"><a role="menuitem" href="refer.html">Invite friends</a></li>
         <li role="none"><a role="menuitem" href="help.html">Help</a></li>
         <li role="none"><button role="menuitem" type="button" data-logout>Log out</button></li>`;

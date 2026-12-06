@@ -65,14 +65,15 @@ export function renderPostCard(post) {
       <div class="pc-who">
         <div class="pc-name">${renderUserLink(post.username, { label: name })}${post.supporter ? ` <span class="pc-supporter" title="Supports Herae with Together">${icon('heart', 12)}</span>` : ''}${post.displayName ? ` <span class="pc-handle">@${escapeHtml(post.username)}</span>` : ''}${friendChip(post)}</div>
         <div class="pc-sub"><time datetime="${escapeHtml(post.createdAt)}">${escapeHtml(formatRelative(post.createdAt))}</time>${post.editedAt ? ' · edited' : ''}
-          · ${post.isMine ? `<button type="button" class="pc-aud pc-aud-btn" data-post-act="audmenu" title="${escapeHtml(a.help)} · tap to change">${icon(a.icon, 13)} ${a.label}</button>`
+          · ${post.group ? `<a class="pc-aud pc-group" href="groups.html?g=${encodeURIComponent(post.group.slug)}" title="Posted in this group: its members see it">${icon('users', 13)} ${escapeHtml(post.group.name)}</a>`
+            : post.isMine ? `<button type="button" class="pc-aud pc-aud-btn" data-post-act="audmenu" title="${escapeHtml(a.help)} · tap to change">${icon(a.icon, 13)} ${a.label}</button>`
             : `<span class="pc-aud" title="${escapeHtml(a.help)}">${icon(a.icon, 13)} ${a.label}</span>`}${post.rising ? ` · <span class="pc-rising">${icon('zap', 12)} Rising</span>` : ''}${post.hidden ? ' · <span class="pc-hidden">Hidden while it’s reviewed</span>' : ''}</div>
       </div>
       <div class="pc-menu-wrap">
         <button type="button" class="icon-btn pc-menu-btn" aria-label="More" aria-haspopup="menu">${icon('more', 18)}</button>
         <div class="pc-menu" role="menu" hidden>
           ${post.isMine ? `
-            ${Object.entries(AUDIENCES).map(([k, x]) => `<button type="button" role="menuitemradio" aria-checked="${k === post.visibility}" data-post-act="aud" data-aud="${k}">${icon(x.icon, 16)} ${x.label}</button>`).join('')}
+            ${post.group ? '' : Object.entries(AUDIENCES).map(([k, x]) => `<button type="button" role="menuitemradio" aria-checked="${k === post.visibility}" data-post-act="aud" data-aud="${k}">${icon(x.icon, 16)} ${x.label}</button>`).join('')}
             <button type="button" role="menuitem" data-post-act="delete" class="pc-danger">${icon('trash', 16)} Delete post</button>`
           : `<button type="button" role="menuitem" data-post-act="report">${icon('info', 16)} Report post</button>`}
         </div>

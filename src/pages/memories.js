@@ -26,8 +26,9 @@ import { mountFoundVia } from '../components/foundVia.js';
 import { mountPlanNext } from '../components/planNext.js';
 import { mountWatchLink } from '../components/watchLink.js';
 import { mountComposer } from '../components/composer.js';
-import { renderStrength } from '../components/pageStrength.js';
+import { renderStrength, levelPill } from '../components/pageStrength.js';
 import { renderPostCard, attachPostCardHandlers } from '../components/postCard.js';
+import { timeline, toMs } from '../lib/timeline.js';
 
 const {
   requireAuth, logout, getFeed, getSessionsMine, getRecommendations, getFeaturedRecommendation,
@@ -39,6 +40,7 @@ const auth = requireAuth();
 // Every session card (own + contacts'/public) rendered so far, for the
 // search overlay's client-side session filter.
 let allSessionsSeen = [];
+let composer = null, feed = null;   // above init: it runs at load and touches both (TDZ otherwise)
 
 const RECOMMENDATION_EVERY = 4; // deterministic, non-clustered interleave
 
@@ -99,28 +101,23 @@ async function loadMyPanel() {
   try {
     const p = await getUserProfile(auth.username);
     const profileHref = `user.html?u=${encodeURIComponent(p.username)}`;
+    // Founder 12-06: the same header as the person's page, everywhere (cover, picture, name, numbers, actions top-right).
+    const art = p.taste && (p.taste.favorites || []).find((f) => f.posterUrl);
+    const stat = (n, one, many) => `<span class="ph-stat"><b>${Number(n || 0).toLocaleString()}</b> ${n === 1 ? one : many}</span>`;
     el.innerHTML = `
-      <header class="profile-header profile-header-feed">
-        <div class="profile-header-inner">
-          <div class="profile-avatar-wrap" id="feedAvatarWrap">
-            ${renderAvatar(p, { size: 'lg', className: 'profile-avatar' })}
-          </div>
-          <div class="profile-headtext">
-            <h1 class="profile-name profile-name-feed"><a class="user-link" href="${profileHref}">${escapeHtml(p.username)}</a></h1>
-            <div class="profile-meta">
-              <span class="profile-presence is-online">● Online</span>
-              ${p.joinedAt ? `<span class="profile-joined">Joined ${formatDate(p.joinedAt)}</span>` : ''}
-            </div>
-            <div class="profile-stats">
-              <div class="profile-stat"><span class="profile-stat-num">${p.counts.nights || 0}</span> nights</div>
-              <div class="profile-stat"><span class="profile-stat-num">${p.counts.posts || 0}</span> posts</div>
-              <div class="profile-stat" title="Likes on your posts"><span class="profile-stat-num">${p.counts.popcorn || 0}</span> likes</div>
+      <header class="ph ph-home">
+        <div class="ph-cover">${art && window.mediaUrl ? `<div class="ph-cover-art" style="background-image:url('${escapeHtml(window.mediaUrl(art.posterUrl))}')"></div>` : ''}</div>
+        <div class="ph-body">
+          <div class="ph-row">
+            <div class="ph-avatar" id="feedAvatarWrap">${renderAvatar(p, { size: 'xl', className: 'profile-avatar' })}</div>
+            <div class="ph-actions">
+              <a class="btn btn-ghost ph-btn" href="watch-profile.html">${icon('edit', 16)} Edit profile</a>
+              <a class="btn btn-primary ph-btn" href="${profileHref}">Your page</a>
             </div>
           </div>
-          <a class="profile-edit-pill" href="watch-profile.html"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>Edit profile</a>
-          <div class="profile-actions">
-            <a class="btn btn-ghost" href="${profileHref}">View profile →</a>
-          </div>
+          <h1 class="ph-name"><a class="user-link" href="${profileHref}">${escapeHtml(p.displayName || p.username)}</a></h1>
+          <div class="ph-sub"><span>@${escapeHtml(p.username)}</span>${levelPill(p.level)}<span class="ph-presence is-online">Online now</span></div>
+          <div class="ph-stats">${stat(p.counts.nights, 'night', 'nights')}${stat(p.counts.posts, 'post', 'posts')}${stat(p.counts.popcorn, 'like', 'likes')}</div>
         </div>
       </header>`;
     mountAvatarControls(document.getElementById('feedAvatarWrap'), p.avatarUrl, () => {});
@@ -207,7 +204,6 @@ function selectTab(scope) {
 
 // Writing a post, right at the top of Home (founder 12-05: "super simple, like Twitter or Facebook"). A new post shows at
 // once at the top of For you.
-let composer = null;
 async function mountHomeComposer() {
   const el = document.getElementById('composer'); if (!el) return;
   let mine = null;
@@ -270,53 +266,71 @@ function renderTopCreators(list) {
     <div class="tc-foot">Post something people love and you could be here next week.</div></section>`;
 }
 
+// Nights for Home: your own and your friends' (and public ones), newest first, from the two night lists.
+function nightsSource() {
+  const seen = new Set();
+  const tl = timeline([
+    { kind: 'own', at: (x) => toMs(x.lastActivityAt), fetch: async (c) => { const r = await getSessionsMine(c); return { items: r.sessions, nextCursor: r.nextCursor }; } },
+    { kind: 'feed', at: (x) => toMs(x.lastActivityAt), fetch: async (c) => { const r = await getFeed(c);
+      return { items: groupMomentsBySession(r.moments).sort((a, b) => toMs(b.lastActivityAt) - toMs(a.lastActivityAt)), nextCursor: r.nextCursor }; } },
+  ], { page: 10 });
+  return { kind: 'night', at: (x) => toMs(x.lastActivityAt), fetch: async () => {
+    const items = (await tl.next()).map((x) => x.item).filter((g) => !seen.has(g.clientSessionId) && seen.add(g.clientSessionId));
+    return { items, nextCursor: tl.done ? null : 'more' };
+  } };
+}
+
+// For you (founder 12-05: one feed, not tabs): the ranked posts, a night after every 3 posts, then cards that lead to
+// watching and meeting (open parties, this week's top creators, films).
 async function loadPosts(isFirstPage) {
-  if (state.loading || state.postsDone) return;
+  if (state.loading || state.postsDone || !feed) return;
   state.loading = true;
   sentinelEl.classList.remove('hidden'); sentinelEl.textContent = 'Loading more…';
   try {
-    const { posts, nextCursor } = await getPostFeed(state.postCursor);
-    state.postCursor = nextCursor; state.postsDone = nextCursor == null;
-    const fresh = posts.filter((p) => !state.postIds.has(p.id));
-    fresh.forEach((p) => state.postIds.add(p.id));
+    const [items, parties, top] = await Promise.all([
+      feed.next(),
+      isFirstPage ? window.apiRequest('/api/parties/featured').then((r) => r.parties || []).catch(() => []) : [],
+      isFirstPage ? window.getTopCreators().then((r) => r.creators || []).catch(() => []) : [],
+    ]);
+    state.postsDone = feed.done;
+    const fresh = items.filter((x) => x.kind !== 'post' || !state.postIds.has(x.item.id));
     if (isFirstPage && !fresh.length) {
       contentEl.innerHTML = `<div class="empty-state post-empty"><div class="empty-title">Nothing here yet — start it</div>
         <p>Post what you watched last, a film you love, or a photo from movie night. The people you watch with see it first.</p>
         <div class="post-empty-acts"><button class="btn btn-primary" data-empty="write">Write a post</button>
-        <a class="btn btn-ghost" href="social.html">Meet people who love films</a></div></div>`;
+        <a class="btn btn-ghost" href="social.html">Meet new people</a></div></div>`;
       contentEl.querySelector('[data-empty="write"]').addEventListener('click', () => { composer && composer.focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
       sentinelEl.classList.add('hidden');
       return;
     }
     const html = [];
-    const [parties, top] = isFirstPage ? await Promise.all([
-      window.apiRequest('/api/parties/featured').then((r) => r.parties || []).catch(() => []),
-      window.getTopCreators().then((r) => r.creators || []).catch(() => []),
-    ]) : [[], []];
-    for (const p of fresh) {
-      html.push(renderPostCard(p));
+    for (const x of fresh) {
+      if (x.kind === 'post') { state.postIds.add(x.item.id); html.push(renderPostCard(x.item)); }
+      else { registerSessionForPanel(x.item); allSessionsSeen.push(x.item); html.push(renderSessionCard(x.item)); }
       state.itemsRendered += 1;
       if (state.itemsRendered === 2 && parties.length) html.push(renderPartiesCard(parties));
       if (state.itemsRendered === 5 && top.length >= 3) html.push(renderTopCreators(top));
-      if (state.itemsRendered % RECOMMENDATION_EVERY === 0) { const rec = nextRecommendation(); if (rec) html.push(renderRecommendationCard(rec)); }
+      if (state.itemsRendered % 6 === 0) { const rec = nextRecommendation(); if (rec) html.push(renderRecommendationCard(rec)); }
     }
     if (isFirstPage) contentEl.innerHTML = html.join(''); else contentEl.insertAdjacentHTML('beforeend', html.join(''));
-    if (state.postsDone) {
-      sentinelEl.innerHTML = 'You’re all caught up · <a href="social.html">Meet new people</a> · <a href="#" data-to-nights>See your nights</a>';
-      sentinelEl.querySelector('[data-to-nights]').addEventListener('click', (e) => { e.preventDefault(); selectTab('everyone'); window.scrollTo({ top: 0 }); });
-    }
+    if (state.postsDone) sentinelEl.innerHTML = `You’re all caught up · <a href="social.html">Meet new people</a> · <a href="user.html?u=${encodeURIComponent(auth.username)}">Your page</a>`;
   } catch (err) {
     if (isFirstPage) contentEl.innerHTML = renderErrorState(err.message);
     sentinelEl.classList.add('hidden');
   } finally {
     state.loading = false;
   }
+  if (!state.postsDone && sentinelEl.getBoundingClientRect().top < window.innerHeight + 400) loadPosts(false);
 }
 
 function resetAndLoad() {
   if (state.mode === 'foryou') {
     state.postCursor = undefined; state.postsDone = false; state.postIds = new Set(); state.itemsRendered = 0; state.recIndex = 0;
-    state.ownDone = true; state.feedDone = true;
+    state.ownDone = true; state.feedDone = true; allSessionsSeen = [];
+    feed = timeline([
+      { kind: 'post', at: (p) => toMs(p.createdAt), fetch: async (c) => { const r = await getPostFeed(c); return { items: r.posts, nextCursor: r.nextCursor }; } },
+      nightsSource(),
+    ], { every: ['night', 3], page: 12 });
     contentEl.innerHTML = renderFeedSkeletons(3);
     loadPosts(true);
     return;

@@ -11,6 +11,20 @@ export function renderBadges(badges) {
   return `<div class="pg-badges">${badges.map((b) => `<span class="pg-badge pg-badge-${escapeHtml(b.id.split('_')[0])}" title="${escapeHtml(b.help)}">${icon(b.icon, 13)} ${escapeHtml(b.label)}</span>`).join('')}</div>`;
 }
 
+// The level (founder 12-06: gamified, never bland): a pill by the name everywhere; on your own page a card with the bar
+// to the next level and the three badges you're closest to, each with its own progress ring.
+export const levelPill = (level) => (level ? `<span class="lv-pill lv-${Math.min(level.n, 7)}" title="${escapeHtml(`${level.points} points`)}">Lv ${level.n} · ${escapeHtml(level.name)}</span>` : '');
+export function renderLevel(level, next) {
+  if (!level) return '';
+  return `<div class="lv">
+    <div class="lv-top"><span class="lv-num lv-${Math.min(level.n, 7)}">${level.n}</span>
+      <div class="lv-text"><b>${escapeHtml(level.name)}</b><small>${level.points.toLocaleString()} points${level.next ? ` · ${(level.next.at - level.points).toLocaleString()} to ${escapeHtml(level.next.name)}` : ' · the top level'}</small></div></div>
+    <div class="lv-bar" role="progressbar" aria-valuenow="${level.pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Progress to the next level"><span style="width:${level.pct}%"></span></div>
+    ${next && next.length ? `<div class="lv-next">${next.map((b) => `<div class="lv-nb"><span class="lv-ring" style="--p:${Math.round((b.have / b.need) * 100)}">${icon(b.icon, 15)}</span>
+      <span class="lv-nb-t"><b>${escapeHtml(b.label)}</b><small>${b.have}/${b.need} · ${escapeHtml(b.how)}</small></span></div>`).join('')}</div>` : ''}
+  </div>`;
+}
+
 export function strengthSteps(profile) {
   const t = profile.taste || { favorites: [], genres: [] };
   const me = `user.html?u=${encodeURIComponent(profile.username)}`;
