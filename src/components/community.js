@@ -17,6 +17,7 @@ export function renderTodayCard(d) {
   return `<section class="feed-card td-card" aria-label="Today on Herae">
     <div class="td-head"><span class="td-title">${icon('zap', 18)} Today on Herae</span>
       <span class="td-streak${q.streak ? ' is-on' : ''}"${q.saves ? ` title="${q.saves} streak save${q.saves === 1 ? '' : 's'}: a missed day won’t end your streak"` : ''}>${q.streak ? `${q.streak}-day streak` : 'Start a streak today'}${q.saves ? ` · ${q.saves} save${q.saves === 1 ? '' : 's'}` : ''}</span></div>
+    ${q.week ? weekBlock(q.week) : ''}
     ${q.savedNow ? `<p class="td-saved">${icon('zap', 13)} A streak save kept your streak going.</p>` : ''}
     <div class="td-progress" aria-label="${done} of ${q.items.length} done"><span style="width:${Math.round((done / q.items.length) * 100)}%"></span></div>
     <ul class="td-quests">${q.items.map((i) => `<li class="${i.done ? 'is-done' : ''}"><a href="${escapeHtml(i.href)}">
@@ -29,6 +30,42 @@ export function renderTodayCard(d) {
     ${sugs.length ? `<div class="td-sugs">${sugs.map((s) => `<a class="td-sug" href="${escapeHtml(s.href)}" data-nudge-key="${escapeHtml(s.key)}">
       <span>${escapeHtml(s.text)}</span><b>${escapeHtml(s.cta || 'Open')} ${icon('chevronRight', 13)}</b></a>`).join('')}</div>` : ''}
   </section>`;
+}
+
+// This week's movie-night goal: a fresh start every Monday, the bar fills as the nights happen (goal gradient).
+function weekBlock(w) {
+  const pct = Math.min(100, Math.round((w.nights / w.goal) * 100)); const left = Math.max(0, w.goal - w.nights);
+  const line = w.done ? `Goal met: ${w.nights} night${w.nights === 1 ? '' : 's'} together this week`
+    : w.newWeek && !w.nights ? `New week, fresh start: ${w.goal} nights together is the goal`
+    : `${left} more night${left === 1 ? '' : 's'} together to reach this week’s goal · ${w.daysLeft ? `${w.daysLeft} day${w.daysLeft === 1 ? '' : 's'} left` : 'ends tonight'}`;
+  return `<a class="td-week${w.done ? ' is-done' : ''}" href="memories.html#watch">
+    <span class="td-week-n">${Math.min(w.nights, w.goal)}/${w.goal}</span>
+    <span class="td-week-text"><b>This week’s movie nights</b><small>${escapeHtml(line)}</small><span class="td-week-bar"><span style="width:${pct}%"></span></span></span></a>`;
+}
+
+// A level reached or a badge earned is celebrated once, the next time Home opens (a reward when it's real, never a
+// lottery: the points and badges come from what people actually did).
+export function celebrate(profile) {
+  if (!profile || !profile.level) return;
+  let seen; try { seen = JSON.parse(localStorage.getItem('herae_seen_play') || 'null'); } catch (e) { seen = null; }
+  const now = { level: profile.level.n, badges: (profile.badges || []).map((b) => b.id) };
+  try { localStorage.setItem('herae_seen_play', JSON.stringify(now)); } catch (e) { /* private mode */ }
+  if (!seen) return;   // the first look sets the baseline: nothing to celebrate yet
+  const fresh = (profile.badges || []).filter((b) => !seen.badges.includes(b.id));
+  const up = now.level > seen.level;
+  if (!up && !fresh.length) return;
+  const el = document.createElement('div'); el.className = 'cd-backdrop cel-backdrop';
+  el.innerHTML = `<div class="cel-card" role="dialog" aria-modal="true" aria-label="Well done">
+    <div class="cel-burst" aria-hidden="true">${'<i></i>'.repeat(14)}</div>
+    <div class="cel-ico">${icon(up ? 'trophy' : 'star', 34)}</div>
+    <h2>${up ? `Level ${profile.level.n}: ${escapeHtml(profile.level.name)}` : fresh.length === 1 ? `New badge: ${escapeHtml(fresh[0].label)}` : `${fresh.length} new badges`}</h2>
+    <p>${up ? (profile.level.next ? `${profile.level.next.at - profile.level.points} points to ${escapeHtml(profile.level.next.name)}. Nights together count most.` : 'The top level on Herae.')
+      : escapeHtml(fresh.map((b) => b.help || b.label).join(' · '))}</p>
+    ${up && fresh.length ? `<p class="cel-also">And new: ${escapeHtml(fresh.map((b) => b.label).join(', '))}</p>` : ''}
+    <button type="button" class="btn btn-primary">Nice</button></div>`;
+  const close = () => el.remove();
+  el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('button')) close(); });
+  document.body.appendChild(el);
 }
 
 // This week's points (Herae Play): the top 3, and you if you're further down.

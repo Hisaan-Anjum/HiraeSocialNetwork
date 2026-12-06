@@ -29,7 +29,7 @@ import { mountComposer } from '../components/composer.js';
 import { renderStrength, levelPill } from '../components/pageStrength.js';
 import { renderPostCard, attachPostCardHandlers } from '../components/postCard.js';
 import { timeline, toMs } from '../lib/timeline.js';
-import { loadCommunity, renderTodayCard } from '../components/community.js';
+import { loadCommunity, renderTodayCard, celebrate } from '../components/community.js';
 import { coverInner, wireCover } from '../components/cover.js';
 
 const {
@@ -141,6 +141,7 @@ async function loadMyPanel() {
         </div>
       </header>`;
     wireCover(el, '/api/me/cover', () => loadMyPanel());
+    celebrate(p);   // a level reached or a badge earned since the last visit
     mountAvatarControls(document.getElementById('feedAvatarWrap'), p.avatarUrl, () => {});
     // "Paste a movie link → watch together" (watchLink.js) for anyone with a partner connected.
     mountWatchLink(el.querySelector('header') || el.firstElementChild, { inviteBox: !(p.counts.sessions === 0 && getStartedShows()) }).catch(() => {});
