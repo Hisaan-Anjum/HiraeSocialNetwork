@@ -375,7 +375,7 @@
     if (/HeraeAndroid\//.test(navigator.userAgent) || document.querySelector('.an-plan')) return;
     const st = await apiRequest('/api/subscription/status').catch(() => null);
     if (!st || !('unlimited' in st)) return;
-    const paid = !!st.unlimited && ['own', 'partner'].includes(st.source);
+    const paid = !!st.unlimited && ['own', 'partner', 'special'].includes(st.source);   // special: the founder's own Plus (12-07); a gift (comp) stays white
     const name = st.plan === 'together' ? 'Herae Together' : st.plan === 'plus' ? 'Herae Plus' : 'Herae Unlimited';
     const fmt = (d) => (d % 1 === 0 ? String(d) : d.toFixed(1));
     const limit = st.hoursLimit > 0 ? st.hoursLimit : 4; const left = Math.max(0, Math.round((limit - (st.hoursUsed || 0)) * 10) / 10); const welcome = st.welcomeNightsLeft || 0;

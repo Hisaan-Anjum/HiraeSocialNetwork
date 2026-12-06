@@ -174,7 +174,7 @@ export function renderSessionCard(session) {
 
       ${session.moments.length ? `
         <div class="session-carousel-wrap">
-          ${renderCarousel(momentsHtml, { className: 'session-moments-carousel', mode: '3d' })}
+          ${renderCarousel(momentsHtml, { className: 'session-moments-carousel', mode: 'ig' })}
         </div>
         ${momentReactions}
       ` : `<div class="review-no-moments">No moments were captured this time — the review still counts</div>`}

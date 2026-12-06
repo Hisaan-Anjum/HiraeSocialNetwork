@@ -101,8 +101,12 @@ export function attachMediaTileHandlers(container, opts = {}) {
     // Inside a carousel, only the focused item opens — clicking a
     // neighbour means "bring that one forward", which carousel.js handles.
     const slide = tile.closest('.carousel-item');
-    if (slide && !slide.classList.contains('is-active')) return;
+    const ig = tile.closest('.carousel-ig');
+    if (slide && !ig && !slide.classList.contains('is-active')) return;
     e.preventDefault();
+    // Instagram mode: a tap on the video that's playing turns its sound on or off (as on Instagram); a photo opens
+    if (ig && tile.classList.contains('is-live') && !e.target.closest('.media-tile-play')) {
+      window.heraeSoundOn = !window.heraeSoundOn; import('./carousel.js').then((m) => m.playIg(ig)); return; }
     open(tile);
   });
 

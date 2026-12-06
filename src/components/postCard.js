@@ -25,7 +25,7 @@ function renderText(body) {
 
 // sound off / on, drawn here (the icon set has no speaker)
 const SPK = (on) => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor"/>${on ? '<path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>' : '<path d="m22 9-6 6M16 9l6 6"/>'}</svg>`;
-let soundOn = false;   // like Instagram: videos start muted; one tap turns sound on for every video after it
+// like Instagram: videos start muted; one tap turns sound on for every video after it (the nights' clips share it: window.heraeSoundOn)
 
 // Photos and videos like Instagram (founder 12-07): edge to edge, swipe between them, videos play muted as they scroll
 // into view and loop, tap a video for sound, tap a photo to open it, double-tap to like.
@@ -48,11 +48,14 @@ const slideAt = (track) => Math.round(track.scrollLeft / (track.clientWidth || 1
 function playIn(ig) {
   const at = slideAt(ig.querySelector('.pc-track'));
   ig.querySelectorAll('.pc-slide').forEach((sl, k) => { const v = sl.querySelector('video'); if (!v) return;
-    if (ig._vis && k === at) { v.muted = !soundOn; sl.querySelector('.pc-mute').innerHTML = SPK(soundOn); v.play().catch(() => {}); } else v.pause(); });
+    if (ig._vis && k === at) { v.preload = 'auto'; v.muted = !window.heraeSoundOn; sl.querySelector('.pc-mute').innerHTML = SPK(!!window.heraeSoundOn); v.play().catch(() => {}); } else v.pause(); });
 }
 function mediaBehaviour(container) {
   const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((en) => { en.target._vis = en.isIntersecting; playIn(en.target); }), { threshold: 0.6 }) : null;
-  const watch = () => container.querySelectorAll('.pc-ig:not([data-io])').forEach((el) => { el.dataset.io = '1'; if (io) io.observe(el); });
+  // a screen and a half ahead the first clip starts loading, so it plays the moment it's reached
+  const near = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((en) => { if (!en.isIntersecting) return;
+    const v = en.target.querySelector('video'); if (v) v.preload = 'auto'; near.unobserve(en.target); }), { rootMargin: '150% 0px' }) : null;
+  const watch = () => container.querySelectorAll('.pc-ig:not([data-io])').forEach((el) => { el.dataset.io = '1'; if (io) io.observe(el); if (near) near.observe(el); });
   new MutationObserver(watch).observe(container, { childList: true, subtree: true }); watch();
   container.addEventListener('scroll', (e) => {   // swiping: the counter, the dots, and which video plays
     const t = e.target; if (!t.classList || !t.classList.contains('pc-track')) return;
@@ -142,7 +145,7 @@ export function attachPostCardHandlers(container, { onDeleted } = {}) {
       if (Date.now() - (photo._t || 0) < 300) { photo._t = 0; doubleTapLike(card); return; }
       photo._t = Date.now();
       photo._timer = setTimeout(() => {
-        if (photo.querySelector('video')) { soundOn = !soundOn; playIn(photo.closest('.pc-ig')); }
+        if (photo.querySelector('video')) { window.heraeSoundOn = !window.heraeSoundOn; playIn(photo.closest('.pc-ig')); }
         else openPhotos(JSON.parse(card.dataset.postJson).media, Number(photo.dataset.postPhoto));
       }, 300);
       return;

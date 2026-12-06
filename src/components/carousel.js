@@ -19,6 +19,18 @@ const VISIBLE_NEIGHBOURS = 2;
 
 export function renderCarousel(itemsHtml, { id, className = '', mode } = {}) {
   if (!itemsHtml.length) return '';
+  // Instagram-style (founder 12-07: "like Instagram: when you focus on a video it starts playing, pictures and videos fit
+  // enough of the screen to look decent; scroll down and it stops"): edge to edge, swipe, dots and a counter
+  if (mode === 'ig') {
+    return `
+      <div class="carousel carousel-ig" id="${id || ''}" data-count="${itemsHtml.length}">
+        <div class="carousel-track">${itemsHtml.join('')}</div>
+        ${itemsHtml.length > 1 ? `<span class="pc-count">1/${itemsHtml.length}</span>
+          <button class="carousel-arrow carousel-arrow-prev" aria-label="Scroll left">${icon('chevronLeft', 20)}</button>
+          <button class="carousel-arrow carousel-arrow-next" aria-label="Scroll right">${icon('chevronRight', 20)}</button>
+          <div class="pc-dots" aria-hidden="true">${itemsHtml.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
+      </div>`;
+  }
   if (mode !== '3d') {
     // Original strip — unchanged.
     return `
@@ -97,7 +109,43 @@ function goTo(carousel, index) {
 // `container` is the page's feed/content element — the same delegated
 // pattern every other component here uses, so carousels rendered by a later
 // page of infinite scroll need no extra wiring.
+// ── The Instagram mode's videos: the one in view plays, muted (a tap turns sound on), and loops; scrolled away it stops.
+// The clip starts loading a screen and a half before it arrives, so it's ready when it's reached (founder 12-07: "video
+// loading sometimes takes a long while"). Tiles keep only their poster until then.
+const igAt = (track) => Math.round(track.scrollLeft / (track.clientWidth || 1));
+function igVideo(tile, preload) {
+  let v = tile.querySelector('video.media-tile-inline');
+  if (!v && tile.dataset.videoSrc) {
+    v = document.createElement('video'); v.className = 'media-tile-inline'; v.muted = true; v.loop = true; v.playsInline = true;
+    v.setAttribute('playsinline', ''); v.preload = preload; v.poster = tile.dataset.poster || ''; v.src = tile.dataset.videoSrc;
+    v.addEventListener('playing', () => tile.classList.add('is-live'));
+    tile.appendChild(v);
+  } else if (v && preload === 'auto' && v.preload !== 'auto') v.preload = 'auto';
+  return v;
+}
+export function playIg(ig) {
+  const items = [...ig.querySelectorAll('.carousel-item')]; const at = igAt(ig.querySelector('.carousel-track'));
+  items.forEach((it, k) => { const tile = it.querySelector('.media-tile-video'); if (!tile) return;
+    if (ig._vis && k === at) { const v = igVideo(tile, 'auto'); v.muted = !window.heraeSoundOn; v.play().catch(() => {}); }
+    else { const v = tile.querySelector('video.media-tile-inline'); if (v) v.pause(); } });
+  // the next slide's clip gets ready too
+  const nx = items[at + 1] && items[at + 1].querySelector('.media-tile-video'); if (ig._vis && nx) igVideo(nx, 'auto');
+}
+function igBehaviour(container) {
+  if (!('IntersectionObserver' in window)) return;
+  const seen = new IntersectionObserver((es) => es.forEach((en) => { en.target._vis = en.isIntersecting; playIg(en.target); }), { threshold: 0.6 });
+  const near = new IntersectionObserver((es) => es.forEach((en) => { if (!en.isIntersecting) return;
+    const t = en.target.querySelector('.carousel-item .media-tile-video'); if (t) igVideo(t, 'auto'); near.unobserve(en.target); }), { rootMargin: '150% 0px' });
+  const watch = () => container.querySelectorAll('.carousel-ig:not([data-io])').forEach((el) => { el.dataset.io = '1'; seen.observe(el); near.observe(el); });
+  new MutationObserver(watch).observe(container, { childList: true, subtree: true }); watch();
+  container.addEventListener('scroll', (e) => { const t = e.target; if (!t.classList || !t.classList.contains('carousel-track')) return;
+    const ig = t.closest('.carousel-ig'); if (!ig) return; const at = igAt(t);
+    const c = ig.querySelector('.pc-count'); if (c) c.textContent = `${at + 1}/${t.children.length}`;
+    ig.querySelectorAll('.pc-dots i').forEach((d, k) => d.classList.toggle('on', k === at)); playIg(ig); }, true);
+}
+
 export function attachCarouselHandlers(container) {
+  igBehaviour(container);
   // Newly-rendered 3d carousels have inline transforms only once laid out;
   // a MutationObserver keeps paginated/re-rendered ones covered.
   const layoutAll = () => container.querySelectorAll('.carousel-3d').forEach(layout);

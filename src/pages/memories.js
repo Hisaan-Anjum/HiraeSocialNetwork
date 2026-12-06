@@ -241,7 +241,14 @@ async function mountHomeComposer() {
       if (state.mode !== 'foryou') selectTab('foryou');
       else { contentEl.querySelector('.empty-state')?.remove(); contentEl.insertAdjacentHTML('afterbegin', renderPostCard(post)); state.postIds.add(post.id); }
     },
-  });  if (location.hash === '#compose') { el.scrollIntoView({ block: 'center' }); el.querySelector('.cmp-text')?.focus({ preventScroll: true }); }
+  });
+  // "Write" links (memories.html#compose) open the composer — also from Home itself, where the link only changed the hash
+  // and nothing happened (founder 12-07: "the link for writing doesn't work")
+  const openCompose = () => { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.querySelector('.cmp-text')?.focus({ preventScroll: true }); };
+  if (location.hash === '#compose') openCompose();
+  document.addEventListener('click', (e) => { const a = e.target.closest('a[href*="#compose"]'); if (!a) return;
+    const u = new URL(a.getAttribute('href'), location.href); if (u.pathname !== location.pathname) return;
+    e.preventDefault(); openCompose(); });
   // what's new, once (founder 12-05: get the people already here posting): the new kinds of post and the Founding badge
   const NEWS = 'herae_news_posts_v2';
   if (mine && !localStorage.getItem(NEWS) && Date.now() < Date.parse('2027-01-05T00:00:00Z') && !(mine.badges || []).some((b) => b.id === 'founding')) {

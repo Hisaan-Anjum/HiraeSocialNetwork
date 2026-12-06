@@ -4222,3 +4222,20 @@ button.gr-faces span { margin-left: 18px; font-size: 13.5px; font-weight: 600; c
 .pc-burst svg { fill: currentColor; }
 .pc-burst.go { animation: pc-burst .95s ease-out; }
 @keyframes pc-burst { 0% { opacity: 0; transform: scale(.3); } 15% { opacity: 1; transform: scale(1.15); } 30% { transform: scale(.95); } 45% { transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: scale(1.05); } }
+
+/* A night's moments like Instagram (founder 12-07): edge to edge, swipe, the whole picture on black at 4:5, dots */
+.carousel-ig { position: relative; margin: 0 -20px; background: #000; }
+@media (max-width: 640px) { .carousel-ig { margin: 0 -16px; } }
+.carousel-ig .carousel-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; gap: 0; padding: 0; }
+.carousel-ig .carousel-track::-webkit-scrollbar { display: none; }
+.carousel-ig .carousel-item { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; position: relative; width: 100%; margin: 0; transform: none !important; opacity: 1 !important; border-radius: 0; box-shadow: none; background: #000; }
+.carousel-ig .media-tile { position: relative; aspect-ratio: 4 / 5; max-height: 680px; width: 100%; border-radius: 0; background: #000; cursor: pointer; touch-action: manipulation; }
+.carousel-ig .media-tile img, .carousel-ig .media-tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border-radius: 0; background: #000; }
+.carousel-ig .media-tile-video.is-live .media-tile-play, .carousel-ig .media-tile-video.is-live .media-tile-poster { opacity: 0; }
+.carousel-ig .media-tile-play { z-index: 2; }
+.carousel-ig .carousel-item-bar { position: absolute; top: 10px; left: 10px; z-index: 3; }
+.carousel-ig .carousel-item-caption { background: var(--card); padding: 8px 20px 0; }
+.carousel-ig .carousel-arrow { top: 45%; z-index: 4; }
+.carousel-ig .pc-dots { bottom: auto; top: calc(min(125vw, 680px) - 18px); }
+@media (hover: none) { .carousel-ig .carousel-arrow { display: none; } }
+.carousel-ig, .carousel-ig .carousel-item { background: transparent; }
