@@ -98,6 +98,21 @@
   .wp-skip { display: inline-block; margin: 6px 0 4px; font-size: 14px; color: var(--h-text-3); text-decoration: underline; }
   .wp-adult { margin: 10px 2px 22px; font-size: 13px; color: var(--h-text-2); }
   /* Your header (founder 11-02): the Home card, here too, with the way to your Herae page; account settings at the end. */
+  .wph { margin: 0 0 22px; border-radius: 22px; overflow: hidden; background: var(--h-surface, #fff); border: 1px solid var(--h-line); }
+  .wph-cover { height: 96px; background: linear-gradient(120deg, #FF7A59, #D61F69 50%, #7C3AED); }
+  .wph-body { padding: 0 20px 18px; }
+  .wph-row { display: flex; align-items: flex-start; justify-content: space-between; height: 52px; }
+  .wph-av { width: 92px; height: 92px; margin-top: -46px; border-radius: 50%; border: 4px solid var(--h-surface, #fff); background: var(--h-surface-2, #EEECF0); overflow: hidden; display: grid; place-items: center; box-shadow: 0 0 0 1px var(--h-line); }
+  .wph-av img { width: 100%; height: 100%; object-fit: cover; } .wph-av span { font: 700 34px/1 var(--h-font-display, inherit); color: var(--h-text); }
+  .wph-btn { margin-top: 10px; display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: 999px; background: var(--brand-gradient-cta, #D61F69); color: #fff !important; font-weight: 700; font-size: 13.5px; text-decoration: none; }
+  .wph-name { margin: 6px 0 4px; font: 800 24px/1.15 var(--h-font-display, inherit); letter-spacing: -0.03em; color: var(--h-text); }
+  .wph-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13.5px; color: var(--h-text-3); }
+  .wph-on { color: #16a34a; } .wph-on::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #22c55e; margin-right: 5px; }
+  .wph-lv { padding: 2px 9px; border-radius: 999px; color: #fff; font-size: 12px; font-weight: 800; background: #8b8794; }
+  .wph-lv.lv-2 { background: #0ea5a4; } .wph-lv.lv-3 { background: #2563eb; } .wph-lv.lv-4 { background: #7c3aed; } .wph-lv.lv-5 { background: #d61f69; }
+  .wph-lv.lv-6 { background: linear-gradient(135deg, #d61f69, #ff7a59); } .wph-lv.lv-7 { background: linear-gradient(135deg, #f59e0b, #d61f69 60%, #7c3aed); }
+  .wph-stats { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: 13.5px; color: var(--h-text-2); }
+  .wph-stats b { font: 800 16.5px/1.2 var(--h-font-display, inherit); color: var(--h-text); }
   .wp-me { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 22px; padding: 22px; margin: 0 0 22px; border-radius: 22px;
     border: 1px solid rgba(var(--accent2-rgb), .28); background: linear-gradient(160deg, rgba(22, 18, 26, .55), rgba(22, 18, 26, .6)); }
   .wp-me-av { width: 84px; height: 84px; border-radius: 50%; padding: 3px; background: linear-gradient(135deg, var(--x8b5cf6, #D61F69), var(--xec4899, #D61F69)); flex: none; }
@@ -117,14 +132,15 @@
     <a class="hb hb-quiet" href="memories.html">Back to Herae</a>
   </header>
   <main class="h-page" id="main">
-    <section class="wp-me" id="me" hidden>
-      <div class="wp-me-av" id="meAv"></div>
-      <div class="wp-me-txt">
-        <h2 class="wp-me-name" id="meName"></h2>
-        <div class="wp-me-meta"><b>● Online</b><span id="meJoined"></span></div>
-        <div class="wp-me-stats"><span><b id="meS">0</b>sessions</span><span><b id="meM">0</b>moments</span><span><b id="meR">0</b>reviews</span></div>
+    <!-- founder 12-06: the same header as every page (cover, picture with one hairline, name, handle · level · online, numbers) -->
+    <section class="wph" id="me" hidden>
+      <div class="wph-cover"></div>
+      <div class="wph-body">
+        <div class="wph-row"><div class="wph-av" id="meAv"></div><a class="wph-btn" id="mePage" href="#">Your page</a></div>
+        <h2 class="wph-name" id="meName"></h2>
+        <div class="wph-sub"><span id="meHandle"></span><span class="wph-lv" id="meLv" hidden></span><span class="wph-on">Online now</span></div>
+        <div class="wph-stats"><span><b id="meS">0</b> nights</span><span><b id="meM">0</b> posts</span><span><b id="meR">0</b> likes</span></div>
       </div>
-      <a class="hb hb-secondary" id="mePage" href="#">Herae page →</a>
     </section>
     <h1>Your watch profile</h1>
     <p class="muted wp-intro" id="intro">Three quick steps. Private until you turn discovery on.</p>
@@ -299,9 +315,9 @@
       const p = await getUserProfile(me);
       if (p.avatarUrl) { const i = document.createElement('img'); i.src = p.avatarUrl; i.alt = ''; at('meAv').append(i); }
       else { const i = document.createElement('span'); i.textContent = (p.username || '?')[0].toUpperCase(); at('meAv').append(i); }
-      at('meName').textContent = p.username;
-      if (p.joinedAt) at('meJoined').textContent = `Joined ${new Date(p.joinedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;
-      at('meS').textContent = p.counts.sessions; at('meM').textContent = p.counts.moments; at('meR').textContent = p.counts.reviews;
+      at('meName').textContent = p.displayName || p.username; at('meHandle').textContent = '@' + p.username;
+      if (p.level) { at('meLv').textContent = `Lv ${p.level.n} · ${p.level.name}`; at('meLv').className = `wph-lv lv-${Math.min(p.level.n, 7)}`; at('meLv').hidden = false; }
+      at('meS').textContent = Number(p.counts.nights || 0).toLocaleString(); at('meM').textContent = p.counts.posts || 0; at('meR').textContent = p.counts.popcorn || 0;
       at('me').hidden = false;
     } catch (e) { /* offline: the page works without it */ }
   })();

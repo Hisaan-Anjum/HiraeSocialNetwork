@@ -3964,3 +3964,16 @@ html body .avatar-img { inset: 0 !important; width: 100% !important; height: 100
 .pg-taste-btn { flex: none; margin-left: auto; border: 0; background: none; padding: 6px 2px; min-height: 0 !important; font: 700 13px/1.2 inherit; color: var(--accent, #d61f69); cursor: pointer; }
 .ph .lv { margin-top: 18px; }
 .ph .pg-strength { margin-top: 20px; }
+
+/* Laptop pass (founder 12-06: "perfect on both laptop and phone"). */
+.watch-link { grid-template-columns: 36px 1fr !important; column-gap: 14px !important; }   /* the icon's column was 56px for a 36px icon: a hole by the title */
+@media (min-width: 700px) {
+  .watch-link-row { grid-template-columns: 1fr auto auto !important; grid-template-areas: "url who go"; }   /* one line: link · who · go */
+  .watch-link-row > .watch-link-url { grid-area: url; } .watch-link-row > .watch-link-go { grid-area: go; }
+  .watch-link-row > .watch-link-who { grid-area: who; grid-column: auto; height: 50px; min-width: 150px; }
+  .ph .lv { max-width: 560px; }
+}
+.watch-link-row > .watch-link-url, .watch-link-row > .watch-link-go, .watch-link-row > select.watch-link-who { height: 46px !important; box-sizing: border-box; }
+.watch-link-note:empty { display: none; }
+.ph-group .ph-cover { background: linear-gradient(120deg, #FF7A59, #D61F69 50%, #7C3AED) !important; }   /* the same cover as a person's page */
+@media (min-width: 900px) { .gr-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

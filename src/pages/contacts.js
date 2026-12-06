@@ -231,8 +231,8 @@ function renderList() {
   shown = 0;
 
   document.getElementById('contactsHeading').innerHTML = allContacts.length
-    ? `Your contacts <span class="pill-count">${allContacts.length}</span>`
-    : 'Your contacts';
+    ? `Your friends <span class="pill-count">${allContacts.length}</span>`
+    : 'Your friends';
 
   if (!allContacts.length) {
     contentEl.innerHTML = currentQuery.trim()
