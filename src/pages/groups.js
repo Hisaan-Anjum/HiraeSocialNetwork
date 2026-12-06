@@ -131,8 +131,8 @@ async function renderIndex() {
       first = false;
       if (!q) { root.querySelector('.gr-mine-sec').hidden = !r.mine.length; root.querySelector('.gr-mine').innerHTML = r.mine.map((g) => groupCard(g, false)).join('');
         const inv = r.invites || []; root.querySelector('.gr-inv-sec').hidden = !inv.length; root.querySelector('.gr-invs').innerHTML = inv.map((g) => groupCard(g, false)).join(''); }
-      if (!r.groups.length) more.innerHTML = q ? `<div class="gr-empty">${icon('search', 26)}<b>No group matches “${escapeHtml(q)}”</b><span>Start it: the people who love it will find it here.</span></div>`
-        : `<div class="gr-empty">${icon('users', 28)}<b>${r.mine.length ? 'You’re in every group there is.' : 'No groups yet.'}</b><span>Start one for the films you love; people who love them too will find it here.</span></div>`;
+      if (!r.groups.length) more.innerHTML = q ? `<div class="gr-empty">${icon('search', 26)}<b>No ${W.noun} matches “${escapeHtml(q)}”</b><span>Start it: the people who love it will find it here.</span></div>`
+        : `<div class="gr-empty">${icon(KIND === 'page' ? 'star' : 'users', 28)}<b>${r.mine.length ? (KIND === 'page' ? 'You follow every page there is.' : 'You’re in every group there is.') : W.none}</b><span>${KIND === 'page' ? 'Make one for your film club, cinema or fans; people who love the same films will follow it.' : 'Start one for the films you love; people who love them too will find it here.'}</span></div>`;
     }
     more.insertAdjacentHTML('beforeend', r.groups.map((g) => groupCard(g, true)).join(''));
     cursor = r.nextCursor;
