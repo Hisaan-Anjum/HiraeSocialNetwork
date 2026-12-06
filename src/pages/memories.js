@@ -29,6 +29,7 @@ import { mountComposer } from '../components/composer.js';
 import { renderStrength, levelPill } from '../components/pageStrength.js';
 import { renderPostCard, attachPostCardHandlers } from '../components/postCard.js';
 import { timeline, toMs } from '../lib/timeline.js';
+import { loadCommunity, renderTodayCard } from '../components/community.js';
 
 const {
   requireAuth, logout, getFeed, getSessionsMine, getRecommendations, getFeaturedRecommendation,
@@ -303,11 +304,12 @@ async function loadPosts(isFirstPage) {
   state.loading = true;
   sentinelEl.classList.remove('hidden'); sentinelEl.textContent = 'Loading more…';
   try {
-    const [items, parties, top, groups] = await Promise.all([
+    const [items, parties, top, groups, today] = await Promise.all([
       feed.next(),
       isFirstPage ? window.apiRequest('/api/parties/featured').then((r) => r.parties || []).catch(() => []) : [],
       isFirstPage ? window.getTopCreators().then((r) => r.creators || []).catch(() => []) : [],
       isFirstPage ? window.apiRequest('/api/groups').then((r) => (r.groups || []).slice(0, 3)).catch(() => []) : [],
+      isFirstPage ? loadCommunity().catch(() => null) : null,   // Today on Herae: quests, streak, what to do now (founder 12-06)
     ]);
     state.postsDone = feed.done;
     const fresh = items.filter((x) => x.kind !== 'post' || !state.postIds.has(x.item.id));
@@ -321,6 +323,7 @@ async function loadPosts(isFirstPage) {
       return;
     }
     const html = [];
+    if (today) html.push(renderTodayCard(today));
     for (const x of fresh) {
       if (x.kind === 'post') { state.postIds.add(x.item.id); html.push(renderPostCard(x.item)); }
       else { registerSessionForPanel(x.item); allSessionsSeen.push(x.item); html.push(renderSessionCard(x.item)); }

@@ -15,6 +15,7 @@ import { attachPostActionHandlers, renderPostMenu, renderReviewBody } from '../c
 import { registerSessionForPanel, momentViewerOpts } from '../components/momentPanel.js';
 import { openShareSheet } from '../components/shareSheet.js';
 import { renderPostCard, attachPostCardHandlers } from '../components/postCard.js';
+import { mountNudgePopup } from '../components/community.js';
 
 const { requireAuth, getAuth, whenExtensionMaybeSignsIn, logout, getMomentById, getReviewById } = window;
 
@@ -261,3 +262,4 @@ async function load() {
     contentEl.innerHTML = renderErrorState(escapeHtml(err.message));
   }
 }
+mountNudgePopup();   // one community suggestion, at most every 2 hours (founder 12-06)

@@ -16,6 +16,7 @@ import { mountComposer } from '../components/composer.js';
 import { renderPostCard, attachPostCardHandlers } from '../components/postCard.js';
 import { attachReactionHandlers } from '../components/reactions.js';
 import { renderStars } from '../components/starRating.js';
+import { mountNudgePopup } from '../components/community.js';
 
 const { requireAuth, logout, getRecommendationById } = window;
 
@@ -116,3 +117,4 @@ async function load() {
     contentEl.innerHTML = renderErrorState(escapeHtml(err.message));
   }
 }
+mountNudgePopup();   // one community suggestion, at most every 2 hours (founder 12-06)

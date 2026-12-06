@@ -9,11 +9,21 @@ import { renderAvatar, renderAvatarLink } from '../components/avatar.js';
 import { mountComposer } from '../components/composer.js';
 import { renderPostCard, attachPostCardHandlers } from '../components/postCard.js';
 import { attachPostActionHandlers } from '../components/postActions.js';
+import { mountNudgePopup, nudgeOptions, openNudgeMenu } from '../components/community.js';
 
 const { requireAuth, apiRequest, getUserProfile } = window;
 const auth = requireAuth();
 const root = document.getElementById('groupsRoot');
 const slug = (new URLSearchParams(location.search).get('g') || '').toLowerCase().slice(0, 64);
+const linkToken = (new URLSearchParams(location.search).get('t') || '').slice(0, 64);   // the group's link (unlisted/private)
+// Groups v2 (founder 12-06): who can join, the themes, the roles
+const VIS = { public: ['globe', 'Public', 'Anyone on Herae can see the posts and join'], private: ['lock', 'Private', 'Listed in Groups; only members see inside; you approve who joins'],
+  unlisted: ['link', 'Unlisted', 'Never listed or searchable; only people you invite, by username or link, can join'] };
+const THEMES = [['rose', 'Rose'], ['sunset', 'Sunset'], ['ocean', 'Ocean'], ['forest', 'Forest'], ['violet', 'Violet'], ['night', 'Night'], ['gold', 'Gold', true], ['aurora', 'Aurora', true], ['neon', 'Neon', true]];
+const ROLE_NAME = { owner: 'Owner', admin: 'Admin', mod: 'Moderator', member: 'Member' };
+const RANK = { owner: 3, admin: 2, mod: 1, member: 0 };
+const mark = (g, cls = 'gr-mark') => g.logoUrl ? `<span class="${cls} has-logo" aria-hidden="true"><img src="${escapeHtml(g.logoUrl)}" alt="" loading="lazy"></span>`
+  : `<span class="${cls}" aria-hidden="true">${escapeHtml((g.name || '?').trim().charAt(0).toUpperCase())}</span>`;
 const api = (path, opts) => apiRequest(`/api/groups${path}`, opts);
 function toast(message) {   // the same toast as the relationship section
   const t = document.createElement('div'); t.className = 'ms-toast'; t.setAttribute('role', 'status'); t.textContent = message;
@@ -35,15 +45,17 @@ function lazy(sentinel, more) {
 
 const when = (s) => { const d = new Date(String(s).replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(String(s)) ? '' : 'Z')); return isNaN(d) ? null : d; };
 const groupCard = (g, join) => `
-  <article class="gr-card" data-slug="${escapeHtml(g.slug)}">
+  <article class="gr-card" data-slug="${escapeHtml(g.slug)}" data-theme="${escapeHtml(g.theme || 'rose')}">
     <a class="gr-card-main" href="groups.html?g=${encodeURIComponent(g.slug)}">
-      <span class="gr-mark" aria-hidden="true">${escapeHtml((g.name || '?').trim().charAt(0).toUpperCase())}</span>
+      ${mark(g)}
       <span class="gr-card-text"><b>${escapeHtml(g.name)}</b>
         ${g.why ? `<span class="gr-why">${icon('sparkle', 12)} ${escapeHtml(g.why)}</span>` : ''}
-        <small>${icon(g.visibility === 'private' ? 'lock' : 'globe', 12)} ${g.visibility === 'private' ? 'Private' : 'Public'} · ${g.members} member${g.members === 1 ? '' : 's'}${g.weekPosts ? ` · ${g.weekPosts} post${g.weekPosts === 1 ? '' : 's'} this week` : ''}</small>
+        ${g.invited ? `<span class="gr-why">${icon('mail', 12)} ${escapeHtml(g.invitedBy || 'Someone')} invited you</span>` : ''}
+        <small>${icon((VIS[g.visibility] || VIS.public)[0], 12)} ${(VIS[g.visibility] || VIS.public)[1]} · ${g.members} member${g.members === 1 ? '' : 's'}${g.weekPosts ? ` · ${g.weekPosts} post${g.weekPosts === 1 ? '' : 's'} this week` : ''}</small>
         ${g.about ? `<span class="gr-card-about">${escapeHtml(g.about)}</span>` : ''}</span>
     </a>
-    ${join && !g.role ? `<button type="button" class="btn btn-primary gr-join" data-join="${escapeHtml(g.slug)}"${g.requested ? ' disabled' : ''}>${g.requested ? 'Requested' : g.visibility === 'private' ? 'Ask to join' : 'Join'}</button>` : ''}
+    ${g.invited ? `<span class="gr-inv-act"><button type="button" class="btn btn-primary gr-join" data-join="${escapeHtml(g.slug)}">Join</button><button type="button" class="btn btn-ghost gr-join" data-decline="${escapeHtml(g.slug)}">Decline</button></span>` : ''}
+    ${join && !g.role && !g.invited ? `<button type="button" class="btn btn-primary gr-join" data-join="${escapeHtml(g.slug)}"${g.requested ? ' disabled' : ''}>${g.requested ? 'Requested' : g.visibility === 'private' ? 'Ask to join' : 'Join'}</button>` : ''}
   </article>`;
 
 // ── the list ─────────────────────────────────────────────────────────
@@ -60,12 +72,14 @@ async function renderIndex() {
       <label>What it’s about<textarea name="about" maxlength="600" rows="2" placeholder="What you watch, how often, who it’s for"></textarea></label>
       <fieldset class="gr-vis"><legend>Who can join</legend>
         <label><input type="radio" name="visibility" value="public" checked> <span><b>${icon('globe', 14)} Public</b><small>Anyone on Herae can see the posts and join</small></span></label>
-        <label><input type="radio" name="visibility" value="private"> <span><b>${icon('lock', 14)} Private</b><small>Only members see inside; you approve who joins</small></span></label>
+        <label><input type="radio" name="visibility" value="private"> <span><b>${icon('lock', 14)} Private</b><small>${VIS.private[2]}</small></span></label>
+        <label><input type="radio" name="visibility" value="unlisted"> <span><b>${icon('link', 14)} Unlisted</b><small>${VIS.unlisted[2]}</small></span></label>
       </fieldset>
       <div class="gr-form-row"><button type="submit" class="btn btn-primary">Create group</button><button type="button" class="btn btn-ghost gr-cancel">Cancel</button></div>
       <div class="gr-err" role="alert" hidden></div>
     </form>
     <label class="gr-search"><input type="search" aria-label="Search groups" placeholder="Search groups: a film, a genre, a language…" autocomplete="off" maxlength="60"></label>
+    <section class="gr-sec gr-inv-sec" hidden><h2 class="gr-h">Invitations</h2><div class="gr-list gr-invs"></div></section>
     <section class="gr-sec gr-mine-sec" hidden><h2 class="gr-h">Your groups</h2><div class="gr-grid gr-mine"></div></section>
     <section class="gr-sec"><h2 class="gr-h gr-list-h">Groups for you</h2><div class="gr-list gr-more"></div><div class="gr-sentinel" aria-hidden="true"></div></section>`;
   const form = root.querySelector('.gr-new');
@@ -81,6 +95,9 @@ async function renderIndex() {
   };
   const more = root.querySelector('.gr-more');
   root.addEventListener('click', async (e) => {
+    const d = e.target.closest('[data-decline]');
+    if (d) { d.disabled = true; await api(`/${encodeURIComponent(d.dataset.decline)}/invites/decline`, { method: 'POST' }).catch(() => {}); d.closest('.gr-card').remove();
+      root.querySelector('.gr-inv-sec').hidden = !root.querySelector('.gr-invs').children.length; return; }
     const b = e.target.closest('[data-join]'); if (!b) return;
     b.disabled = true;
     try { const r = await api(`/${encodeURIComponent(b.dataset.join)}/join`, { method: 'POST' });
@@ -95,7 +112,8 @@ async function renderIndex() {
     if (my !== gen) return false;   // a newer search started meanwhile
     if (first) {
       first = false;
-      if (!q) { root.querySelector('.gr-mine-sec').hidden = !r.mine.length; root.querySelector('.gr-mine').innerHTML = r.mine.map((g) => groupCard(g, false)).join(''); }
+      if (!q) { root.querySelector('.gr-mine-sec').hidden = !r.mine.length; root.querySelector('.gr-mine').innerHTML = r.mine.map((g) => groupCard(g, false)).join('');
+        const inv = r.invites || []; root.querySelector('.gr-inv-sec').hidden = !inv.length; root.querySelector('.gr-invs').innerHTML = inv.map((g) => groupCard(g, false)).join(''); }
       if (!r.groups.length) more.innerHTML = q ? `<div class="gr-empty">${icon('search', 26)}<b>No group matches “${escapeHtml(q)}”</b><span>Start it: the people who love it will find it here.</span></div>`
         : `<div class="gr-empty">${icon('users', 28)}<b>${r.mine.length ? 'You’re in every group there is.' : 'No groups yet.'}</b><span>Start one for the films you love; people who love them too will find it here.</span></div>`;
     }
@@ -123,38 +141,50 @@ async function renderIndex() {
 // ── one group ────────────────────────────────────────────────────────
 async function renderGroup() {
   let g;
-  try { g = (await api(`/${encodeURIComponent(slug)}`)).group; }
-  catch (x) { root.innerHTML = `<div class="gr-empty">${icon('users', 28)}<b>This group isn’t available.</b><span>It may be private or no longer exist.</span><a class="btn btn-primary" href="groups.html">See groups</a></div>`; return; }
+  try { g = (await api(`/${encodeURIComponent(slug)}${linkToken ? `?t=${encodeURIComponent(linkToken)}` : ''}`)).group; }
+  catch (x) { root.innerHTML = `<div class="gr-empty">${icon('users', 28)}<b>This group isn’t available.</b><span>It may be private, invitation-only, or no longer exist.</span><a class="btn btn-primary" href="groups.html">See groups</a></div>`; return; }
   document.title = `${g.name} — Herae`;
-  const member = !!g.role, mod = g.role === 'owner' || g.role === 'mod';
-  const action = member ? `<button type="button" class="btn btn-ghost ph-btn" data-g="invite">${icon('share', 16)} Invite</button>
-      <div class="gr-more-wrap"><button type="button" class="btn btn-ghost ph-btn gr-joined" data-g="menu" aria-haspopup="menu">${icon('check', 16)} Joined</button>
-        <div class="gr-menu" role="menu" hidden>${mod ? '<button type="button" role="menuitem" data-g="edit">Edit group</button>' : ''}
+  const member = !!g.role, rank = member ? RANK[g.role] : -1, mod = rank >= 1, admin = rank >= 2;
+  const straightIn = g.visibility === 'public' || g.viaLink;
+  const action = member ? `${mod ? `<div class="ph-more-wrap"><button type="button" class="btn btn-ghost ph-btn" data-g="nudge">${icon('bell', 16)} Nudge</button></div>` : ''}<button type="button" class="btn btn-ghost ph-btn" data-g="invite">${icon('userPlus', 16)} Invite</button>
+      <div class="gr-more-wrap"><button type="button" class="btn btn-ghost ph-btn gr-joined" data-g="menu" aria-haspopup="menu">${icon('check', 16)} ${ROLE_NAME[g.role] === 'Member' ? 'Joined' : ROLE_NAME[g.role]}</button>
+        <div class="gr-menu" role="menu" hidden>${admin ? '<button type="button" role="menuitem" data-g="edit">Group settings</button>' : ''}
+          <button type="button" role="menuitem" data-g="members">Members${mod ? ' and roles' : ''}</button>
           ${g.role === 'owner' ? '<button type="button" role="menuitem" data-g="delete" class="pc-danger">Delete group</button>' : '<button type="button" role="menuitem" data-g="leave" class="pc-danger">Leave group</button>'}</div></div>`
+    : g.invited ? `<button type="button" class="btn btn-primary ph-btn" data-g="join">Join group</button><button type="button" class="btn btn-ghost ph-btn" data-g="decline">Decline</button>`
     : g.requested ? '<button type="button" class="btn btn-ghost ph-btn" disabled>Requested</button>'
-      : `<button type="button" class="btn btn-primary ph-btn" data-g="join">${g.visibility === 'private' ? 'Ask to join' : 'Join group'}</button>`;
+      : `<button type="button" class="btn btn-primary ph-btn" data-g="join">${straightIn ? 'Join group' : 'Ask to join'}</button>`;
+  const vis = VIS[g.visibility] || VIS.public;
   root.innerHTML = `
-    <header class="ph ph-group">
+    ${g.invited ? `<div class="gr-invited">${icon('mail', 16)} <span><b>${escapeHtml(g.invitedBy || 'Someone')}</b> invited you to join this group.</span></div>` : ''}
+    <header class="ph ph-group" data-theme="${escapeHtml(g.theme || 'rose')}">
       <div class="ph-cover"></div>
       <div class="ph-body">
         <div class="ph-row">
-          <div class="ph-avatar gr-avatar" aria-hidden="true"><span>${escapeHtml(g.name.trim().charAt(0).toUpperCase())}</span></div>
+          <div class="ph-avatar gr-avatar${admin ? ' is-editable' : ''}"${admin ? ' data-g="logo" role="button" tabindex="0" aria-label="Change the group’s picture"' : ' aria-hidden="true"'}>${g.logoUrl ? `<img src="${escapeHtml(g.logoUrl)}" alt="">` : `<span>${escapeHtml(g.name.trim().charAt(0).toUpperCase())}</span>`}${admin ? `<i class="gr-logo-cam">${icon('camera', 14)}</i><input type="file" accept="image/jpeg,image/png,image/webp" hidden class="gr-logo-in">` : ''}</div>
           <div class="ph-actions">${action}</div>
         </div>
         <h1 class="ph-name">${escapeHtml(g.name)}</h1>
-        <div class="ph-sub"><span>${icon(g.visibility === 'private' ? 'lock' : 'globe', 13)} ${g.visibility === 'private' ? 'Private group' : 'Public group'}</span>
+        <div class="ph-sub"><span title="${escapeHtml(vis[2])}">${icon(vis[0], 13)} ${vis[1]} group</span>
           <span>${g.members.toLocaleString()} member${g.members === 1 ? '' : 's'}</span></div>
         ${g.about ? `<p class="gr-about">${escapeHtml(g.about)}</p>` : ''}
         ${(g.faces || []).length ? `<div class="gr-faces">${g.faces.map((f) => renderAvatarLink(f, { size: 'sm' })).join('')}</div>` : ''}
         <form class="gr-edit" hidden>
           <label>Name<input name="name" maxlength="60" value="${escapeHtml(g.name)}"></label>
           <label>What it’s about<textarea name="about" maxlength="600" rows="2">${escapeHtml(g.about || '')}</textarea></label>
-          <label class="gr-inline"><input type="checkbox" name="priv" ${g.visibility === 'private' ? 'checked' : ''}> Private: only members see inside, you approve who joins</label>
+          <fieldset class="gr-vis"><legend>Who can join</legend>${Object.entries(VIS).map(([k, [ic, l, d]]) => `<label><input type="radio" name="visibility" value="${k}"${g.visibility === k ? ' checked' : ''}> <span><b>${icon(ic, 14)} ${l}</b><small>${d}</small></span></label>`).join('')}</fieldset>
+          <fieldset class="gr-themes"><legend>Theme</legend>${THEMES.map(([k, l, tog]) => `<label class="gr-theme" data-theme="${k}" title="${l}${tog ? ' · comes with Together' : ''}"><input type="radio" name="theme" value="${k}"${(g.theme || 'rose') === k ? ' checked' : ''}><span class="gr-swatch"></span><small>${l}${tog ? ' ★' : ''}</small></label>`).join('')}</fieldset>
           <div class="gr-form-row"><button class="btn btn-primary" type="submit">Save</button><button class="btn btn-ghost" type="button" data-g="editx">Cancel</button></div>
         </form>
       </div>
     </header>
     <div class="gr-body">
+      ${member ? `<section class="gr-panel gr-invite" hidden><h2 class="gr-h">Invite people</h2>
+        <form class="gr-inv-form"><input name="u" placeholder="Their Herae username" autocomplete="off" maxlength="64" aria-label="Username"><button class="btn btn-primary" type="submit">Invite</button></form>
+        <p class="gr-inv-note">${g.visibility === 'public' || mod ? 'They get it in their notifications and join with one tap.' : 'They get it in their notifications; a moderator approves them.'}</p>
+        ${g.visibility === 'public' || mod ? `<div class="gr-link-row"><button type="button" class="btn btn-ghost" data-g="copylink">${icon('link', 15)} Copy the group’s link</button>${admin && g.visibility !== 'public' ? `<button type="button" class="btn btn-quiet" data-g="resetlink">New link</button>` : ''}</div>
+        ${g.visibility !== 'public' ? '<p class="gr-inv-note">Anyone with this link joins straight away. Make a new one to turn the old link off.</p>' : ''}` : ''}</section>
+      <section class="gr-panel gr-members" hidden><div class="gr-h-row"><h2 class="gr-h">Members</h2><button type="button" class="btn btn-quiet" data-g="membersx">Close</button></div><div class="gr-mem-list"></div><div class="gr-mem-sentinel" aria-hidden="true"></div></section>` : ''}
       ${(g.requests || []).length ? `<section class="gr-panel gr-reqs"><h2 class="gr-h">Asking to join <span class="gr-count">${g.requests.length}</span></h2>
         ${g.requests.map((r) => `<div class="gr-req" data-user="${escapeHtml(r.username)}">${renderAvatarLink({ username: r.username }, { size: 'sm' })}<a href="user.html?u=${encodeURIComponent(r.username)}">${escapeHtml(r.username)}</a>
           <span class="gr-req-act"><button type="button" class="btn btn-primary" data-req="approve">Approve</button><button type="button" class="btn btn-ghost" data-req="reject">Decline</button></span></div>`).join('')}</section>` : ''}
@@ -173,15 +203,31 @@ async function renderGroup() {
       </section>
       ${member ? '<div class="gr-compose"></div>' : ''}
       <div class="gr-feed"></div><div class="gr-sentinel" aria-hidden="true"></div>`
-    : `<div class="gr-empty">${icon('lock', 28)}<b>This group is private</b><span>${g.requested ? 'Your request is waiting for a moderator.' : 'Ask to join to see its posts and watch events.'}</span></div>`}
+    : `<div class="gr-empty">${icon('lock', 28)}<b>This group is ${g.visibility === 'unlisted' ? 'invitation-only' : 'private'}</b><span>${g.requested ? 'Your request is waiting for a moderator.' : g.invited || g.viaLink ? 'Join to see its posts and watch events.' : 'Ask to join to see its posts and watch events.'}</span></div>`}
     </div>`;
 
   root.addEventListener('click', (e) => onGroupClick(e, g));
   const edit = root.querySelector('.gr-edit');
   if (edit) edit.onsubmit = async (e) => {
     e.preventDefault();
-    try { await api(`/${encodeURIComponent(g.slug)}`, { method: 'PATCH', body: JSON.stringify({ name: edit.name.value, about: edit.about.value, visibility: edit.priv.checked ? 'private' : 'public' }) }); location.reload(); }
-    catch (x) { toast(x.message || 'Could not save.'); }
+    try { await api(`/${encodeURIComponent(g.slug)}`, { method: 'PATCH', body: JSON.stringify({ name: edit.name.value, about: edit.about.value, visibility: edit.visibility.value, theme: edit.theme.value }) }); location.reload(); }
+    catch (x) { toast(x.message || 'Could not save.'); if (x.status === 402 || /Together/.test(x.message || '')) setTimeout(() => { if (window.confirm('Upgrade to Together to use this theme?')) location.href = 'upgrade.html?from=group-theme'; }, 300); }
+  };
+  // live preview of a theme while choosing
+  if (edit) edit.addEventListener('change', (e) => { if (e.target.name === 'theme') root.querySelector('.ph-group').dataset.theme = e.target.value; });
+  const invForm = root.querySelector('.gr-inv-form');
+  if (invForm) invForm.onsubmit = async (e) => {
+    e.preventDefault(); const u = invForm.u.value.trim().replace(/^@/, ''); if (!u) return;
+    try { const r = await api(`/${encodeURIComponent(g.slug)}/invites`, { method: 'POST', body: JSON.stringify({ username: u }) }); invForm.reset(); toast(r.state === 'member' ? `${u} is in.` : `Invited ${u}.`); }
+    catch (x) { toast(x.message || 'Could not invite them.'); }
+  };
+  const logoIn = root.querySelector('.gr-logo-in');
+  if (logoIn) logoIn.onchange = async () => {
+    const f = logoIn.files && logoIn.files[0]; if (!f) return;
+    if (f.size > 2 * 1024 * 1024) { toast('That picture is too large (2 MB at most).'); return; }
+    const image = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(f); });
+    try { await api(`/${encodeURIComponent(g.slug)}/logo`, { method: 'PUT', body: JSON.stringify({ image }) }); location.reload(); }
+    catch (x) { toast(x.message || 'Could not save the picture.'); }
   };
   const sched = root.querySelector('.gr-sched');
   if (sched) {
@@ -206,6 +252,12 @@ async function renderGroup() {
   if (!feed) return;
   attachPostCardHandlers(feed);
   attachPostActionHandlers(feed);
+  if (mod) feed.addEventListener('click', async (e) => {   // moderators take a post down
+    const b = e.target.closest('[data-modrm]'); if (!b) return;
+    if (!window.confirm('Remove this post from the group?')) return;
+    try { await api(`/${encodeURIComponent(g.slug)}/posts/${b.dataset.modrm}`, { method: 'DELETE' }); b.closest('.post-card, article')?.remove(); toast('Removed.'); }
+    catch (x) { toast(x.message || 'Could not remove it.'); }
+  });
   const composeEl = root.querySelector('.gr-compose');
   if (composeEl) {
     let me = null; try { me = await getUserProfile(auth.username); } catch (x) { /* initial instead of picture */ }
@@ -220,9 +272,50 @@ async function renderGroup() {
     if (first && !r.posts.length) feed.innerHTML = `<div class="gr-empty">${icon('chat', 28)}<b>No posts yet</b><span>${member ? 'Say hello, or share what you’re watching.' : 'Join to be the first to post.'}</span></div>`;
     first = false;
     feed.insertAdjacentHTML('beforeend', r.posts.map(renderPostCard).join(''));
+    if (mod) addModTools(feed);
     cursor = r.nextCursor;
     return cursor != null;
   });
+}
+
+// Moderators: a quiet "Remove" on each post in the group.
+function addModTools(feed) {
+  feed.querySelectorAll('.post-card:not([data-modded])').forEach((c) => {
+    c.dataset.modded = '1';
+    const menu = c.querySelector('.pc-menu');
+    if (menu) menu.insertAdjacentHTML('beforeend', `<button type="button" role="menuitem" class="pc-danger" data-modrm="${escapeHtml(c.dataset.postId)}">Remove from the group</button>`);
+  });
+}
+
+// Members, with what you may do to each: give a role below yours, remove, ban, hand the group over (owner).
+async function openMembers(g) {
+  const panel = root.querySelector('.gr-members'); const list = panel.querySelector('.gr-mem-list');
+  panel.hidden = false; list.innerHTML = ''; panel.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  const myRank = RANK[g.role] ?? -1; const me = auth.username;
+  const row = (m) => {
+    const r = RANK[m.role] ?? 0; const acts = [];
+    if (m.username !== me && r < myRank && myRank >= 1) {
+      if (myRank >= 3 && m.role !== 'admin') acts.push(['role:admin', 'Make admin']);
+      if (myRank >= 2 && m.role !== 'mod') acts.push(['role:mod', 'Make moderator']);
+      if (myRank >= 2 && m.role !== 'member') acts.push(['role:member', 'Make a member']);
+      if (myRank >= 3) acts.push(['owner', 'Make owner']);
+      acts.push(['remove', 'Remove from the group'], ['ban', 'Ban']);
+    }
+    return `<div class="gr-mem" data-user="${escapeHtml(m.username)}">${renderAvatarLink(m, { size: 'sm' })}
+      <a class="gr-mem-name" href="user.html?u=${encodeURIComponent(m.username)}"><b>${escapeHtml(m.name || m.username)}</b><small>@${escapeHtml(m.username)}</small></a>
+      ${m.role !== 'member' ? `<span class="gr-role gr-role-${m.role}">${ROLE_NAME[m.role]}</span>` : ''}
+      ${acts.length ? `<span class="gr-mem-more"><button type="button" class="icon-btn" data-g="memmenu" aria-label="Manage ${escapeHtml(m.username)}">${icon('more', 18)}</button>
+        <span class="gr-menu gr-mem-menu" role="menu" hidden>${acts.map(([v, l]) => `<button type="button" role="menuitem" data-g="memact" data-v="${v}"${/remove|ban/.test(v) ? ' class="pc-danger"' : ''}>${l}</button>`).join('')}</span></span>` : ''}
+    </div>`;
+  };
+  let cursor = 0;
+  const more = async () => {
+    if (cursor == null) return false;
+    let r; try { r = await api(`/${encodeURIComponent(g.slug)}/members?cursor=${cursor}`); } catch (x) { return false; }
+    list.insertAdjacentHTML('beforeend', r.members.map(row).join('')); cursor = r.nextCursor; return cursor != null;
+  };
+  await more();
+  lazy(panel.querySelector('.gr-mem-sentinel'), more);
 }
 
 function eventsHtml(events, member) {
@@ -251,14 +344,43 @@ async function onGroupClick(e, g) {
   }
   const act = t.dataset.g;
   if (act === 'menu') { menu.hidden = !menu.hidden; return; }
+  if (act === 'nudge') {   // owners and moderators: one nudge a day to everyone in the group (founder 12-06)
+    if (t.parentElement.querySelector('.nudge-menu')) { openNudgeMenu(t); return; }
+    const o = await nudgeOptions({ group: g.slug }); if (o) openNudgeMenu(t, { group: g.slug }, o); else toast('Nothing to send right now.');
+    return;
+  }
   if (act === 'join') {
     t.disabled = true;
-    try { const r = await api(`/${enc}/join`, { method: 'POST' }); if (r.state === 'member') location.reload(); else { t.textContent = 'Requested'; toast('Asked. A moderator will let you in.'); } }
+    try { const r = await api(`/${enc}/join`, { method: 'POST', body: JSON.stringify(linkToken ? { t: linkToken } : {}) });
+      if (r.state === 'member') location.href = `groups.html?g=${enc}`; else { t.textContent = 'Requested'; toast('Asked. A moderator will let you in.'); } }
     catch (x) { toast(x.message || 'Could not join.'); t.disabled = false; }
+  } else if (act === 'decline') {
+    await api(`/${enc}/invites/decline`, { method: 'POST' }).catch(() => {}); location.href = 'groups.html';
   } else if (act === 'invite') {
-    const url = `${location.origin}/groups.html?g=${enc}`;
-    try { if (navigator.share) await navigator.share({ title: g.name, text: `Join ${g.name} on Herae`, url }); else { await navigator.clipboard.writeText(url); toast('Link copied. Send it to someone who’d love this group.'); } }
-    catch (x) { /* closed the share sheet */ }
+    const p = root.querySelector('.gr-invite'); p.hidden = !p.hidden; if (!p.hidden) { p.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); p.querySelector('input').focus(); }
+  } else if (act === 'copylink' || act === 'resetlink') {
+    if (act === 'resetlink' && !window.confirm('Make a new link? The old one stops working.')) return;
+    try { const r = await api(`/${enc}/link${act === 'resetlink' ? '/reset' : ''}`, { method: act === 'resetlink' ? 'POST' : 'GET' });
+      const url = `${location.origin}/${r.path}`;
+      if (navigator.share && act === 'copylink') await navigator.share({ title: g.name, text: `Join ${g.name} on Herae`, url }).catch(() => {});
+      else { await navigator.clipboard.writeText(url); toast(act === 'resetlink' ? 'New link copied. The old one no longer works.' : 'Link copied.'); } }
+    catch (x) { toast(x.message || 'Could not get the link.'); }
+  } else if (act === 'logo') { root.querySelector('.gr-logo-in').click(); }
+  else if (act === 'members') { menu.hidden = true; openMembers(g); }
+  else if (act === 'membersx') root.querySelector('.gr-members').hidden = true;
+  else if (act === 'memmenu') { const m = t.parentElement.querySelector('.gr-mem-menu'); root.querySelectorAll('.gr-mem-menu').forEach((x) => { if (x !== m) x.hidden = true; }); m.hidden = !m.hidden; }
+  else if (act === 'memact') {
+    const who = t.closest('.gr-mem').dataset.user; const [kind, val] = t.dataset.v.split(':');
+    const ask = { remove: `Remove ${who} from the group? They can ask to join again.`, ban: `Ban ${who}? They’re removed and can’t come back.`, owner: `Hand ${g.name} to ${who}? They become the owner and you an admin.` }[kind];
+    if (ask && !window.confirm(ask)) return;
+    try {
+      if (kind === 'role') await api(`/${enc}/roles/${encodeURIComponent(who)}`, { method: 'POST', body: JSON.stringify({ role: val }) });
+      else if (kind === 'owner') await api(`/${enc}/owner/${encodeURIComponent(who)}`, { method: 'POST' });
+      else await api(`/${enc}/members/${encodeURIComponent(who)}/remove`, { method: 'POST', body: JSON.stringify({ ban: kind === 'ban' }) });
+      if (kind === 'owner') { location.reload(); return; }
+      toast(kind === 'role' ? `${who} is now ${ROLE_NAME[val] === 'Member' ? 'a member' : `${/^[AEIOU]/.test(ROLE_NAME[val]) ? 'an' : 'a'} ${ROLE_NAME[val].toLowerCase()}`}.` : kind === 'ban' ? `${who} is banned.` : `${who} was removed.`);
+      openMembers(g);
+    } catch (x) { toast(x.message || 'Could not do that.'); }
   } else if (act === 'schedule') { const f = root.querySelector('.gr-sched'); f.hidden = !f.hidden; if (!f.hidden) f.film.focus(); }
   else if (act === 'schedx') root.querySelector('.gr-sched').hidden = true;
   else if (act === 'edit') { menu.hidden = true; root.querySelector('.gr-edit').hidden = false; }
@@ -272,3 +394,4 @@ async function onGroupClick(e, g) {
 }
 
 if (auth) (slug ? renderGroup() : renderIndex()).catch(() => { root.innerHTML = '<p class="h-empty">Something went wrong. Reload the page.</p>'; });
+mountNudgePopup();   // one community suggestion, at most every 2 hours (founder 12-06)

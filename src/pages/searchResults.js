@@ -194,9 +194,10 @@ async function init() {
   // to go on at all.
   if (!q && !movieFilters.isActive()) {
     emptyEl.hidden = false;
-    emptyEl.innerHTML = renderEmptyState('search', 'Type something to search for — or use the movie filters below.');
+    emptyEl.innerHTML = renderEmptyState('search', 'Search people by name, films and nights — or meet people on Herae below.');
     groups.movies.el.hidden = false;
     sentinelEl.classList.add('hidden');
+    loadPeopleOnHerae();
     loadMovies();
     return;
   }
@@ -222,6 +223,18 @@ async function init() {
   loadMoreFeed();
 }
 
+// ── People on Herae: public pages, those who share your taste first (founder 12-06) ──
+async function loadPeopleOnHerae(offset = 0) {
+  const more = groups.users.el.querySelector('.search-more-users');
+  try {
+    const r = await window.apiRequest(`/api/users/browse?offset=${offset}`);
+    if (!offset) { const t = groups.users.el.querySelector('.search-group-title'); if (t) t.firstChild.textContent = 'People on Herae '; }
+    for (const u of r.users) addTo('users', renderContactRow(u, { statusText: [u.displayName, u.why].filter(Boolean).join(' · ') }));
+    more.hidden = r.nextOffset == null;
+    more.onclick = () => { more.hidden = true; loadPeopleOnHerae(r.nextOffset); };
+  } catch (e) { /* movies still load */ }
+}
+
 // ── People (cursor-paged server search) ────────────────────────────────
 async function loadUsers(cursor) {
   try {
@@ -235,7 +248,7 @@ async function loadUsers(cursor) {
     } catch (e) { /* fine — rows just show the neutral status */ }
     for (const u of users) {
       addTo('users', renderContactRow(u, {
-        statusText: u.username in online ? (online[u.username] ? '● Online' : 'Offline') : 'View profile',
+        statusText: u.username in online ? (online[u.username] ? '● Online' : 'Offline') : u.displayName || 'View profile',
         statusClass: online[u.username] ? 'contact-online' : '',
       }));
     }

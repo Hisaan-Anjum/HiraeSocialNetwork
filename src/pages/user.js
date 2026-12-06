@@ -34,6 +34,7 @@ import { renderPostCard, attachPostCardHandlers } from '../components/postCard.j
 import { icon } from '../lib/icons.js';
 import { timeline, toMs } from '../lib/timeline.js';
 import { renderBadges, renderStrength, renderLevel, levelPill } from '../components/pageStrength.js';
+import { mountNudgePopup, nudgeOptions, openNudgeMenu } from '../components/community.js';
 
 const {
   requireAuth, logout, getPostsByUser, getUserProfile,
@@ -473,6 +474,19 @@ async function loadProfile() {
   renderHeader(profile);
   mountMemories();
   mountTabs();
+  if (!profile.isMe) mountNudgeButton(profile);
+  else mountNudgePopup();
+}
+
+// Nudge (founder 12-06): a friend, match or group-mate can be nudged into something — write about their night, my
+// latest post, one of my groups. Only shown when there is something to send.
+async function mountNudgeButton(profile) {
+  const opts = await nudgeOptions({ to: profile.username }); const acts = document.getElementById('profileActions');
+  if (!opts || !acts || state.profile !== profile) return;
+  const w = document.createElement('div'); w.className = 'ph-more-wrap';
+  w.innerHTML = `<button type="button" class="btn btn-ghost ph-btn" data-nudge>${icon('bell', 16)} Nudge</button>`;
+  acts.appendChild(w);
+  w.firstElementChild.addEventListener('click', (e) => { e.stopPropagation(); openNudgeMenu(e.currentTarget, { to: profile.username }, opts); });
 }
 
 // ── Their content (the shared feed pipeline) ─────────────────────────

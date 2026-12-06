@@ -1,0 +1,79 @@
+// community.js — nudges into community actions (founder 12-06): "Today on Herae" (quests, streak, Herae's suggestions)
+// on Home, a small pop-up elsewhere with the one suggestion that matters now, and the Nudge menu people use to send
+// one themselves (a person's page, a group's page). Everything here comes from /api/nudges; every line is real.
+import { escapeHtml } from '../lib/util.js';
+import { icon } from '../lib/icons.js';
+
+const SEEN = 'herae_nudge_seen'; const LAST = 'herae_nudge_pop_at';
+const seen = () => { try { return JSON.parse(localStorage.getItem(SEEN) || '[]'); } catch (e) { return []; } };
+const markSeen = (key) => { try { localStorage.setItem(SEEN, JSON.stringify([key, ...seen().filter((k) => k !== key)].slice(0, 80))); } catch (e) { /* private mode */ } };
+
+export function loadCommunity() { return window.apiRequest('/api/nudges'); }
+
+export function renderTodayCard(d) {
+  if (!d || !d.quests) return '';
+  const q = d.quests; const done = q.items.filter((i) => i.done).length;
+  const sugs = (d.suggestions || []).slice(0, 3);
+  return `<section class="feed-card td-card" aria-label="Today on Herae">
+    <div class="td-head"><span class="td-title">${icon('zap', 18)} Today on Herae</span>
+      <span class="td-streak${q.streak ? ' is-on' : ''}">${q.streak ? `${q.streak}-day streak` : 'Start a streak today'}</span></div>
+    <div class="td-progress" aria-label="${done} of ${q.items.length} done"><span style="width:${Math.round((done / q.items.length) * 100)}%"></span></div>
+    <ul class="td-quests">${q.items.map((i) => `<li class="${i.done ? 'is-done' : ''}"><a href="${escapeHtml(i.href)}">
+      <span class="td-tick" aria-hidden="true">${i.done ? icon('check', 13) : ''}</span><span class="td-label">${escapeHtml(i.label)}</span>
+      ${i.points ? `<span class="td-pts">+${i.points}</span>` : ''}</a></li>`).join('')}</ul>
+    ${sugs.length ? `<div class="td-sugs">${sugs.map((s) => `<a class="td-sug" href="${escapeHtml(s.href)}" data-nudge-key="${escapeHtml(s.key)}">
+      <span>${escapeHtml(s.text)}</span><b>${escapeHtml(s.cta || 'Open')} ${icon('chevronRight', 13)}</b></a>`).join('')}</div>` : ''}
+  </section>`;
+}
+
+// The pop-up: one suggestion, at most once every 2 hours, never the same one twice; closing it counts as seen.
+export async function mountNudgePopup() {
+  if (!(window.getAuth && (window.getAuth() || {}).token)) return;
+  await new Promise((r) => setTimeout(r, 4000));   // after the page has settled, never over it while it loads
+  try { if (Date.now() - Number(localStorage.getItem(LAST) || 0) < 2 * 36e5) return; } catch (e) { return; }
+  let d; try { d = await loadCommunity(); } catch (e) { return; }
+  const s = (d.suggestions || []).find((x) => !seen().includes(x.key)); if (!s) return;
+  const el = document.createElement('div'); el.className = 'nudge-pop'; el.setAttribute('role', 'status');
+  el.innerHTML = `<span class="nudge-pop-ico" aria-hidden="true">${icon('sparkle', 18)}</span><span class="nudge-pop-text">${escapeHtml(s.text)}</span>
+    <a class="btn btn-primary nudge-pop-go" href="${escapeHtml(s.href)}">${escapeHtml(s.cta || 'Open')}</a>
+    <button type="button" class="nudge-pop-x" aria-label="Close">${icon('x', 16)}</button>`;
+  const close = () => { markSeen(s.key); el.classList.remove('is-in'); setTimeout(() => el.remove(), 250); };
+  el.querySelector('.nudge-pop-x').onclick = close;
+  el.querySelector('.nudge-pop-go').onclick = () => markSeen(s.key);
+  document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('is-in'));
+  try { localStorage.setItem(LAST, String(Date.now())); } catch (e) { /* */ }
+  setTimeout(() => { if (el.isConnected) close(); }, 14000);
+}
+// a suggestion clicked in the card is seen too, so the pop-up never repeats it
+document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('[data-nudge-key]'); if (a) markSeen(a.dataset.nudgeKey); });
+
+const WHY = { off: 'They’ve turned nudges off.', stranger: 'Nudges are for friends, matches and people in your groups.', today: 'This group already had a nudge today. Try again tomorrow.' };
+
+// Options for a person ({ to }) or a group ({ group }). Returns null when there is nothing to send (no button then).
+export async function nudgeOptions(target) {
+  const r = await window.apiRequest(target.group ? `/api/nudges/group/${encodeURIComponent(target.group)}` : `/api/nudges/to/${encodeURIComponent(target.to)}`).catch(() => null);
+  return r && r.options && r.options.length ? r : null;
+}
+
+// The menu under `anchor` (its parent is positioned): each option sends once; a sent one says so.
+export function openNudgeMenu(anchor, target, opts) {
+  const wrap = anchor.parentElement; let m = wrap.querySelector('.nudge-menu');
+  if (m) { m.remove(); return; }
+  m = document.createElement('div'); m.className = 'ph-menu nudge-menu'; m.setAttribute('role', 'menu');
+  m.innerHTML = `<div class="nudge-menu-head">${target.group ? 'Nudge everyone in the group' : 'Send a nudge'}</div>
+    ${opts.can ? '' : `<p class="nudge-menu-why">${escapeHtml(WHY[opts.reason] || 'Nothing to send right now.')}</p>`}
+    ${opts.options.map((o, i) => `<button type="button" role="menuitem" data-i="${i}" ${o.sent || !opts.can ? 'disabled' : ''}>${escapeHtml(o.label)}${o.sent ? ' · sent' : ''}</button>`).join('')}
+    <p class="nudge-menu-note">${target.group ? 'Everyone in the group sees it in their notifications.' : 'They see it in their notifications, from you.'}</p>`;
+  wrap.appendChild(m);
+  if (m.getBoundingClientRect().left < 8) { m.style.left = '0'; m.style.right = 'auto'; }   // a button on the left opens to the right
+  m.addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-i]'); if (!b || b.disabled) return;
+    const o = opts.options[+b.dataset.i]; b.disabled = true;
+    try {
+      await window.apiRequest('/api/nudges', { method: 'POST', body: JSON.stringify({ ...target, kind: o.kind, ref: o.ref }) });
+      o.sent = true; b.textContent = `${o.label} · sent`;
+      if (target.group) { opts.can = false; m.querySelectorAll('button[data-i]').forEach((x) => { x.disabled = true; }); }
+    } catch (err) { b.disabled = false; const p = document.createElement('p'); p.className = 'nudge-menu-why'; p.textContent = err.message || 'Couldn’t send that.'; b.after(p); }
+  });
+  setTimeout(() => document.addEventListener('click', function off(e) { if (!m.contains(e.target) && e.target !== anchor && !anchor.contains(e.target)) { m.remove(); document.removeEventListener('click', off); } }), 0);
+}

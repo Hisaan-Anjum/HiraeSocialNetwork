@@ -16,6 +16,7 @@ import { renderEmptyState, renderErrorState } from '../components/skeleton.js';
 import { confirmDialog, listPhrase } from '../components/confirmDialog.js';
 import { renderContactRow } from '../components/contactRow.js';
 import { initSearch } from '../components/search.js';
+import { mountNudgePopup } from '../components/community.js';
 
 const {
   requireAuth, logout, getContacts, requestContact, acceptContactRequest, removeContact,
@@ -335,3 +336,4 @@ async function copyText(text) {
     } catch (e2) { return false; }
   }
 }
+mountNudgePopup();   // one community suggestion, at most every 2 hours (founder 12-06)

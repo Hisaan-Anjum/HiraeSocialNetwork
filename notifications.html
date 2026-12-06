@@ -35,6 +35,8 @@
   .nt-item.unread a { background: rgba(var(--accent-rgb), .08) !important; }
   .nt-ico { width: 40px; height: 40px; color: var(--c-indigo-soft); background: rgba(var(--accent-rgb), .12) !important; }
   .nt-item.unread .nt-ico { color: #fff; background: var(--grad-cta) !important; }
+  .nt-setting { display: flex; align-items: center; gap: 10px; margin: 18px 4px 0; font-size: 14px; color: var(--ink-dim); cursor: pointer; }
+  .nt-setting input { width: 18px; height: 18px; accent-color: var(--accent, #d61f69); }
 </style>
   <link rel="manifest" href="/manifest.webmanifest"><!-- iPhone push needs Home Screen + this (11-01) -->
 </head>
@@ -52,7 +54,7 @@
   <script>
   requireAuth();
   (async () => {
-    const ICON = { match: 'heart', yes: 'eye', message: 'chat', friend: 'userPlus', proposal: 'film', party_request: 'users', party_in: 'users', like: 'heart', comment: 'chat' };   // line icons (app-nav.js hIcon)
+    const ICON = { match: 'heart', yes: 'eye', message: 'chat', friend: 'userPlus', proposal: 'film', party_request: 'users', party_in: 'users', like: 'heart', comment: 'chat', nudge: 'bell', suggest: 'users', group_invite: 'users' };   // line icons (app-nav.js hIcon)
     const ago = (t) => { const s = Math.max(0, (Date.now() - Date.parse(String(t).replace(' ', 'T') + 'Z')) / 1000);
       return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} d ago`; };
     const body = document.getElementById('ntBody');
@@ -77,6 +79,14 @@
       }
       body.append(ul);
     }
+    // Nudges (founder 12-06): friends, matches and group-mates can nudge you; one switch turns that off.
+    apiRequest('/api/nudges').then((n) => {
+      const row = document.createElement('label'); row.className = 'nt-setting';
+      row.innerHTML = '<input type="checkbox"> <span>Friends and people in my groups can send me nudges</span>';
+      const cb = row.querySelector('input'); cb.checked = n.nudgesOk !== false;
+      cb.onchange = () => apiRequest('/api/nudges/settings', { method: 'PUT', body: JSON.stringify({ ok: cb.checked }) }).catch(() => { cb.checked = !cb.checked; });
+      body.append(row);
+    }).catch(() => {});
     // Opening the page is "seen" (the bell's badge clears); unread messages stay highlighted until read in the chat.
     apiRequest('/api/notifications/seen', { method: 'POST' }).then(() => { if (window.heraeNavBadges) window.heraeNavBadges(); }).catch(() => {});
   })();
