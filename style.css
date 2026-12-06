@@ -4106,3 +4106,26 @@ html body .avatar-img { inset: 0 !important; width: 100% !important; height: 100
 .xp-toast.is-in { opacity: 1; transform: translate(-50%, 0); }
 @media (prefers-reduced-motion: reduce) { .xp-toast { transition: none; } }
 .td-together { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--accent, #d61f69); text-decoration: none; line-height: 1.35; }
+
+/* ── Members: the top few on the page, everyone in a pop-up (founder 12-06) ───────────────────────────────── */
+button.gr-faces { display: inline-flex; align-items: center; border: 0; background: transparent; padding: 0; cursor: pointer; font: inherit; color: var(--ink-dim); }
+button.gr-faces span { margin-left: 18px; font-size: 13.5px; font-weight: 600; color: var(--accent, #d61f69); }
+.gr-peek .gr-h-row { margin-bottom: 4px; }
+.gr-see-all { width: 100%; justify-content: center; margin-top: 10px; }
+.gr-mem-msg { color: var(--ink-dim); }
+.mm-backdrop { align-items: flex-end; padding: 0; }
+.mm-card { width: 100%; max-width: 520px; height: min(82vh, 720px); display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--border);
+  border-radius: 22px 22px 0 0; box-shadow: 0 24px 64px rgba(0,0,0,.45); animation: cd-rise .22s cubic-bezier(.34,1.2,.64,1); overflow: hidden; }
+@media (min-width: 640px) { .mm-backdrop { align-items: center; padding: 20px; } .mm-card { border-radius: 22px; } }
+.mm-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 8px 20px; }
+.mm-head h2 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+.mm-tabs { display: flex; gap: 4px; margin: 0 16px 8px; padding: 4px; border-radius: 999px; background: var(--bg-2); }
+.mm-tabs button { flex: 1; border: 0; background: transparent; padding: 8px 10px; border-radius: 999px; font: 600 14px/1.2 inherit; color: var(--ink-dim); cursor: pointer; }
+.mm-tabs button[aria-selected="true"] { background: var(--card); color: var(--ink); box-shadow: 0 2px 8px -2px rgba(0,0,0,.18); }
+.mm-search { display: flex; align-items: center; gap: 8px; margin: 0 16px 8px; padding: 0 12px; min-height: 44px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--border); color: var(--ink-dim); }
+.mm-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink); font: inherit; outline: none; min-height: 42px; }
+.mm-list { flex: 1; overflow-y: auto; padding: 0 16px 16px; overscroll-behavior: contain; }
+.mm-list .gr-mem:first-child { border-top: 0; }
+.mm-list .gr-mem-menu { z-index: 5; }
+.mm-empty { padding: 28px 8px; text-align: center; color: var(--ink-dim); font-size: 14px; }
+.mm-sentinel { height: 1px; }
