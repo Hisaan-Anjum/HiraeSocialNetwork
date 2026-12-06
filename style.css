@@ -3712,7 +3712,7 @@ h1, h2, h3, .brand { letter-spacing: -0.015em; }
 .pg-tab-list { display: none; }
 @media (max-width: 900px) {
   .pg-tab-list { display: inline-flex; }
-  .profile-split { display: flex; flex-direction: column; }
+  .profile-split { display: flex; flex-direction: column; align-items: stretch; }   /* the grid's align-items:start shrank the column to the switch alone in Watchlist mode (12-06) */
   .profile-split-main { order: 1; } .profile-split-side { order: 2; }
   .profile-split[data-mtab="feed"] .profile-split-side { display: none; }
   .profile-split[data-mtab="list"] .profile-split-main > :not(.pg-tabs) { display: none; }
@@ -3818,7 +3818,7 @@ html body .avatar-img { inset: 0 !important; width: 100% !important; height: 100
   .ph-btn { min-height: 38px; padding: 0 14px; font-size: 13.5px; } }
 /* The page's Posts & nights / Watchlist switch is a phone thing: on a computer the watchlist is its own column. */
 .pg-tabs.pg-tabs-phone { display: none; }
-@media (max-width: 900px) { .pg-tabs.pg-tabs-phone:not([hidden]) { display: inline-flex; } }
+@media (max-width: 900px) { .pg-tabs.pg-tabs-phone:not([hidden]) { display: inline-flex; } .pg-tab { white-space: nowrap; } }
 .ph-avatar > .avatar, .ph-avatar .profile-avatar { box-shadow: none !important; }   /* one line: the card-coloured edge, nothing more */
 .ph-home { max-width: none; margin: 0 0 16px; padding: 0; }
 .ph-home .ph-cover { height: 110px; }
