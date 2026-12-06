@@ -4105,3 +4105,4 @@ html body .avatar-img { inset: 0 !important; width: 100% !important; height: 100
 .xp-toast b { font-weight: 800; margin-right: 2px; }
 .xp-toast.is-in { opacity: 1; transform: translate(-50%, 0); }
 @media (prefers-reduced-motion: reduce) { .xp-toast { transition: none; } }
+.td-together { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--accent, #d61f69); text-decoration: none; line-height: 1.35; }

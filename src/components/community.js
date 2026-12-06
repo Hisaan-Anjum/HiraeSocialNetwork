@@ -25,6 +25,7 @@ export function renderTodayCard(d) {
     ${(d.pairs || []).length ? `<div class="td-pairs">${d.pairs.map((p) => `<a class="td-pair${p.atRisk ? ' is-risk' : ''}" href="user.html?u=${encodeURIComponent(p.username)}">
       <span class="td-pair-n">${p.weeks}</span><span><b>${p.weeks}-week movie-night streak</b> with ${escapeHtml(p.name)}${p.atRisk ? ' · ends Sunday' : ''}</span></a>`).join('')}</div>` : ''}
     ${renderBoard(d.board, 'This week among friends')}
+    ${d.togetherHint ? `<a class="td-together" href="upgrade.html?from=streak">${icon('zap', 13)} Together adds a streak save every week, so a busy day never ends your streak.</a>` : ''}
     ${sugs.length ? `<div class="td-sugs">${sugs.map((s) => `<a class="td-sug" href="${escapeHtml(s.href)}" data-nudge-key="${escapeHtml(s.key)}">
       <span>${escapeHtml(s.text)}</span><b>${escapeHtml(s.cta || 'Open')} ${icon('chevronRight', 13)}</b></a>`).join('')}</div>` : ''}
   </section>`;
