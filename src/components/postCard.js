@@ -48,7 +48,8 @@ const slideAt = (track) => Math.round(track.scrollLeft / (track.clientWidth || 1
 function playIn(ig) {
   const at = slideAt(ig.querySelector('.pc-track'));
   ig.querySelectorAll('.pc-slide').forEach((sl, k) => { const v = sl.querySelector('video'); if (!v) return;
-    if (ig._vis && k === at) { v.preload = 'auto'; v.muted = !window.heraeSoundOn; sl.querySelector('.pc-mute').innerHTML = SPK(!!window.heraeSoundOn); v.play().catch(() => {}); } else v.pause(); });
+    if (ig._vis && k === at) { v.preload = 'auto'; v.muted = !window.heraeSoundOn; sl.querySelector('.pc-mute').innerHTML = SPK(!!window.heraeSoundOn); v.play().catch(() => {}); }
+    else { v.pause(); if (ig._vis && Math.abs(k - at) === 1) v.preload = 'auto'; } });   // the slides either side ready for a swipe
 }
 function mediaBehaviour(container) {
   const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((en) => { en.target._vis = en.isIntersecting; playIn(en.target); }), { threshold: 0.5 }) : null;

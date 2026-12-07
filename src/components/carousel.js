@@ -128,8 +128,8 @@ export function playIg(ig) {
   items.forEach((it, k) => { const tile = it.querySelector('.media-tile-video'); if (!tile) return;
     if (ig._vis && k === at) { const v = igVideo(tile, 'auto'); v.muted = !window.heraeSoundOn; v.play().catch(() => {}); }
     else { const v = tile.querySelector('video.media-tile-inline'); if (v) v.pause(); } });
-  // the next slide's clip gets ready too
-  const nx = items[at + 1] && items[at + 1].querySelector('.media-tile-video'); if (ig._vis && nx) igVideo(nx, 'metadata');
+  // the slides either side load in full too: a swipe lands on a clip that's ready (founder 12-07: "not even a millisecond")
+  for (const k of [at - 1, at + 1]) { const nx = items[k] && items[k].querySelector('.media-tile-video'); if (ig._vis && nx) igVideo(nx, 'auto'); }
 }
 function igBehaviour(container) {
   if (!('IntersectionObserver' in window)) return;
