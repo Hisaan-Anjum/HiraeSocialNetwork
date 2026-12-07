@@ -356,8 +356,12 @@ function nightsSource() {
     { kind: 'feed', at: (x) => toMs(x.lastActivityAt), fetch: async (c) => { const r = await getFeed(c);
       return { items: groupMomentsBySession(r.moments).sort((a, b) => toMs(b.lastActivityAt) - toMs(a.lastActivityAt)), nextCursor: r.nextCursor }; } },
   ], { page: 10 });
+  // each batch ranked, not just newest first (founder 12-07): yours, then reviews and moments, fading over two days
+  const me = (window.getAuth && (window.getAuth() || {}).username) || '';
+  const nightScore = (g) => { const ageH = Math.max(0, (Date.now() - toMs(g.lastActivityAt)) / 3.6e6);
+    return (1 + ((g.participants || []).includes(me) ? 1.5 : 0) + Math.min(3, (g.reviews || []).length) + Math.min(2, (g.moments || []).length * 0.25)) * Math.pow(0.5, ageH / 48); };
   return { kind: 'night', at: (x) => toMs(x.lastActivityAt), fetch: async () => {
-    const items = (await tl.next()).map((x) => x.item).filter((g) => !seen.has(g.clientSessionId) && seen.add(g.clientSessionId));
+    const items = (await tl.next()).map((x) => x.item).filter((g) => !seen.has(g.clientSessionId) && seen.add(g.clientSessionId)).sort((a, b) => nightScore(b) - nightScore(a));
     return { items, nextCursor: tl.done ? null : 'more' };
   } };
 }

@@ -150,8 +150,24 @@ async function togglePageFollow(btn) {
   catch (err) { set(on); window.alert(err.message || 'Could not do that.'); }
 }
 
+// Posts that were really on screen (half of the card for a second) are told to the server in batches, so the feed can put
+// them behind what's new next time (founder 12-07, as Instagram does). Your own posts aren't counted.
+const seenQ = new Set(), seenSent = new Set(); let seenT = 0;
+const flushSeen = () => { clearTimeout(seenT); seenT = 0; if (!seenQ.size || !window.apiRequest) return; const ids = [...seenQ].slice(0, 60); ids.forEach((i) => { seenQ.delete(i); seenSent.add(i); });
+  window.apiRequest('/api/posts/seen', { method: 'POST', body: JSON.stringify({ ids }), keepalive: true }).catch(() => {}); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSeen(); });
+function watchSeen(container) {
+  if (!('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver((es) => es.forEach((en) => { const c = en.target;
+    if (en.isIntersecting) { c._seenT = setTimeout(() => { const id = Number(c.dataset.postId); io.unobserve(c);
+      if (id && !seenSent.has(id)) { seenQ.add(id); if (!seenT) seenT = setTimeout(flushSeen, 4000); } }, 1000); }
+    else clearTimeout(c._seenT); }), { threshold: 0.5 });
+  const watch = () => container.querySelectorAll('.post-card:not([data-seen-io])').forEach((c) => { c.dataset.seenIo = '1'; if (c.dataset.postOwner !== ((window.getAuth && window.getAuth()) || {}).username) io.observe(c); });
+  new MutationObserver(watch).observe(container, { childList: true, subtree: true }); watch();
+}
+
 export function attachPostCardHandlers(container, { onDeleted } = {}) {
-  mediaBehaviour(container);
+  mediaBehaviour(container); watchSeen(container);
   container.addEventListener('click', async (e) => {
     const card = e.target.closest('.post-card');
     if (!card) return;
