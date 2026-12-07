@@ -2,6 +2,7 @@
 // profile and groups"). Without one: the favourite film's blurred art (a person) or the theme (a group).
 import { icon } from '../lib/icons.js';
 import { escapeHtml } from '../lib/util.js';
+import { cropImage } from './cropDialog.js';
 
 /** The inside of a .ph-cover: the chosen picture, else the film art; and, for whoever may change it, the button. */
 export function coverInner({ coverUrl, artUrl, editable }) {
@@ -10,16 +11,6 @@ export function coverInner({ coverUrl, artUrl, editable }) {
     ${editable ? `<span class="ph-cover-acts">${coverUrl ? '<button type="button" class="ph-cover-edit" data-cover-remove>Remove</button>' : ''}
       <button type="button" class="ph-cover-edit" data-cover-edit>${icon('camera', 15)} ${coverUrl ? 'Change cover' : 'Add a cover'}</button></span>
       <input type="file" accept="image/jpeg,image/png,image/webp" hidden data-cover-file>` : ''}`;
-}
-
-// A wide picture, cropped to 3:1 and no wider than 1500 px, as a JPEG.
-async function toCover(file) {
-  const img = await createImageBitmap(file);
-  const W = Math.min(1500, img.width); const H = Math.round(W / 3);
-  const srcH = Math.min(img.height, Math.round(img.width / 3)); const srcW = Math.round(srcH * 3);
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  c.getContext('2d').drawImage(img, (img.width - srcW) / 2, (img.height - srcH) / 2, srcW, srcH, 0, 0, W, H);
-  return c.toDataURL('image/jpeg', 0.84);
 }
 
 /** Wire the button inside `root`: choose (or remove) the cover, PUT it to `endpoint`, then `after()`. */
@@ -32,8 +23,10 @@ export function wireCover(root, endpoint, after) {
     window.apiRequest(endpoint, { method: 'PUT', body: JSON.stringify({ image: null }) }).then(after).catch((x) => window.alert(x.message)); });
   input.addEventListener('change', async () => {
     const f = input.files && input.files[0]; input.value = ''; if (!f) return;
+    // the part the cover shows, chosen by them (founder 12-07), 3:1 like the cover itself
+    const image = await cropImage(f, { w: 1500, h: 500, title: 'Position your cover' }); if (!image) return;
     btn.disabled = true; btn.textContent = 'Saving…';
-    try { await window.apiRequest(endpoint, { method: 'PUT', body: JSON.stringify({ image: await toCover(f) }) }); after(); }
+    try { await window.apiRequest(endpoint, { method: 'PUT', body: JSON.stringify({ image }) }); after(); }
     catch (x) { window.alert(x.message || 'Could not save the cover.'); btn.disabled = false; btn.textContent = 'Change cover'; }
   });
 }

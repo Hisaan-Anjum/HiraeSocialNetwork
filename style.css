@@ -4259,3 +4259,10 @@ button.gr-faces span { margin-left: 18px; font-size: 13.5px; font-weight: 600; c
    the picture, still one line; on the narrowest phones Settings is its gear alone */
 @media (max-width: 600px) { .ph-group .ph-row { flex-wrap: wrap; } .ph-group .ph-actions { width: 100%; justify-content: flex-start; padding-top: 12px; } }
 @media (max-width: 400px) { .ph-group .ph-actions .ph-lbl { display: none; } }
+/* the crop dialog (cover pictures; founder 12-07) */
+.crop-card { height: auto; max-height: 92vh; padding-bottom: 16px; }
+.crop-hint { margin: 0 20px 10px; color: var(--ink-dim); font-size: 13.5px; }
+.crop-frame { position: relative; margin: 0 16px; overflow: hidden; border-radius: 14px; background: #000; touch-action: none; cursor: grab; }
+.crop-frame img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; user-select: none; -webkit-user-drag: none; }
+.crop-range { width: calc(100% - 32px); margin: 14px 16px 4px; accent-color: var(--accent, #d61f69); }
+.crop-acts { display: flex; justify-content: flex-end; gap: 8px; padding: 8px 16px 0; }
