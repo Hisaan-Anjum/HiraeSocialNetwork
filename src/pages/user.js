@@ -229,6 +229,7 @@ function renderHeader(profile) {
 
   renderAbout(profile);
   if (profile.isMe && location.hash === '#about') document.querySelector('#pageAbout [data-about="edit"]')?.click();   // from the page-strength steps
+  if (profile.isMe && location.hash === '#photo') setTimeout(() => { const b = document.querySelector('#profileAvatarWrap .avatar-edit-btn'); if (b) { b.scrollIntoView({ block: 'center' }); b.click(); } }, 300);   // a picker can't open without a tap: the picture's menu does
   // Your own profile is where you manage your picture — same page a viewer
   // sees, so what you set is exactly what they get.
   if (profile.isMe) {

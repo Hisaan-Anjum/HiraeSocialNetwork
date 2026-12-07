@@ -4286,3 +4286,16 @@ body.cd-open .nudge-pop { visibility: hidden; pointer-events: none; }
 /* the discovery cards look the same in the app and on the site (founder 12-07): magenta heading icon, 44 px rounded buttons */
 .pf-head > .ico, .pf-head > svg { color: var(--accent, #d61f69); flex: none; }
 .disc-acts .btn { min-height: 44px; padding: 0 18px; border-radius: 12px; font-size: 14px; }
+/* ── nothing wider than the screen (founder 12-07: "nothing should overflow") ───────────────────────────── */
+html, body { overflow-x: clip; }   /* the safety net; the rules below fix the causes */
+/* a post's name line: the name and handle shorten, the chips beside them never push the card out */
+.pc-name { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.pc-name > .user-link, .pc-name > .pc-handle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-name > .user-link { flex: 0 1 auto; } .pc-name > .pc-handle { flex: 0 100 auto; }
+.pc-name > :not(.user-link):not(.pc-handle) { flex: none; }
+/* a page's header buttons on a phone: their own line under the picture, wrapping only if they truly don't fit */
+@media (max-width: 600px) { .ph-row { flex-wrap: wrap; height: auto; } .ph-actions { width: 100%; justify-content: flex-start; flex-wrap: wrap !important; } }
+/* grids and lists whose items held their content's width */
+.ms-chooser-grid { grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 1fr)); }
+.ms-chooser-card, .gr-mem > *, .gr-body > *, .gr-panel { min-width: 0; }
+.gr-mem-name b, .gr-mem-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }

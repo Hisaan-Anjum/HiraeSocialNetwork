@@ -584,6 +584,9 @@
       // saw "Who do you want to watch with?", so "19 reached step 1, 7 reached step 2" counted people who never started.
       // forkMeet's own showStep(1) above is the honest one.
       showStep(on && !fork ? 1 : 0);
+      // from "Your page is …% ready" (founder 12-07): straight to the films or the genres
+      if (!fork && (location.hash === '#favorites' || location.hash === '#genres')) { if ($('form').classList.contains('wizard')) showStep(2);
+        setTimeout(() => { const el = location.hash === '#favorites' ? $('titleIn') : $('genres'); el.scrollIntoView({ block: 'center' }); if (el.focus) el.focus(); }, 350); }
     }
     function showStep(n) {
       step = n; const wiz = $('form').classList.contains('wizard');

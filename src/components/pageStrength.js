@@ -29,11 +29,11 @@ export function strengthSteps(profile) {
   const t = profile.taste || { favorites: [], genres: [] };
   const me = `user.html?u=${encodeURIComponent(profile.username)}`;
   return [
-    { done: !!profile.avatarUrl, label: 'Add a photo', href: me },
-    { done: !!profile.about, label: 'Write an About', href: `${me}#about` },
-    { done: t.favorites.length >= 3, label: 'Pick 3 favourite films', href: 'watch-profile.html' },
-    { done: t.genres.length >= 1, label: 'Choose your genres', href: 'watch-profile.html' },
-    { done: (profile.counts && profile.counts.posts) > 0, label: 'Write a first post', href: 'memories.html#compose' },
+    { done: !!profile.avatarUrl, label: 'Add a photo', href: `${me}#photo`, step: 'photo' },
+    { done: !!profile.about, label: 'Write an About', href: `${me}#about`, step: 'about' },
+    { done: t.favorites.length >= 3, label: 'Pick 3 favourite films', href: 'watch-profile.html#favorites', step: 'films' },
+    { done: t.genres.length >= 1, label: 'Choose your genres', href: 'watch-profile.html#genres', step: 'genres' },
+    { done: (profile.counts && profile.counts.posts) > 0, label: 'Write a first post', href: 'memories.html#compose', step: 'post' },
   ];
 }
 
@@ -48,6 +48,20 @@ export function renderStrength(profile, { home = false } = {}) {
     <div class="pg-strength-top"><b>Your page is ${pct}% ready</b>${home ? `<button type="button" class="icon-btn pg-strength-x" aria-label="Hide for a week">${icon('x', 16)}</button>` : ''}</div>
     <div class="pg-strength-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pct}%"></span></div>
     <div class="pg-strength-sub">A full page tells people who they’d be watching with.</div>
-    <div class="pg-strength-steps">${next.map((s) => `<a class="pg-add" href="${s.href}">${icon('plus', 14)} ${s.label}</a>`).join('')}</div>
+    <div class="pg-strength-steps">${next.map((s) => `<a class="pg-add" href="${s.href}" data-step="${s.step}">${icon('plus', 14)} ${s.label}</a>`).join('')}</div>
   </div>`;
 }
+
+// Each step does its thing right where you are when it can (founder 12-07: "clicking these does nothing" — a link to the
+// page you're already on, or one that only changes the #, goes nowhere): the photo picker, the About editor, the post box.
+// Otherwise the link goes to the page, which opens the same thing from its # (user.js, memories.js, watch-profile.html).
+document.addEventListener('click', (e) => {
+  const a = e.target.closest && e.target.closest('.pg-add[data-step]'); if (!a) return;
+  const here = (() => { const u = new URL(a.href, location.href); return u.pathname === location.pathname && u.search === location.search; })();
+  const step = a.dataset.step; let done = false;
+  if (step === 'photo') { const f = document.querySelector('#profileAvatarWrap .avatar-file-input, #feedAvatarWrap .avatar-file-input'); if (f) { f.click(); done = true; } }
+  else if (step === 'about') { const b = document.querySelector('#pageAbout [data-about="edit"]'); if (b) { b.scrollIntoView({ block: 'center' }); b.click(); done = true; } }
+  else if (step === 'post') { const t = document.querySelector('.cmp-text'); if (t) { t.scrollIntoView({ block: 'center' }); t.focus(); done = true; } }
+  if (done || here) e.preventDefault();
+  if (!done && here) location.reload();
+});
