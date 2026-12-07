@@ -16,7 +16,7 @@ async function render() {
   document.title = tag ? `#${tag} — Herae` : 'Hashtags — Herae';
   root.innerHTML = `
     <div class="tg-head"><div class="page-title">${tag ? `#${escapeHtml(tag)}` : 'Trending on Herae'}</div>
-      <div class="page-sub">${tag ? 'Posts with this hashtag, newest first.' : 'The hashtags people are using this week. Add one to your post with #.'}</div></div>
+      <div class="page-sub">${tag ? 'Posts with this hashtag: from people you know and the most loved first.' : 'The hashtags people are using this week. Add one to your post with #.'}</div></div>
     <div class="tg-trend" hidden><div class="tg-h">${icon('zap', 15)} Trending</div><div class="tg-chips"></div></div>
     <div class="tg-feed feed-list"></div><div class="tg-sentinel" aria-hidden="true"></div>`;
   apiRequest('/api/posts/tags/trending').then((r) => {
