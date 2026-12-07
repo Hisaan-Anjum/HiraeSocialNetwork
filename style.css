@@ -4283,3 +4283,6 @@ body.cd-open .nudge-pop { visibility: hidden; pointer-events: none; }
 .gr-film-where div { display: flex; flex-wrap: wrap; gap: 6px; }
 .gr-where { border: 1px solid var(--border); background: transparent; color: var(--ink); border-radius: 999px; padding: 6px 12px; font-weight: 600; font-size: 13px; font-family: inherit; cursor: pointer; min-height: 0; }
 .gr-where.is-on { background: var(--accent, #d61f69); border-color: transparent; color: #fff; }
+/* the discovery cards look the same in the app and on the site (founder 12-07): magenta heading icon, 44 px rounded buttons */
+.pf-head > .ico, .pf-head > svg { color: var(--accent, #d61f69); flex: none; }
+.disc-acts .btn { min-height: 44px; padding: 0 18px; border-radius: 12px; font-size: 14px; }

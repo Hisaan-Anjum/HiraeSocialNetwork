@@ -99,7 +99,9 @@
   .wp-adult { margin: 10px 2px 22px; font-size: 13px; color: var(--h-text-2); }
   /* Your header (founder 11-02): the Home card, here too, with the way to your Herae page; account settings at the end. */
   .wph { margin: 0 0 22px; border-radius: 22px; overflow: hidden; background: var(--h-surface, #fff); border: 1px solid var(--h-line); }
-  .wph-cover { height: 96px; background: linear-gradient(120deg, #FF7A59, #D61F69 50%, #7C3AED); }
+  .wph-cover { position: relative; height: 96px; background: linear-gradient(120deg, #FF7A59, #D61F69 50%, #7C3AED) center / cover no-repeat; }
+  .wph-cover-btn { position: absolute; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 0; border-radius: 999px;
+    background: rgba(0,0,0,.45); color: #fff; font-weight: 600; font-size: 12.5px; font-family: inherit; cursor: pointer; }
   .wph-body { padding: 0 20px 18px; }
   .wph-row { display: flex; align-items: flex-start; justify-content: space-between; height: 52px; }
   .wph-av { width: 92px; height: 92px; margin-top: -46px; border-radius: 50%; border: 4px solid var(--h-surface, #fff); background: var(--h-surface-2, #EEECF0); overflow: hidden; display: grid; place-items: center; box-shadow: 0 0 0 1px var(--h-line); }
@@ -134,7 +136,7 @@
   <main class="h-page" id="main">
     <!-- founder 12-06: the same header as every page (cover, picture with one hairline, name, handle · level · online, numbers) -->
     <section class="wph" id="me" hidden>
-      <div class="wph-cover"></div>
+      <div class="wph-cover" id="meCover"><button type="button" class="wph-cover-btn" id="meCoverBtn">Change cover</button><input type="file" accept="image/jpeg,image/png,image/webp" hidden id="meCoverIn"></div>
       <div class="wph-body">
         <div class="wph-row"><div class="wph-av" id="meAv"></div><a class="wph-btn" id="mePage" href="#">Your page</a></div>
         <h2 class="wph-name" id="meName"></h2>
@@ -318,6 +320,13 @@
       at('meName').textContent = p.displayName || p.username; at('meHandle').textContent = '@' + p.username;
       if (p.level) { at('meLv').textContent = `Lv ${p.level.n} · ${p.level.name}`; at('meLv').className = `wph-lv lv-${Math.min(p.level.n, 7)}`; at('meLv').hidden = false; }
       at('meS').textContent = Number(p.counts.nights || 0).toLocaleString(); at('meM').textContent = p.counts.posts || 0; at('meR').textContent = p.counts.popcorn || 0;
+      // your cover, as on your page, changeable here too (founder 12-07): picked, positioned in its 3:1 frame, then sent
+      const paintCover = (u) => { at('meCover').style.backgroundImage = u ? `url("${String(u).replace(/["\\]/g, '')}")` : ''; at('meCoverBtn').textContent = u ? 'Change cover' : 'Add a cover'; };
+      paintCover(p.coverUrl);
+      at('meCoverBtn').onclick = () => at('meCoverIn').click();
+      at('meCoverIn').onchange = async () => { const f = at('meCoverIn').files && at('meCoverIn').files[0]; at('meCoverIn').value = ''; if (!f || !window.wpCrop) return;
+        const image = await window.wpCrop(f, { w: 1500, h: 500, title: 'Position your cover' }); if (!image) return;
+        try { const r = await apiRequest('/api/me/cover', { method: 'PUT', body: JSON.stringify({ image }) }); paintCover(r.coverUrl); } catch (x) { alert(x.message || 'Could not save the cover.'); } };
       at('me').hidden = false;
     } catch (e) { /* offline: the page works without it */ }
   })();
@@ -715,9 +724,11 @@
     });
 
     // The cropper: 4:5 frame, drag to pan, slider (or wheel) to zoom; output 1080×1350 JPEG, re-compressed if large.
-    function cropPhoto(file) {
+    // size: the frame and the output (default the 4:5 photos; the header's cover asks for 1500×500)
+    function cropPhoto(file, { w: OW = 1080, h: OH = 1350, title } = {}) {
       return new Promise((resolve) => {
         const url = URL.createObjectURL(file); const img = $('cropImg'); const stage = $('cropStage'); const zoom = $('cropZoom');
+        stage.style.aspectRatio = `${OW} / ${OH}`; stage.style.width = OW > OH ? 'min(86vw, 520px)' : ''; if (title) $('cropTitle').textContent = title;
         let W, H, base, x = 0, y = 0, z = 1, drag = null;
         const clamp = () => { const s = base * z; x = Math.min(0, Math.max(W - img.naturalWidth * s, x)); y = Math.min(0, Math.max(H - img.naturalHeight * s, y)); };
         const draw = () => { clamp(); img.style.transform = `translate(${x}px, ${y}px) scale(${base * z})`; };
@@ -730,11 +741,11 @@
         const zoomTo = (nz) => { const cx = W / 2, cy = H / 2; const k = nz / z; x = cx - (cx - x) * k; y = cy - (cy - y) * k; z = nz; draw(); };
         zoom.oninput = () => zoomTo(+zoom.value);
         stage.onwheel = (e) => { e.preventDefault(); const nz = Math.min(3, Math.max(1, z * (e.deltaY < 0 ? 1.08 : 0.93))); zoom.value = nz; zoomTo(nz); };
-        const done = (v) => { $('cropDlg').close(); URL.revokeObjectURL(url); resolve(v); };
+        const done = (v) => { $('cropDlg').close(); URL.revokeObjectURL(url); if (title) { $('cropTitle').textContent = 'Position your photo'; stage.style.aspectRatio = ''; stage.style.width = ''; } resolve(v); };
         $('cropCancel').onclick = () => done(null);
         $('cropDlg').onclose = () => resolve(null);
         $('cropUse').onclick = () => {
-          const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const k = 1080 / W;
+          const c = document.createElement('canvas'); c.width = OW; c.height = OH; const k = OW / W;
           const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high';
           ctx.drawImage(img, x * k, y * k, img.naturalWidth * base * z * k, img.naturalHeight * base * z * k);
           let q = 0.86, out = c.toDataURL('image/jpeg', q);
@@ -744,6 +755,7 @@
         img.src = url; $('cropDlg').showModal();
       });
     }
+    window.wpCrop = cropPhoto;   // the header's cover uses it too
   })();
   </script>
 </body>
