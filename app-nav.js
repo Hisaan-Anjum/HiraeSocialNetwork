@@ -140,21 +140,24 @@
   const css = `
   /* the plan bar (founder 12-07: "make them look very good"): metallic gold for a paid plan, a soft blush with its hours and an
      Upgrade pill for free, a quiet lilac for a gift */
-  .an-plan { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 40px; padding: 6px 16px;
-    background: linear-gradient(90deg, #FFF7FA, #FFE9F2 55%, #FFF3F8); color: #3B1D2C; border-bottom: 1px solid #F6D3E2; font: 500 13px/1.3 inherit; letter-spacing: .1px; }
-  .an-plan b { font-weight: 800; }
+  /* left, small and quiet (founder 12-07: the text was "way too big" and centred — the font shorthand with "inherit" was invalid,
+     so the page's own size showed); in line with the page's content on a wide screen */
+  .an-plan { position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-height: 34px;
+    padding: 5px max(16px, calc((100vw - 1120px) / 2)); background: linear-gradient(90deg, #FFF7FA, #FFE9F2 55%, #FFF3F8); color: #3B1D2C;
+    border-bottom: 1px solid #F6D3E2; font-size: 12.5px; font-weight: 500; line-height: 1.3; letter-spacing: .15px; }
+  .an-plan b { font-weight: 700; }
   .an-plan-txt { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
   .an-plan-meter { height: 4px; border-radius: 999px; background: rgba(214, 31, 105, .14); overflow: hidden; max-width: 240px; }
   .an-plan-meter > i { display: block; height: 100%; border-radius: inherit; background: #D61F69; }
   /* Plus (founder 12-07, twice: the gold bar "looks cheap"): quiet dark ink, gold only in the details — the name, the star, a hairline */
-  .an-plan-star { flex: none; color: #E8C36A; font-size: 13px; line-height: 1; text-shadow: 0 0 10px rgba(232, 195, 106, .45); }
+  .an-plan-star { flex: none; color: #E8C36A; font-size: 11px; line-height: 1; text-shadow: 0 0 10px rgba(232, 195, 106, .45); }
   .an-plan.is-paid { color: #D9CFC4; border-bottom: 1px solid rgba(212, 175, 55, .45); font-weight: 400;
     background: linear-gradient(90deg, #120E16, #1F1620 50%, #120E16); }
   .an-plan.is-paid b { font-weight: 700; letter-spacing: .3px; background: linear-gradient(100deg, #B8892B, #F3DC9B 45%, #D4A84B 70%, #F0D58C);
     -webkit-background-clip: text; background-clip: text; color: transparent; }
   .an-plan.is-gift { background: linear-gradient(90deg, #F8F5FF, #EFE8FF); color: #34245A; border-bottom-color: #E2D8FA; }
   [data-theme="dark"] .an-plan:not(.is-paid) { background: linear-gradient(90deg, #1B1620, #241A26); color: #F8FAFC; border-bottom-color: #33283A; }
-  .an-plan-cta { flex: none; padding: 6px 16px; border-radius: 999px; background: #D61F69;   /* the plain button (founder 12-07: no orange gradients) */ color: #fff !important; text-decoration: none; font-weight: 700; font-size: 12.5px;
+  .an-plan-cta { flex: none; margin-left: auto; padding: 5px 14px; border-radius: 999px; background: #D61F69;   /* the plain button (founder 12-07: no orange gradients) */ color: #fff !important; text-decoration: none; font-weight: 700; font-size: 12.5px;
     box-shadow: 0 2px 8px rgba(214, 31, 105, .35); }
   body.has-app-nav > .topbar, body.has-app-nav > header.h-topbar, body.has-app-nav .topbar:not(.an-top) { display: none !important; }
   .an-top { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 8px; height: 60px; padding: 0 max(16px, calc((100vw - 1120px) / 2));

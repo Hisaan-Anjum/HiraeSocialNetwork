@@ -51,7 +51,7 @@ function playIn(ig) {
     if (ig._vis && k === at) { v.preload = 'auto'; v.muted = !window.heraeSoundOn; sl.querySelector('.pc-mute').innerHTML = SPK(!!window.heraeSoundOn); v.play().catch(() => {}); } else v.pause(); });
 }
 function mediaBehaviour(container) {
-  const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((en) => { en.target._vis = en.isIntersecting; playIn(en.target); }), { threshold: 0.6 }) : null;
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((en) => { en.target._vis = en.isIntersecting; playIn(en.target); }), { threshold: 0.5 }) : null;
   // a screen and a half ahead the first clip starts loading, so it plays the moment it's reached
   const near = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((en) => { if (!en.isIntersecting) return;
     const v = en.target.querySelector('video'); if (v && v.preload === 'none') v.preload = 'metadata'; near.unobserve(en.target); }), { rootMargin: '100% 0px' }) : null;   // its start only (see carousel.js)
@@ -60,7 +60,10 @@ function mediaBehaviour(container) {
   const shape = (el) => { const m = el.querySelector('.pc-slide img, .pc-slide video'); if (!m) return;
     const set = () => { const w = m.naturalWidth || m.videoWidth, h = m.naturalHeight || m.videoHeight; if (w && h) el.style.setProperty('--ig-ar', String(Math.min(1.91, Math.max(0.8, w / h)))); };
     if ((m.naturalWidth || m.videoWidth)) set(); else m.addEventListener(m.tagName === 'VIDEO' ? 'loadedmetadata' : 'load', set, { once: true }); };
-  const watch = () => container.querySelectorAll('.pc-ig:not([data-io])').forEach((el) => { el.dataset.io = '1'; shape(el); if (io) io.observe(el); if (near) near.observe(el); });
+  // half a screen before it arrives, the clip in front loads in full: it plays the moment it's reached (founder 12-07)
+  const soon = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((en) => { if (!en.isIntersecting) return;
+    const v = en.target.querySelectorAll('.pc-slide')[slideAt(en.target.querySelector('.pc-track'))]?.querySelector('video'); if (v) v.preload = 'auto'; }), { rootMargin: '50% 0px' }) : null;
+  const watch = () => container.querySelectorAll('.pc-ig:not([data-io])').forEach((el) => { el.dataset.io = '1'; shape(el); if (io) io.observe(el); if (near) near.observe(el); if (soon) soon.observe(el); });
   new MutationObserver(watch).observe(container, { childList: true, subtree: true }); watch();
   container.addEventListener('scroll', (e) => {   // swiping: the counter, the dots, and which video plays
     const t = e.target; if (!t.classList || !t.classList.contains('pc-track')) return;
