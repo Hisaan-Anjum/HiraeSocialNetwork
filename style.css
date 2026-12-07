@@ -3983,14 +3983,6 @@ html body .avatar-img { inset: 0 !important; width: 100% !important; height: 100
 .gr-search input { width: 100%; box-sizing: border-box; height: 46px; padding: 0 16px 0 44px; border-radius: 999px; border: 1px solid var(--border); background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238E95B2' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") 16px center / 18px no-repeat; color: var(--ink); font: 400 15px/1 var(--font-sans, inherit); }
 .gr-search input:focus { outline: none; border-color: rgba(var(--accent-rgb, 214, 31, 105), .5); box-shadow: 0 0 0 3px rgba(var(--accent-rgb, 214, 31, 105), .15); }
 .gr-why { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--accent, #d61f69); }
-.gfy-card { padding: 16px !important; }
-.gfy-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
-.gfy-row:first-of-type { border-top: 0; }
-.gfy-main { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; color: inherit; text-decoration: none; }
-.gfy-main .gr-mark { width: 42px; height: 42px; border-radius: 12px; font-size: 18px; }
-.gfy-text { display: grid; gap: 2px; min-width: 0; } .gfy-text b { font-size: 14.5px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gfy-text small { font-size: 12.5px; color: var(--accent, #d61f69); font-weight: 600; }
-.gfy-join { min-height: 34px !important; padding: 0 16px !important; border-radius: 999px !important; font-weight: 700; flex: none; }
 @media (max-width: 600px) { .gr-card { flex-wrap: nowrap; align-items: center; } .gr-join { width: auto; min-height: 36px !important; padding: 0 14px !important; } .gr-card-about { -webkit-line-clamp: 2; } }
 
 /* ── Community nudges (founder 12-06): Today on Herae, the pop-up, the Nudge menu ─────────────────────────── */
@@ -4147,13 +4139,14 @@ button.gr-faces span { margin-left: 18px; font-size: 13.5px; font-weight: 600; c
 .pymk-btn { width: 100%; justify-content: center; min-height: 34px !important; padding: 0 10px !important; font-size: 13px !important; }
 /* ✕ on suggestions, Pages on Home, page posts and cards (founder 12-06) */
 .pymk { position: relative; }
-.pymk-x, .gfy-x, .gr-x { border: 0; background: transparent; color: var(--ink-faint, var(--ink-dim)); cursor: pointer; border-radius: 50%; display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; }
+.pymk-x, .gr-x { border: 0; background: transparent; color: var(--ink-faint, var(--ink-dim)); cursor: pointer; border-radius: 50%; display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; }
 .pymk-x { position: absolute; top: 6px; right: 6px; }
-.pymk-x:hover, .gfy-x:hover, .gr-x:hover { background: var(--bg-2); color: var(--ink); }
-.gfy-row { position: relative; }
-.gfy-x { flex: none; margin-right: 2px; }
+.pymk-x:hover, .gr-x:hover { background: var(--bg-2); color: var(--ink); }
 .gr-x { flex: none; }
 .pymk-mark { width: 64px; height: 64px; border-radius: 18px; font-size: 26px; overflow: hidden; }
+.pymk-new { justify-content: center; color: var(--ink); text-decoration: none; min-height: 170px; }
+.pymk-new b { font-size: 14px; }
+.pymk-plus { display: grid; place-items: center; background: rgba(var(--accent-rgb, 214, 31, 105), .1); color: var(--accent, #d61f69); }
 .pymk-mark img, .pc-page-mark img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pc-page-mark { width: 44px; height: 44px; flex: none; border-radius: 12px; display: grid; place-items: center; background: var(--grad-cta); color: #fff; font-weight: 800; font-size: 18px; text-decoration: none; overflow: hidden; }
 /* This week's movie nights, and celebrations (Herae Play, 12-06) */

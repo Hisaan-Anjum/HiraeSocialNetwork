@@ -83,21 +83,20 @@ if (auth) {
 
   attachPostCardHandlers(contentEl);
   contentEl.addEventListener('click', async (e) => {   // ✕ on a suggestion (founder 12-06): gone, and never suggested again
-    const px = e.target.closest('[data-pymk-hide]'); const gx = e.target.closest('[data-ghide]'); const pf = e.target.closest('[data-pfollow]');
+    const px = e.target.closest('[data-pymk-hide]'); const gx = e.target.closest('[data-ghide]');
     if (px) { px.closest('.pymk').remove(); window.apiRequest('/api/users/suggestions/hide', { method: 'POST', body: JSON.stringify({ username: px.dataset.pymkHide }) }).catch(() => {}); return; }
-    if (gx) { (gx.closest('.pymk') || gx.closest('.gfy-row')).remove(); window.apiRequest(`/api/groups/${encodeURIComponent(gx.dataset.ghide)}/hide`, { method: 'POST' }).catch(() => {}); return; }
-    if (pf) { pf.disabled = true; try { await window.apiRequest(`/api/groups/${encodeURIComponent(pf.dataset.pfollow)}/join`, { method: 'POST' }); pf.textContent = 'Following'; } catch (err) { pf.disabled = false; } }
+    if (gx) { gx.closest('.pymk').remove(); window.apiRequest(`/api/groups/${encodeURIComponent(gx.dataset.ghide)}/hide`, { method: 'POST' }).catch(() => {}); return; }
   });
   contentEl.addEventListener('click', async (e) => {   // People you may know: a friend request in one tap
     const b = e.target.closest('[data-pymk-add]'); if (!b) return;
     b.disabled = true;
     try { await window.requestContact(b.dataset.pymkAdd); b.textContent = 'Requested'; } catch (err) { b.disabled = false; window.alert(err.message); }
   });
-  contentEl.addEventListener('click', async (e) => {   // "Groups for you": join in one tap, then open it
+  contentEl.addEventListener('click', async (e) => {   // Groups / Pages you might like: join or follow in one tap, stay in the feed
     const b = e.target.closest('[data-gjoin]'); if (!b) return;
     b.disabled = true;
     try { const r = await window.apiRequest(`/api/groups/${encodeURIComponent(b.dataset.gjoin)}/join`, { method: 'POST' });
-      if (r.state === 'member') location.href = `groups.html?g=${encodeURIComponent(b.dataset.gjoin)}`; else b.textContent = 'Requested'; }
+      b.textContent = r.state === 'member' ? b.dataset.done : 'Requested'; }
     catch (err) { b.disabled = false; }
   });
   document.querySelectorAll('.feed-scope-tab').forEach((tab) => {
@@ -297,7 +296,6 @@ function renderTopCreators(list) {
     <div class="tc-foot">Post something people love and you could be here next week.</div></section>`;
 }
 
-// Groups for you (founder 12-06): the top three from your Groups ranking, each with why, one tap to join.
 // The discovery cards: always something, even with nothing to suggest (then the way to start one).
 let disc = { people: [], groups: [], pages: [], browse: [], shown: new Set() };
 function discoveryCard(kind) {
@@ -305,9 +303,9 @@ function discoveryCard(kind) {
   if (kind === 'people') return disc.people.length ? renderPeopleRow(disc.people, 'People you may know', true)
     : disc.browse.length ? renderPeopleRow(disc.browse, 'People on Herae', false)
     : ctaCard('userPlus', 'Bring your people', 'Herae is better with the people you watch with. Send your link; whoever opens it is connected to you.', 'refer.html', 'Invite friends', 'search.html', 'Find people');
-  if (kind === 'groups') return disc.groups.length ? renderGroupsCard(disc.groups)
+  if (kind === 'groups') return disc.groups.length ? renderCommunityRow(disc.groups, false)
     : ctaCard('users', 'Groups for the films you love', 'Horror Fridays, Ghibli lovers, a film club: post, talk films and schedule watch nights together.', 'groups.html', 'See groups', 'groups.html#new', 'Start a group');
-  return disc.pages.length ? renderPagesRow(disc.pages)
+  return disc.pages.length ? renderCommunityRow(disc.pages, true)
     : ctaCard('star', 'Pages for clubs, cinemas and creators', 'Make a page for your film club, cinema or fan community. People follow it and your posts reach them.', 'pages.html', 'See pages', 'pages.html#new', 'Create a page');
 }
 function ctaCard(ic, title, text, href1, label1, href2, label2) {
@@ -326,22 +324,17 @@ function renderPeopleRow(list, title, add) {
     <a class="pf-all" href="search.html">${add ? 'Find more people' : 'All of People on Herae'} ${icon('chevronRight', 14)}</a></section>`;
 }
 
-// Pages you might like: follow in one tap, or ✕ to never see it suggested again.
-function renderPagesRow(list) {
-  return `<section class="feed-card pymk-card"><div class="pf-head">${icon('star', 18)} Pages you might like</div>
+// Groups and Pages you might like, as swipe cards like People you may know (founder 12-07): only ones you are not in yet,
+// ranked for you by the server; join/follow in one tap, ✕ to never see it again, and the way to start one as the last card.
+function renderCommunityRow(list, page) {
+  const base = page ? 'pages.html' : 'groups.html';
+  return `<section class="feed-card pymk-card"><div class="pf-head">${icon(page ? 'star' : 'users', 18)} ${page ? 'Pages' : 'Groups'} you might like</div>
     <div class="pymk-row">${list.map((g) => `<div class="pymk"><button type="button" class="pymk-x" data-ghide="${escapeHtml(g.slug)}" aria-label="Don’t suggest ${escapeHtml(g.name)}" title="Don’t suggest">${icon('x', 14)}</button>
-      <a class="pymk-main" href="pages.html?g=${encodeURIComponent(g.slug)}"><span class="gr-mark pymk-mark"${g.theme ? ` data-theme="${escapeHtml(g.theme)}"` : ''}>${g.logoUrl ? `<img src="${escapeHtml(g.logoUrl)}" alt="">` : escapeHtml((g.name || '?').trim().charAt(0).toUpperCase())}</span>
-        <b>${escapeHtml(g.name)}</b><small>${escapeHtml(g.why || `${g.category || 'Page'} · ${g.members} follower${g.members === 1 ? '' : 's'}`)}</small></a>
-      <button type="button" class="btn btn-primary pymk-btn" data-pfollow="${escapeHtml(g.slug)}">Follow</button></div>`).join('')}</div>
-    <a class="pf-all" href="pages.html">All pages ${icon('chevronRight', 14)}</a></section>`;
-}
-
-function renderGroupsCard(list) {
-  return `<section class="feed-card gfy-card"><div class="pf-head">${icon('users', 18)} Groups for you</div>
-    ${list.map((g) => `<div class="gfy-row"><button type="button" class="gfy-x" data-ghide="${escapeHtml(g.slug)}" aria-label="Don’t suggest ${escapeHtml(g.name)}" title="Don’t suggest">${icon('x', 14)}</button><a class="gfy-main" href="groups.html?g=${encodeURIComponent(g.slug)}"><span class="gr-mark" aria-hidden="true">${escapeHtml((g.name || '?').trim().charAt(0).toUpperCase())}</span>
-      <span class="gfy-text"><b>${escapeHtml(g.name)}</b><small>${escapeHtml(g.why || `${g.members} member${g.members === 1 ? '' : 's'}`)}</small></span></a>
-      <button type="button" class="btn btn-primary gfy-join" data-gjoin="${escapeHtml(g.slug)}">Join</button></div>`).join('')}
-    <a class="pf-all" href="groups.html">All groups ${icon('chevronRight', 14)}</a></section>`;
+      <a class="pymk-main" href="${base}?g=${encodeURIComponent(g.slug)}"><span class="gr-mark pymk-mark"${g.theme ? ` data-theme="${escapeHtml(g.theme)}"` : ''}>${g.logoUrl ? `<img src="${escapeHtml(g.logoUrl)}" alt="">` : escapeHtml((g.name || '?').trim().charAt(0).toUpperCase())}</span>
+        <b>${escapeHtml(g.name)}</b><small>${escapeHtml(g.why || (page ? `${g.category || 'Page'} · ${g.members} follower${g.members === 1 ? '' : 's'}` : `${g.members} member${g.members === 1 ? '' : 's'}`))}</small></a>
+      <button type="button" class="btn btn-primary pymk-btn" data-gjoin="${escapeHtml(g.slug)}" data-done="${page ? 'Following' : 'Joined'}">${page ? 'Follow' : 'Join'}</button></div>`).join('')}
+      <a class="pymk pymk-new" href="${base}#new"><span class="pymk-mark pymk-plus">${icon('plus', 26)}</span><b>${page ? 'Create a page' : 'Start a group'}</b></a></div>
+    <a class="pf-all" href="${base}">All ${page ? 'pages' : 'groups'} ${icon('chevronRight', 14)}</a></section>`;
 }
 
 // Nights for Home: your own and your friends' (and public ones), newest first, from the two night lists.
@@ -369,7 +362,7 @@ async function loadPosts(isFirstPage) {
       feed.next(),
       isFirstPage ? window.apiRequest('/api/parties/featured').then((r) => r.parties || []).catch(() => []) : [],
       isFirstPage ? window.getTopCreators().then((r) => r.creators || []).catch(() => []) : [],
-      isFirstPage ? window.apiRequest('/api/groups').then((r) => (r.groups || []).slice(0, 3)).catch(() => []) : [],
+      isFirstPage ? window.apiRequest('/api/groups').then((r) => (r.groups || []).slice(0, 10)).catch(() => []) : [],
       isFirstPage ? loadCommunity().catch(() => null) : null,   // Today on Herae: quests, streak, what to do now (founder 12-06)
       isFirstPage ? window.apiRequest('/api/users/suggestions').then((r) => r.people || []).catch(() => []) : [],
       isFirstPage ? window.apiRequest('/api/groups?kind=page').then((r) => (r.groups || []).slice(0, 10)).catch(() => []) : [],   // real Pages (founder 12-06)
