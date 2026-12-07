@@ -25,19 +25,33 @@
   <meta name="twitter:description" content="Groups for film lovers: post, talk films and watch together on a schedule.">
   <meta name="twitter:image" content="https://herae.app/og-image.png">
   <link rel="manifest" href="/manifest.webmanifest"><!-- iPhone push needs Home Screen + this (11-01) -->
+<link rel="stylesheet" href="h2.css">
 <style>
-  /* the people tabs, as social.html's on a phone (founder 12-07: opening Groups or Pages "removes the upper navigation") */
-  .gx-tabs { display: flex; gap: 6px; padding: 10px 12px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border);
-    position: sticky; top: calc(60px + var(--push-h, 0px)); background: var(--page-bg, #fff); z-index: 5; }
-  @media (max-width: 640px) { .gx-tabs { top: calc(56px + var(--push-h, 0px)); } }
-  .gx-tabs::-webkit-scrollbar { display: none; }
-  .gx-tab { flex: none; display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px;
-    color: var(--ink-dim); font-weight: 600; font-size: 13.5px; text-decoration: none; white-space: nowrap; }
-  .gx-tab[aria-current="page"] { background: linear-gradient(135deg, #D61F69, #FF7A59); color: #fff; border-color: transparent; }
+  /* the people tabs, exactly social.html's (founder 12-07: Groups and Pages must keep the same upper navigation, same style) */
+  .s-tabs { display: flex; gap: var(--h-1); padding: 0 max(var(--h-4), calc((100vw - 1120px) / 2)); border-bottom: 1px solid var(--h-line); position: sticky; top: calc(60px + var(--push-h, 0px)); background: var(--h-bg); z-index: 5; }
+  .s-tab { position: relative; min-height: var(--h-tap); padding: 0 var(--h-4); background: none; border: 0; color: var(--h-text-2); font: 600 var(--h-size-sm) var(--h-font-body); cursor: pointer; border-bottom: 2px solid transparent; }
+  .s-tab[aria-selected="true"] { color: var(--h-text); border-bottom-color: var(--h-accent); }
+  .s-badge { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 6px; border-radius: 9px; background: var(--h-coral); color: #1b0d09; font-size: 11px; line-height: 18px; text-align: center; }
+  .s-badge[hidden] { display: none; }
+  .s-tab { white-space: nowrap; }
+  .s-tab-link { display: inline-flex; align-items: center; text-decoration: none; color: var(--h-text-2) !important; }
+  @media (max-width: 640px) {
+    /* phones: the global bottom bar is the main nav; these become a row of pills under the header */
+    .s-tabs { top: calc(56px + var(--push-h, 0px)); gap: 8px; padding: 10px 16px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--h-line); }
+    .s-tabs::-webkit-scrollbar { display: none; }
+    /* "Watch parties" (10-30) made the row wider than a 390 px phone: tighter pills fit it there; narrower phones scroll,
+       and the fade at the right edge says so instead of a pill cut in half. */
+    .s-tabs { gap: 4px; padding: 10px 10px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent); }
+    .s-tab { min-height: 36px; padding: 0 10px; border: 1px solid var(--h-line-strong); border-radius: 999px; font-size: 13.5px; }
+    .s-tab[aria-selected="true"] { background: var(--grad-cta); color: #fff; border-color: transparent; }
+  }
+  .s-tab-link[aria-selected="true"] { color: var(--h-text) !important; border-bottom-color: var(--h-accent); }
+  .s-tabs, .s-tab { box-sizing: content-box; }   /* (style.css makes every box border-box; social.html has no style.css) */
+  @media (max-width: 640px) { .s-tab-link[aria-selected="true"] { color: #fff !important; } }
 </style>
 </head>
 <body>
-  <nav class="gx-tabs" aria-label="People"><a class="gx-tab" href="social.html#discover">New people</a><a class="gx-tab" href="social.html#matches">Matches</a><a class="gx-tab" href="social.html#parties">Watch parties</a><a class="gx-tab" href="groups.html" aria-current="page">Groups</a><a class="gx-tab" href="pages.html">Pages</a></nav>
+  <nav class="s-tabs" aria-label="People"><a class="s-tab s-tab-link" href="social.html#discover">New people</a><a class="s-tab s-tab-link" href="social.html#matches">Matches</a><a class="s-tab s-tab-link" href="social.html#parties">Watch parties</a><a class="s-tab s-tab-link" href="groups.html" aria-selected="true">Groups</a><a class="s-tab s-tab-link" href="pages.html">Pages</a></nav>
   <div class="page-wrap gr-wrap" id="groupsRoot">
     <div class="spinner-text">Loading groups…</div>
   </div>

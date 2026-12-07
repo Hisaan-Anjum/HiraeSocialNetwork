@@ -781,7 +781,7 @@ a:hover { text-decoration: underline; }
   width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border);
   background: rgba(22, 18, 26,0.75); color: #fff; cursor: pointer; font-size: 16px;
   display: flex; align-items: center; justify-content: center;
-  opacity: 0; transition: opacity 0.15s ease;
+  opacity: 1; transition: opacity 0.15s ease;   /* always there, never only on hover (founder 12-07) */
 }
 .carousel:hover .carousel-arrow { opacity: 1; }
 .carousel-arrow-prev { left: -4px; }
@@ -4234,10 +4234,10 @@ button.gr-faces span { margin-left: 18px; font-size: 13.5px; font-weight: 600; c
 .carousel-ig .media-tile-video.is-live .media-tile-play, .carousel-ig .media-tile-video.is-live .media-tile-poster { opacity: 0; }
 .carousel-ig .media-tile-play { z-index: 2; }
 .carousel-ig .carousel-item-bar { position: absolute; top: 10px; left: 10px; z-index: 3; }
-.carousel-ig .carousel-item-caption { background: var(--card); padding: 8px 20px 0; }
+.carousel-ig .carousel-item-caption { margin: 10px 20px 2px !important; max-width: calc(100% - 40px) !important; }   /* the pill in line with the card's words (founder 12-07: the photo booth caption had no margins) */
+@media (max-width: 640px) { .carousel-ig .carousel-item-caption { margin: 10px 16px 2px !important; max-width: calc(100% - 32px) !important; } }
 .carousel-ig .carousel-arrow { top: 45%; z-index: 4; }
 .carousel-ig .pc-dots { bottom: auto; top: calc(min(125vw, 680px) - 18px); }
-@media (hover: none) { .carousel-ig .carousel-arrow { display: none; } }
 .carousel-ig, .carousel-ig .carousel-item { background: transparent; }
 
 /* a post's media takes its first picture's shape (postCard.js shape(): 4:5 to 1.91:1); a video's poster sets it before it plays */

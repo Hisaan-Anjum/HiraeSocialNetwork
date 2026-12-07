@@ -145,7 +145,7 @@
   .an-plan b { font-weight: 800; }
   .an-plan-txt { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
   .an-plan-meter { height: 4px; border-radius: 999px; background: rgba(214, 31, 105, .14); overflow: hidden; max-width: 240px; }
-  .an-plan-meter > i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #D61F69, #FF7A59); }
+  .an-plan-meter > i { display: block; height: 100%; border-radius: inherit; background: #D61F69; }
   /* Plus (founder 12-07, twice: the gold bar "looks cheap"): quiet dark ink, gold only in the details — the name, the star, a hairline */
   .an-plan-star { flex: none; color: #E8C36A; font-size: 13px; line-height: 1; text-shadow: 0 0 10px rgba(232, 195, 106, .45); }
   .an-plan.is-paid { color: #D9CFC4; border-bottom: 1px solid rgba(212, 175, 55, .45); font-weight: 400;
@@ -154,7 +154,7 @@
     -webkit-background-clip: text; background-clip: text; color: transparent; }
   .an-plan.is-gift { background: linear-gradient(90deg, #F8F5FF, #EFE8FF); color: #34245A; border-bottom-color: #E2D8FA; }
   [data-theme="dark"] .an-plan:not(.is-paid) { background: linear-gradient(90deg, #1B1620, #241A26); color: #F8FAFC; border-bottom-color: #33283A; }
-  .an-plan-cta { flex: none; padding: 6px 16px; border-radius: 999px; background: linear-gradient(135deg, #D61F69, #FF7A59); color: #fff !important; text-decoration: none; font-weight: 700; font-size: 12.5px;
+  .an-plan-cta { flex: none; padding: 6px 16px; border-radius: 999px; background: #D61F69;   /* the plain button (founder 12-07: no orange gradients) */ color: #fff !important; text-decoration: none; font-weight: 700; font-size: 12.5px;
     box-shadow: 0 2px 8px rgba(214, 31, 105, .35); }
   body.has-app-nav > .topbar, body.has-app-nav > header.h-topbar, body.has-app-nav .topbar:not(.an-top) { display: none !important; }
   .an-top { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 8px; height: 60px; padding: 0 max(16px, calc((100vw - 1120px) / 2));
