@@ -9,7 +9,7 @@ import { renderAvatarLink } from './avatar.js';
 import { renderUserLink } from './userLink.js';
 import { renderStars } from './starRating.js';
 import { renderReactionRow } from './reactions.js';
-import { AUDIENCES, styleClasses } from './composer.js';
+import { AUDIENCES, styleClasses, mountComposer } from './composer.js';
 
 const { mediaUrl, updatePost, deletePost, reportContent, requestContact } = window;
 const REASONS = [['inappropriate', 'Nudity or something inappropriate'], ['harassment', 'Harassment or hate'], ['spam', 'Spam'],
@@ -192,17 +192,20 @@ export function attachPostCardHandlers(container, { onDeleted } = {}) {
       return;
     }
     menu.hidden = true;
-    if (act.dataset.postAct === 'edit') {   // founder 12-06: posts are editable — the text, in place
-      if (card.querySelector('.pc-edit')) return;
-      const bodyEl = card.querySelector('.pc-body');
-      const form = document.createElement('form'); form.className = 'pc-edit';
-      form.innerHTML = '<textarea maxlength="5000" rows="3" aria-label="Edit your post"></textarea><div class="pc-edit-row"><button type="submit" class="btn btn-primary">Save</button><button type="button" class="btn btn-ghost" data-x>Cancel</button></div>';
-      const ta = form.querySelector('textarea'); ta.value = bodyEl ? bodyEl.innerText.trim() : '';
-      if (bodyEl) bodyEl.replaceWith(form); else (card.querySelector('.pc-ig') || card.querySelector('.pc-head')).after(form);
-      ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
-      form.querySelector('[data-x]').onclick = () => { if (bodyEl) form.replaceWith(bodyEl); else form.remove(); };
-      form.onsubmit = async (e) => { e.preventDefault();
-        try { const { post } = await updatePost(id, { body: ta.value }); card.outerHTML = renderPostCard(post); } catch (err) { window.alert(err.message); } };
+    if (act.dataset.postAct === 'edit') {   // founder 12-07: an edit has everything a new post has — the same form, filled in
+      let post; try { ({ post } = await window.apiRequest(`/api/posts/${encodeURIComponent(id)}`)); } catch (err) { window.alert(err.message); return; }
+      const prev = document.activeElement;
+      const bd = document.createElement('div'); bd.className = 'cd-backdrop mm-backdrop pe-backdrop';
+      bd.innerHTML = `<div class="mm-card pe-card" role="dialog" aria-modal="true" aria-labelledby="peT"><div class="mm-head"><h2 id="peT">Edit post</h2>
+        <button type="button" class="icon-btn mm-x" aria-label="Close">${icon('x', 18)}</button></div><div class="pe-body"></div></div>`;
+      document.body.appendChild(bd); document.body.classList.add('cd-open');
+      const close = () => { bd.remove(); document.body.classList.remove('cd-open'); document.removeEventListener('keydown', onKey); if (prev && prev.focus) prev.focus(); };
+      const onKey = (e) => { if (e.key === 'Escape') close(); };
+      document.addEventListener('keydown', onKey);
+      bd.addEventListener('click', (e) => { if (e.target === bd || e.target.closest('.mm-x')) close(); });
+      const me = { username: post.username, avatarUrl: post.avatarUrl };
+      mountComposer(bd.querySelector('.pe-body'), { me, edit: post, onCancel: close,
+        onSaved: (p) => { const now = document.querySelector(`.post-card[data-post-id="${CSS.escape(String(id))}"]`); if (now) now.outerHTML = renderPostCard(p); close(); } }).focus();
       return;
     }
     try {

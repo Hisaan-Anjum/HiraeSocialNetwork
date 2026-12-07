@@ -10,7 +10,7 @@ import { renderAvatar } from './avatar.js';
 import { renderStarPicker } from './starRating.js';
 import { fileToPostDataUrl, fileToPostVideo } from '../lib/imageResize.js';
 
-const { uploadPostMedia, dropPostMedia, createPost, getRecommendations, mediaUrl } = window;
+const { uploadPostMedia, dropPostMedia, createPost, updatePost, getRecommendations, mediaUrl } = window;
 
 export const AUDIENCES = {
   public: { icon: 'globe', label: 'Public', help: 'Anyone on Herae can see this' },
@@ -37,13 +37,17 @@ export function styleClasses(style, { canBg = true } = {}) {
 /**
  * mountComposer(el, { me: { username, avatarUrl }, from, film, placeholder, onPosted })
  * film: { id, title, year, posterUrl } to start with a film already picked (after a night, from a film page).
+ * edit: a post (as the server hydrates it) to change — the same form, filled in, saved with "Save" (founder 12-07: editing a
+ *   post has everything a new post has); onSaved(post) after.
  */
 export function mountComposer(el, opts = {}) {
+  const ed = opts.edit || null;
   const s = {
-    media: [], film: opts.film || null, rating: 0, busy: false, style: {},
-    visibility: AUDIENCES[store.get(AUDIENCE_KEY)] ? store.get(AUDIENCE_KEY) : 'public',
+    media: ed ? (ed.media || []).map((m) => ({ id: m.id, kind: m.kind, kept: true, durationMs: m.durationMs, preview: mediaUrl(m.kind === 'video' ? (m.posterUrl || '') : m.url) })) : [],
+    film: ed ? ed.film || null : opts.film || null, rating: ed ? ed.rating || 0 : 0, busy: false, style: ed && ed.style ? { ...ed.style } : {},
+    visibility: ed ? ed.visibility : AUDIENCES[store.get(AUDIENCE_KEY)] ? store.get(AUDIENCE_KEY) : 'public',
   };
-  const firstPost = !store.get(POSTED_KEY) && !opts.group;   // opts.group { slug, name }: a group's post, seen by its members only
+  const firstPost = !ed && !store.get(POSTED_KEY) && !opts.group;   // opts.group { slug, name }: a group's post, seen by its members only
   el.classList.add('cmp');
   el.innerHTML = `
     <div class="cmp-row">
@@ -91,7 +95,7 @@ export function mountComposer(el, opts = {}) {
                 ${Object.entries(AUDIENCES).map(([k, a]) => `<button type="button" role="menuitemradio" data-aud="${k}">${icon(a.icon, 18)}<span><b>${a.label}</b><small>${a.help}</small></span></button>`).join('')}
               </div>
             </div>
-            <button type="button" class="btn btn-primary cmp-post" disabled>Post</button>
+            ${ed ? '<button type="button" class="btn btn-ghost cmp-cancel">Cancel</button>' : ''}<button type="button" class="btn btn-primary cmp-post" disabled>${ed ? 'Save' : 'Post'}</button>
           </div>
         </div>
       </div>
@@ -110,8 +114,9 @@ export function mountComposer(el, opts = {}) {
     $('.cmp-aa').classList.toggle('is-on', !!(s.style.bg || (s.style.font && s.style.font !== 'sans') || (s.style.size && s.style.size !== 'm')));
   };
   const paintAudience = () => {
-    if (opts.group) {   // the group is the audience; nothing to choose
-      $('.cmp-aud').innerHTML = `${icon('users', 16)}<span>${escapeHtml(opts.group.name)}</span>`; $('.cmp-aud').disabled = true; $('.cmp-aud').title = 'Members of this group';
+    if (opts.group || (ed && ed.group)) {
+      const gname = opts.group ? opts.group.name : ed.group.name;   // the group is the audience; nothing to choose
+      $('.cmp-aud').innerHTML = `${icon('users', 16)}<span>${escapeHtml(gname)}</span>`; $('.cmp-aud').disabled = true; $('.cmp-aud').title = 'Members of this group';
       $('.cmp-webnote').hidden = true; return;
     }
     const a = AUDIENCES[s.visibility];
@@ -199,9 +204,16 @@ export function mountComposer(el, opts = {}) {
   async function submit() {
     if (!ready()) return;
     s.busy = true; refresh(); showError('');
-    postBtn.textContent = 'Posting…';
+    postBtn.textContent = ed ? 'Saving…' : 'Posting…';
     try {
       const style = { ...s.style }; if (!canBg()) delete style.bg;
+      if (ed) {
+        const { post } = await updatePost(ed.id, { body: text.value, ...(ed.group ? {} : { visibility: s.visibility }),
+          titleId: s.film && s.film.id ? s.film.id : null, filmTitle: s.film && !s.film.id ? s.film.title : null,
+          rating: s.film && s.rating ? s.rating : null, media: s.media.map((m) => m.id).filter(Boolean), style });
+        if (opts.onSaved) opts.onSaved(post);
+        return;
+      }
       const { post } = await createPost({ body: text.value, visibility: s.visibility,
         titleId: s.film && s.film.id ? s.film.id : null, filmTitle: s.film && !s.film.id ? s.film.title : null,
         rating: s.film && s.rating ? s.rating : null, media: s.media.map((m) => m.id).filter(Boolean), style, from: opts.from || null, ...(opts.group ? { group: opts.group.slug } : {}) });
@@ -214,7 +226,7 @@ export function mountComposer(el, opts = {}) {
     } catch (err) {
       showError(err.message, /Together/.test(err.message));
     } finally {
-      s.busy = false; postBtn.textContent = 'Post'; refresh();
+      s.busy = false; postBtn.textContent = ed ? 'Save' : 'Post'; refresh();
     }
   }
 
@@ -236,7 +248,7 @@ export function mountComposer(el, opts = {}) {
     const t = e.target.closest('[data-act], [data-aud], .cmp-aud, .cmp-filmopt, [data-bg], [data-font], [data-size], [data-emo]');
     if (!t) { if (!e.target.closest('.cmp-aud-wrap')) $('.cmp-aud-menu').hidden = true; return; }
     if (t.classList.contains('cmp-aud')) { const m = $('.cmp-aud-menu'); m.hidden = !m.hidden; t.setAttribute('aria-expanded', String(!m.hidden)); return; }
-    if (t.dataset.aud) { s.visibility = t.dataset.aud; store.set(AUDIENCE_KEY, s.visibility); $('.cmp-aud-menu').hidden = true; $('.cmp-aud').setAttribute('aria-expanded', 'false'); paintAudience(); return; }
+    if (t.dataset.aud) { s.visibility = t.dataset.aud; if (!ed) store.set(AUDIENCE_KEY, s.visibility); $('.cmp-aud-menu').hidden = true; $('.cmp-aud').setAttribute('aria-expanded', 'false'); paintAudience(); return; }
     if (t.dataset.emo) { insert(t.dataset.emo); return; }
     if (t.dataset.bg !== undefined) { s.style.bg = t.dataset.bg || undefined; if (s.style.bg && !s.style.size) s.style.size = 'l'; paintStyle(); text.focus(); return; }
     if (t.dataset.font) { s.style.font = t.dataset.font; paintStyle(); text.focus(); return; }
@@ -253,12 +265,13 @@ export function mountComposer(el, opts = {}) {
     else if (act === 'unfilm') { s.film = null; s.rating = 0; paintFilm(); refresh(); }
     else if (act === 'unmedia') {
       const i = Number(t.closest('.cmp-thumb').dataset.i); const [m] = s.media.splice(i, 1);
-      if (m && m.id) dropPostMedia(m.id).catch(() => {});
+      if (m && m.id && !m.kept) dropPostMedia(m.id).catch(() => {});   // a kept one goes when the edit is saved
       paintMedia();
     }
   });
   document.addEventListener('click', (e) => { if (!el.contains(e.target)) { const m = el.querySelector('.cmp-aud-menu'); if (m) m.hidden = true; } });
 
+  if (ed) { text.value = ed.body || ''; grow(); el.querySelector('.cmp-cancel').addEventListener('click', () => opts.onCancel && opts.onCancel()); }
   paintAudience(); paintFilm(); paintMedia();
   return { focus: () => text.focus(), setFilm: (f) => { s.film = f; paintFilm(); refresh(); } };
 }

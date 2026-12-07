@@ -4266,3 +4266,10 @@ button.gr-faces span { margin-left: 18px; font-size: 13.5px; font-weight: 600; c
 .crop-frame img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; user-select: none; -webkit-user-drag: none; }
 .crop-range { width: calc(100% - 32px); margin: 14px 16px 4px; accent-color: var(--accent, #d61f69); }
 .crop-acts { display: flex; justify-content: flex-end; gap: 8px; padding: 8px 16px 0; }
+/* editing a post: the composer, filled in, in a sheet (founder 12-07) */
+.pe-card { height: auto; max-height: 92vh; overflow-y: auto; }
+.pe-body { padding: 0 16px 16px; }
+.pe-body .cmp { margin: 0; border: 0; box-shadow: none; }
+/* a sheet or pop-up is open: the nudge pop-up steps aside, never over it (12-07: it took taps meant for the edit sheet) */
+body.cd-open .nudge-pop { visibility: hidden; pointer-events: none; }
+.nudge-pop:not(.is-in) { pointer-events: none; }
