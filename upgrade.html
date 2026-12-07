@@ -19,7 +19,9 @@
   .cycle-toggle button { border: 0; background: transparent; color: var(--ink-dim);
     padding: 7px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; }
   .cycle-toggle button.active { background: linear-gradient(90deg,#D61F69,#D61F69); color: #fff; }
-  .cycle-save { font-size: 11px; color: #B8185A; margin-left: 6px; }
+  .cycle-save { font-size: 11px; font-weight: 700; color: #fff; background: #16a34a; border-radius: 999px; padding: 2px 8px; margin-left: 6px; }
+  .year-hint { margin: 10px auto 0; font-size: 13.5px; color: var(--ink-dim); text-align: center; }
+  .year-hint b { color: #16a34a; } .year-hint button { border: 0; background: none; color: var(--accent, #D61F69); font: inherit; font-weight: 700; cursor: pointer; padding: 0; }
   .plan-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 22px; }
   @media (max-width: 560px) { .plan-grid { grid-template-columns: 1fr; } }
   .plan-card { border: 1px solid rgba(var(--fg-rgb), 0.1); border-radius: 16px; padding: 22px;
@@ -97,9 +99,10 @@
       <div class="up-title">Unlimited movie nights, together</div>
       <div class="up-sub">Free includes your first two movie nights, then 4 hours of synced watching a month — plus voice, video &amp; chat. Upgrade for unlimited time.</div>
       <div class="cycle-toggle" id="cycleToggle">
-        <button data-cycle="year" class="active">Yearly <span class="cycle-save">save ~2 months</span></button>
-        <button data-cycle="month">Monthly</button>
+        <button data-cycle="month" class="active">Monthly</button>
+        <button data-cycle="year">Yearly <span class="cycle-save" id="cycleSave">best value</span></button>
       </div>
+      <p class="year-hint" id="yearHint" hidden></p>
     </div>
 
     <div class="up-current" id="currentBox"></div>
@@ -165,8 +168,9 @@
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
   function cap(s){ return s[0].toUpperCase() + s.slice(1); }
 
-  // Yearly first (PAY-BY-DEC action 2); monthly is one click away. ?from= says where they came from (wall, popup, …).
-  let cfg = null, cycle = 'year', userEmail = null, status = null;
+  // Monthly first, always (founder 12-07), with Yearly's saving plain to see on its button and under the toggle.
+  // ?from= says where they came from (wall, popup, …).
+  let cfg = null, cycle = 'month', userEmail = null, status = null, yearSave = 0;
   const from = (new URLSearchParams(location.search).get('from') || 'upgrade').replace(/[^a-z_]/g, '').slice(0, 16) || 'upgrade';
   const formatted = {};
   const errorBox = el('errorBox');
@@ -200,6 +204,9 @@
       el('price' + cap(plan)).textContent = (id && formatted[id]) || '—';
       el('cycle' + cap(plan)).textContent = cycle === 'year' ? '/year' : '/month';
     }
+    const yr = cfg && cfg.prices.together && formatted[cfg.prices.together.year];
+    el('yearHint').hidden = cycle !== 'month' || !yr;
+    if (yr) el('yearHint').innerHTML = `Or Together yearly: ${yr}/year${yearSave ? ` — <b>save ${yearSave}%</b>` : ''}. <button type="button" id="toYear">Switch to yearly</button>`;
   }
   async function loadPreview(){
     const items = [];
@@ -212,7 +219,11 @@
     try {
       const preview = await Paddle.PricePreview({ items });
       const loc = window.heraeLocalPrices ? await window.heraeLocalPrices(preview) : {};   // their own currency (PKR, …)
-      for (const li of preview.data.details.lineItems) formatted[li.price.id] = (loc[li.price.id] || {}).text || li.formattedTotals.total;
+      const raw = {};
+      for (const li of preview.data.details.lineItems) { formatted[li.price.id] = (loc[li.price.id] || {}).text || li.formattedTotals.total; raw[li.price.id] = Number(li.totals && li.totals.total); }
+      // the yearly saving, from this visitor's own prices: 1 − a year ÷ twelve months
+      const tg = cfg.prices.together || {}; const m = raw[tg.month], y = raw[tg.year];
+      if (m > 0 && y > 0 && y < 12 * m) { yearSave = Math.round((1 - y / (12 * m)) * 100); el('cycleSave').textContent = `save ${yearSave}%`; }
       const anyBilled = Object.values(loc).find((v) => v && v.billed);
       if (anyBilled && !document.getElementById('billedNote')) { const n = document.createElement('p'); n.id = 'billedNote'; n.style.cssText = 'font-size:12px;opacity:.7;text-align:center;margin-top:8px';
         n.textContent = 'Prices shown in your currency at today’s rate; your card is charged in US dollars.'; (document.querySelector('main') || document.body).append(n); }
@@ -266,6 +277,7 @@
     }
   }
 
+  el('yearHint').addEventListener('click', (e) => { if (e.target.id === 'toYear') document.querySelector('#cycleToggle button[data-cycle="year"]').click(); });
   el('cycleToggle').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-cycle]'); if (!b) return;
     cycle = b.dataset.cycle;
