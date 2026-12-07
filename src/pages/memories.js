@@ -82,6 +82,17 @@ if (auth) {
   initSearch({ getSessions: () => allSessionsSeen });
 
   attachPostCardHandlers(contentEl);
+  // a position bar under every swipe row (people, groups, pages), always shown, as in the app (founder 12-07)
+  const syncLine = (row) => { const bar = row.nextElementSibling; const max = row.scrollWidth - row.clientWidth;
+    bar.hidden = max <= 4; if (max <= 4) return;
+    const w = Math.max(0.18, row.clientWidth / row.scrollWidth); bar.firstChild.style.width = `${w * 100}%`;
+    bar.firstChild.style.transform = `translateX(${(row.scrollLeft / max) * (1 - w) / w * 100}%)`; };
+  const addLines = () => contentEl.querySelectorAll('.pymk-row').forEach((row) => {
+    if (row.nextElementSibling && row.nextElementSibling.classList.contains('hs-line')) return;
+    row.insertAdjacentHTML('afterend', '<div class="hs-line" aria-hidden="true"><i></i></div>');
+    row.addEventListener('scroll', () => syncLine(row), { passive: true }); syncLine(row); });
+  new MutationObserver(addLines).observe(contentEl, { childList: true });
+  window.addEventListener('resize', () => contentEl.querySelectorAll('.pymk-row').forEach((r) => r.nextElementSibling && syncLine(r)));
   contentEl.addEventListener('click', async (e) => {   // ✕ on a suggestion (founder 12-06): gone, and never suggested again
     const px = e.target.closest('[data-pymk-hide]'); const gx = e.target.closest('[data-ghide]');
     if (px) { px.closest('.pymk').remove(); window.apiRequest('/api/users/suggestions/hide', { method: 'POST', body: JSON.stringify({ username: px.dataset.pymkHide }) }).catch(() => {}); return; }
