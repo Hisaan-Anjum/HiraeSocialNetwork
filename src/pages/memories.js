@@ -330,7 +330,7 @@ function renderCommunityRow(list, page) {
   const base = page ? 'pages.html' : 'groups.html';
   return `<section class="feed-card pymk-card"><div class="pf-head">${icon(page ? 'star' : 'users', 18)} ${page ? 'Pages' : 'Groups'} you might like</div>
     <div class="pymk-row">${list.map((g) => `<div class="pymk"><button type="button" class="pymk-x" data-ghide="${escapeHtml(g.slug)}" aria-label="Don’t suggest ${escapeHtml(g.name)}" title="Don’t suggest">${icon('x', 14)}</button>
-      <a class="pymk-main" href="${base}?g=${encodeURIComponent(g.slug)}"><span class="gr-mark pymk-mark"${g.theme ? ` data-theme="${escapeHtml(g.theme)}"` : ''}>${g.logoUrl ? `<img src="${escapeHtml(g.logoUrl)}" alt="">` : escapeHtml((g.name || '?').trim().charAt(0).toUpperCase())}</span>
+      <a class="pymk-main" href="${base}?g=${encodeURIComponent(g.slug)}"><span class="gr-mark pymk-mark" data-theme="${escapeHtml(g.theme || 'rose')}">${g.logoUrl ? `<img src="${escapeHtml(g.logoUrl)}" alt="">` : escapeHtml((g.name || '?').trim().charAt(0).toUpperCase())}</span>
         <b>${escapeHtml(g.name)}</b><small>${escapeHtml(g.why || (page ? `${g.category || 'Page'} · ${g.members} follower${g.members === 1 ? '' : 's'}` : `${g.members} member${g.members === 1 ? '' : 's'}`))}</small></a>
       <button type="button" class="btn btn-primary pymk-btn" data-gjoin="${escapeHtml(g.slug)}" data-done="${page ? 'Following' : 'Joined'}">${page ? 'Follow' : 'Join'}</button></div>`).join('')}
       <a class="pymk pymk-new" href="${base}#new"><span class="pymk-mark pymk-plus">${icon('plus', 26)}</span><b>${page ? 'Create a page' : 'Start a group'}</b></a></div>

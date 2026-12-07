@@ -4037,7 +4037,7 @@ html body .avatar-img { inset: 0 !important; width: 100% !important; height: 100
 [data-theme="aurora"] { --gr-grad: linear-gradient(120deg, #34D399, #22D3EE 45%, #A855F7); }
 [data-theme="neon"] { --gr-grad: linear-gradient(120deg, #F0ABFC, #EC4899 50%, #22D3EE); }
 .ph-group[data-theme] .ph-cover { background: var(--gr-grad) !important; }
-.ph-group[data-theme] .gr-avatar span, [data-theme] > .gr-card-main .gr-mark, .gr-card[data-theme] .gr-mark { background: var(--gr-grad); }
+.ph-group[data-theme] .gr-avatar span, [data-theme] > .gr-card-main .gr-mark, .gr-card[data-theme] .gr-mark, .gr-mark[data-theme] { background: var(--gr-grad); }
 .gr-mark.has-logo, .gr-mark.has-logo img { padding: 0; overflow: hidden; }
 .gr-mark.has-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .gr-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 24px; display: block; }
