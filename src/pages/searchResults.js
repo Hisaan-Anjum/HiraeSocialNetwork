@@ -133,6 +133,7 @@ if (auth) {
     e.preventDefault();
     const next = input.value.trim();
     if (next) window.location.href = `search.html?q=${encodeURIComponent(next)}`;
+    else { input.focus(); input.placeholder = 'Type a film, a person or a #tag'; }   // nothing typed: into the box
   });
 
   // Same delegated handlers as the feed, so the session cards found here

@@ -65,7 +65,8 @@ async function sendRequest() {
   const btn = document.getElementById('addContactBtn');
   const msg = document.getElementById('addContactMsg');
   const username = input.value.trim().toLowerCase();
-  if (!username) return;
+  // nothing typed: say what to type, in the box (12-08: the button seemed to do nothing)
+  if (!username) { msg.textContent = 'Type their Herae username first.'; msg.className = 'add-contact-msg is-error'; input.focus(); return; }
 
   btn.disabled = true;
   msg.className = 'add-contact-msg';
