@@ -237,6 +237,7 @@ async function loadSession() {
       </div>
       <div class="field">
         <textarea id="reviewText" placeholder="What did you think of the film?">${myReview ? escapeHtml(myReview.text) : ''}</textarea>
+        ${myReview ? '' : `<div class="tg-chips rv-quick" style="margin-top:8px">${['Loved it', 'Made me cry', 'So funny', 'Edge of my seat', 'Beautiful to look at', 'Not for me'].map((q) => `<button type="button" class="tg-chip">${q}</button>`).join('')}</div>`}
       </div>
       <div class="field">
         <label for="sessionTitleInput">Name this session <span style="font-weight:400;color:var(--ink-faint);text-transform:none;letter-spacing:0">(optional — you both see it)</span></label>
@@ -329,6 +330,9 @@ async function loadSession() {
     }).catch(() => {});
   }
 
+  // 0 reviews from real people in 14 days while 13 opened this page (12-07): a blank box is the hard part — a tap writes the first words
+  contentEl.querySelector('.rv-quick')?.addEventListener('click', (e) => { const q = e.target.closest('.tg-chip'); if (!q) return;
+    const t = document.getElementById('reviewText'); t.value = t.value.trim() ? `${t.value.trim()} ${q.textContent}.` : `${q.textContent}.`; t.focus(); });
   const picker = renderStarPicker(document.getElementById('starPickerMount'), myReview?.rating || 0, () => {});
 
   // Offer to file this night under a film on the pair's shared watchlist —
