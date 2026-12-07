@@ -318,6 +318,18 @@ export function openMediaViewer(item, opts = {}) {
   media.addEventListener('pointerup', endPointer);
   media.addEventListener('pointercancel', endPointer);
 
+  // A tap on the photo: full screen (founder 12-07); a double tap still zooms, a drag still pans
+  if (!isVideo) {
+    let tapTimer = 0, down = null;
+    media.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
+    media.addEventListener('click', (e) => {
+      const still = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 10;
+      if (!still || scale > 1 || document.fullscreenElement) return;
+      clearTimeout(tapTimer); tapTimer = setTimeout(toggleFullscreen, 300);
+    });
+    media.addEventListener('dblclick', () => clearTimeout(tapTimer));
+  }
+
   // A resize (incl. entering/leaving fullscreen) changes the stage box, so
   // an existing pan can fall out of bounds.
   const onResize = () => { clampPan(); paint(); };
