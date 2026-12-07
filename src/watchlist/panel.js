@@ -10,6 +10,7 @@
 // partner's changes land the next time anything is touched.
 'use strict';
 
+import { listState, visibleItems, searchBox, moreSpot, noMatch, wireListView } from './listView.js';
 import { icon } from '../lib/icons.js';
 import { escapeHtml, formatDate } from '../lib/util.js';
 import { openAddMovie } from './addMovie.js';
@@ -82,6 +83,7 @@ export function mountWatchlist(container, { profile }) {
   const panel = document.createElement('section');
   panel.className = 'wl-panel';
   container.appendChild(panel);
+  const st = listState(); wireListView(panel, st, () => render());
 
   const onList = (recId) => items.some((i) => i.movie.id === recId);
 
@@ -105,6 +107,7 @@ export function mountWatchlist(container, { profile }) {
         <h2>Shared watchlist</h2>
         ${items.length ? `<span class="wl-count">${unwatched} to watch</span>` : ''}
       </div>
+      ${searchBox(st, items.length)}
       ${inner}
       <button class="btn btn-primary wl-add-btn" data-wl="add">＋ Add Movie</button>`;
   }
@@ -148,8 +151,9 @@ export function mountWatchlist(container, { profile }) {
 
   function render(loading = false) {
     if (loading) { panel.innerHTML = wrap('<div class="spinner-text">Loading…</div>'); return; }
-    panel.innerHTML = wrap(items.length
-      ? `<ul class="wl-list" id="wlList">${items.map(renderItem).join('')}</ul>`
+    const v = visibleItems(st, items, (it) => it.movie && it.movie.title);
+    panel.innerHTML = wrap(items.length && !v.total ? noMatch(st) : items.length
+      ? `<ul class="wl-list" id="wlList">${v.rows.map(({ it }) => renderItem(it)).join('')}</ul>${moreSpot(v.more)}`
       : `<div class="wl-empty">
            <div class="wl-empty-emoji">${icon('film', 28)}</div>
            <div class="wl-empty-title">Nothing on your list yet.</div>
@@ -189,7 +193,9 @@ export function mountWatchlist(container, { profile }) {
       if (!dragEl) return;
       dragEl.classList.remove('is-dragging');
       dragEl = null;
-      const ids = [...list.querySelectorAll('.wl-item')].map((li) => Number(li.dataset.id));
+      // the drawn ones in their new order; any not drawn (searched out, or not loaded yet) keep their places after them
+      const drawn = [...list.querySelectorAll('.wl-item')].map((li) => Number(li.dataset.id));
+      const ids = [...drawn, ...items.map((x) => x.id).filter((x) => !drawn.includes(x))];
       const before = items.slice();
       try {
         const { items: updated } = await reorderWatchlist(username, ids);

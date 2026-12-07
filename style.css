@@ -4299,3 +4299,7 @@ html, body { overflow-x: clip; }   /* the safety net; the rules below fix the ca
 .ms-chooser-grid { grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 1fr)); }
 .ms-chooser-card, .gr-mem > *, .gr-body > *, .gr-panel { min-width: 0; }
 .gr-mem-name b, .gr-mem-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+/* watchlists: search and load as you scroll (founder 12-07) */
+.wl-search { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; padding: 0 12px; height: 42px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-2, transparent); color: var(--ink-dim); }
+.wl-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink); font-size: 15px; font-family: inherit; outline: none; }
+.wl-more { height: 1px; }

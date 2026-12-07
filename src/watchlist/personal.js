@@ -6,6 +6,7 @@ import { icon } from '../lib/icons.js';
 import { escapeHtml } from '../lib/util.js';
 import { openMovieModal } from '../components/movieDetail.js';
 import { openAddMovie } from './addMovie.js';
+import { listState, visibleItems, searchBox, moreSpot, noMatch, wireListView } from './listView.js';
 
 const { apiRequest } = window;
 
@@ -19,12 +20,14 @@ export function mountPersonalWatchlist(container, { username, isMe, name, data }
   panel.className = 'wl-panel wl-personal';
   container.appendChild(panel);
   let items = data.items || [];
+  const st = listState(); wireListView(panel, st, () => render());
 
   function render() {
     panel.innerHTML = `
       <div class="wl-head"><h2>${isMe ? 'My watchlist' : `${escapeHtml(name)}’s watchlist`}</h2>
         ${items.length ? `<span class="wl-count">${items.length} film${items.length === 1 ? '' : 's'}</span>` : ''}</div>
-      ${items.length ? `<ul class="wl-list">${items.map((it, i) => {
+      ${searchBox(st, items.length)}
+      ${(() => { const v = visibleItems(st, items, (x) => x.title); return items.length && !v.total ? noMatch(st) : items.length ? `<ul class="wl-list">${v.rows.map(({ it, i }) => {
         const m = it.film;
         const stars = [1, 2, 3, 4, 5].map((n) => isMe
           ? `<button class="wl-star${it.rating >= n ? ' is-on' : ''}" data-pw="rate" data-i="${i}" data-rating="${n}" aria-label="Rate ${n} of 5">${icon('star', 16)}</button>`
@@ -43,8 +46,8 @@ export function mountPersonalWatchlist(container, { username, isMe, name, data }
               ${m && (m.watchLinks || []).length ? `<button class="wl-chip wl-chip-go" data-pw="watch" data-i="${i}">${icon('play', 14)} Watch now</button>` : ''}
               <button class="wl-chip" data-pw="remove" data-i="${i}">Remove</button></div>` : ''}
           </div></li>`;
-      }).join('')}</ul>`
-      : `<div class="wl-empty">${isMe ? 'Nothing yet — add the films you want to watch.' : 'Nothing here yet.'}</div>`}
+      }).join('')}</ul>${moreSpot(v.more)}`
+      : `<div class="wl-empty">${isMe ? 'Nothing yet — add the films you want to watch.' : 'Nothing here yet.'}</div>`; })()}
       ${isMe ? '<button class="btn btn-primary wl-add-btn" data-pw="add">＋ Add Movie</button>' : ''}`;
   }
 
