@@ -3873,7 +3873,7 @@ html body .avatar-img { inset: 0 !important; width: 100% !important; height: 100
 .gr-more-wrap { position: relative; }
 .gr-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 180px; padding: 6px; border-radius: 14px; background: var(--card); border: 1px solid var(--border); box-shadow: 0 16px 40px -16px rgba(0,0,0,.35); display: grid; }
 .gr-menu[hidden] { display: none; }
-.gr-menu button { text-align: left; border: 0; background: transparent; padding: 10px 12px; border-radius: 10px; font: 600 14px/1.2 inherit; color: var(--ink); cursor: pointer; min-height: 0; }
+.gr-menu button { text-align: left; border: 0; background: transparent; padding: 10px 12px; border-radius: 10px; font-weight: 600; font-size: 14px; line-height: 1.2; font-family: inherit; color: var(--ink); cursor: pointer; min-height: 0; }
 .gr-menu button:hover { background: var(--bg-2); }
 .gr-body { display: grid; gap: 16px; margin-top: 16px; }
 .gr-panel { padding: 18px; border: 1px solid var(--border); border-radius: 20px; background: var(--card); }
@@ -3943,7 +3943,7 @@ html body .avatar-img { inset: 0 !important; width: 100% !important; height: 100
 .ph-more-wrap { position: relative; }
 .ph-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 170px; padding: 6px; border-radius: 14px; background: var(--card); border: 1px solid var(--border); box-shadow: 0 16px 40px -16px rgba(0,0,0,.35); }
 .ph-menu[hidden] { display: none; }
-.ph-menu button { width: 100%; text-align: left; border: 0; background: transparent; padding: 10px 12px; border-radius: 10px; font: 600 14px/1.2 inherit; color: #dc2626; cursor: pointer; min-height: 0; }
+.ph-menu button { width: 100%; text-align: left; border: 0; background: transparent; padding: 10px 12px; border-radius: 10px; font-weight: 600; font-size: 14px; line-height: 1.2; font-family: inherit; color: #dc2626; cursor: pointer; min-height: 0; }
 .ph-menu button:hover { background: var(--bg-2); }
 @media (max-width: 600px) { .ph-actions .ph-btn { padding: 0 12px; } }
 
@@ -3961,7 +3961,7 @@ html body .avatar-img { inset: 0 !important; width: 100% !important; height: 100
 .ph .pg-chip svg { color: var(--ink-faint); }
 .ph .pg-taste-off { justify-content: space-between; flex-wrap: nowrap; gap: 12px; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 13px; }
 .ph .pg-taste-off > svg { flex: none; }
-.pg-taste-btn { flex: none; margin-left: auto; border: 0; background: none; padding: 6px 2px; min-height: 0 !important; font: 700 13px/1.2 inherit; color: var(--accent, #d61f69); cursor: pointer; }
+.pg-taste-btn { flex: none; margin-left: auto; border: 0; background: none; padding: 6px 2px; min-height: 0 !important; font-weight: 700; font-size: 13px; line-height: 1.2; font-family: inherit; color: var(--accent, #d61f69); cursor: pointer; }
 .ph .lv { margin-top: 18px; }
 .ph .pg-strength { margin-top: 20px; }
 
@@ -4113,12 +4113,12 @@ button.gr-faces span { margin-left: 18px; font-size: 13.5px; font-weight: 600; c
 .gs-card { height: auto; max-height: min(88vh, 760px); overflow-y: auto; }
 .gs-card .gr-edit { margin: 0 16px 8px; border: 0; padding: 4px 4px 8px; }
 .gs-more { display: grid; margin: 0 16px 16px; border-top: 1px solid var(--border); padding-top: 6px; }
-.gs-row { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border: 0; background: transparent; color: var(--ink); font: 600 15px/1.3 inherit; text-align: left; cursor: pointer; border-radius: 12px; }
+.gs-row { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border: 0; background: transparent; color: var(--ink); font-weight: 600; font-size: 15px; line-height: 1.3; font-family: inherit; text-align: left; cursor: pointer; border-radius: 12px; }
 .gs-row span { flex: 1; } .gs-row:hover { background: var(--bg-2); } .gs-row.pc-danger { color: #dc2626; }
 .mm-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 8px 20px; }
 .mm-head h2 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 8px; }
 .mm-tabs { display: flex; gap: 4px; margin: 0 16px 8px; padding: 4px; border-radius: 999px; background: var(--bg-2); }
-.mm-tabs button { flex: 1; border: 0; background: transparent; padding: 8px 10px; border-radius: 999px; font: 600 14px/1.2 inherit; color: var(--ink-dim); cursor: pointer; }
+.mm-tabs button { flex: 1; border: 0; background: transparent; padding: 8px 10px; border-radius: 999px; font-weight: 600; font-size: 14px; line-height: 1.2; font-family: inherit; color: var(--ink-dim); cursor: pointer; }
 .mm-tabs button[aria-selected="true"] { background: var(--card); color: var(--ink); box-shadow: 0 2px 8px -2px rgba(0,0,0,.18); }
 .mm-search { display: flex; align-items: center; gap: 8px; margin: 0 16px 8px; padding: 0 12px; min-height: 44px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--border); color: var(--ink-dim); }
 .mm-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink); font: inherit; outline: none; min-height: 42px; }
@@ -4131,7 +4131,7 @@ button.gr-faces span { margin-left: 18px; font-size: 13.5px; font-weight: 600; c
 /* ── Covers, editing posts, People you may know (founder 12-06) ───────────────────────────────────────────── */
 .ph-cover-img { position: absolute; inset: 0; background-size: cover; background-position: center; }
 .ph-cover-acts { position: absolute; right: 12px; bottom: 12px; z-index: 2; display: flex; gap: 6px; }
-.ph-cover-edit { display: inline-flex; align-items: center; gap: 6px; border: 0; padding: 7px 12px; border-radius: 999px; background: rgba(0,0,0,.45); color: #fff; font: 600 12.5px/1 inherit; cursor: pointer; backdrop-filter: blur(6px); }
+.ph-cover-edit { display: inline-flex; align-items: center; gap: 6px; border: 0; padding: 7px 12px; border-radius: 999px; background: rgba(0,0,0,.45); color: #fff; font-weight: 600; font-size: 12.5px; line-height: 1; font-family: inherit; cursor: pointer; backdrop-filter: blur(6px); }
 .ph-cover-edit:hover { background: rgba(0,0,0,.6); }
 .pc-edit { margin: 10px 0 4px; }
 .pc-edit textarea { width: 100%; min-height: 90px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-2); color: var(--ink); font: inherit; resize: vertical; box-sizing: border-box; }
@@ -4247,3 +4247,11 @@ button.gr-faces span { margin-left: 18px; font-size: 13.5px; font-weight: 600; c
 .hs-line { width: 64px; height: 3px; margin: 8px auto 2px; border-radius: 3px; background: rgba(127, 127, 127, .22); overflow: hidden; }
 .hs-line[hidden] { display: none; }
 .hs-line i { display: block; height: 100%; border-radius: 3px; background: var(--accent, #d61f69); transition: transform .08s linear; }
+/* Follow / Following by a page's name on its posts (founder 12-07) */
+.pc-follow { margin-left: 8px; padding: 3px 12px; border-radius: 999px; border: 0; background: var(--accent, #d61f69); color: #fff; font-weight: 700; font-size: 12.5px; line-height: 1.4; font-family: inherit; cursor: pointer; vertical-align: 1px; }
+.pc-follow.is-on { background: transparent; color: var(--ink-dim); box-shadow: inset 0 0 0 1px var(--border); }
+/* the name and category shorten; the Follow button never does */
+.pc-name:has(.pc-follow) { display: flex; align-items: center; min-width: 0; }
+.pc-name:has(.pc-follow) > .user-link { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pc-name:has(.pc-follow) > .pc-handle { flex: 0 10 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; margin-left: 4px; }
+.pc-name .pc-follow { flex: none; min-height: 0 !important; height: 26px; padding: 0 12px; display: inline-flex; align-items: center; }

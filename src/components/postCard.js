@@ -106,7 +106,7 @@ export function renderPostCard(post) {
       ${pagePost ? `<a class="pc-page-mark" href="pages.html?g=${encodeURIComponent(post.group.slug)}" aria-hidden="true" tabindex="-1">${post.group.logoUrl ? `<img src="${escapeHtml(post.group.logoUrl)}" alt="">` : escapeHtml(post.group.name.trim().charAt(0).toUpperCase())}</a>`
         : renderAvatarLink({ username: post.username, avatarUrl: post.avatarUrl }, { size: 'md' })}
       <div class="pc-who">
-        <div class="pc-name">${pagePost ? `<a class="user-link" href="pages.html?g=${encodeURIComponent(post.group.slug)}">${escapeHtml(post.group.name)}</a> <span class="pc-handle">${escapeHtml(post.group.category || 'Page')}</span>` : `${renderUserLink(post.username, { label: name })}`}${post.supporter ? ` <span class="pc-supporter" title="Supports Herae with Together">${icon('heart', 12)}</span>` : ''}${!pagePost && post.displayName ? ` <span class="pc-handle">@${escapeHtml(post.username)}</span>` : ''}${pagePost ? '' : friendChip(post)}</div>
+        <div class="pc-name">${pagePost ? `<a class="user-link" href="pages.html?g=${encodeURIComponent(post.group.slug)}">${escapeHtml(post.group.name)}</a> <span class="pc-handle">${escapeHtml(post.group.category || 'Page')}</span>${post.group.manages || post.isMine || typeof post.group.following !== 'boolean' ? '' : pageFollowBtn(post.group.slug, post.group.following)}` : `${renderUserLink(post.username, { label: name })}`}${post.supporter ? ` <span class="pc-supporter" title="Supports Herae with Together">${icon('heart', 12)}</span>` : ''}${!pagePost && post.displayName ? ` <span class="pc-handle">@${escapeHtml(post.username)}</span>` : ''}${pagePost ? '' : friendChip(post)}</div>
         <div class="pc-sub"><time datetime="${escapeHtml(post.createdAt)}">${escapeHtml(formatRelative(post.createdAt))}</time>${post.editedAt ? ' · edited' : ''}
           · ${pagePost ? `<span class="pc-aud">${icon('globe', 13)} Public</span>` : post.group ? `<a class="pc-aud pc-group" href="groups.html?g=${encodeURIComponent(post.group.slug)}" title="Posted in this group: its members see it">${icon('users', 13)} ${escapeHtml(post.group.name)}</a>`
             : post.isMine ? `<button type="button" class="pc-aud pc-aud-btn" data-post-act="audmenu" title="${escapeHtml(a.help)} · tap to change">${icon(a.icon, 13)} ${a.label}</button>`
@@ -140,11 +140,22 @@ export function renderPostCard(post) {
 }
 
 /** Menus, audience changes, delete, report, photo viewer: one delegated handler per container. */
+// Follow / Following by a page's name on its posts (founder 12-07): one tap either way, every post from that page agrees
+const pageFollowBtn = (slug, on) => `<button type="button" class="pc-follow${on ? ' is-on' : ''}" data-page-follow="${escapeHtml(slug)}" aria-pressed="${on ? 'true' : 'false'}">${on ? 'Following' : 'Follow'}</button>`;
+async function togglePageFollow(btn) {
+  const slug = btn.dataset.pageFollow; const on = btn.classList.contains('is-on');
+  const set = (v) => document.querySelectorAll(`[data-page-follow="${CSS.escape(slug)}"]`).forEach((b) => { b.classList.toggle('is-on', v); b.setAttribute('aria-pressed', String(v)); b.textContent = v ? 'Following' : 'Follow'; });
+  set(!on);
+  try { await window.apiRequest(`/api/groups/${encodeURIComponent(slug)}/${on ? 'leave' : 'join'}`, { method: 'POST' }); }
+  catch (err) { set(on); window.alert(err.message || 'Could not do that.'); }
+}
+
 export function attachPostCardHandlers(container, { onDeleted } = {}) {
   mediaBehaviour(container);
   container.addEventListener('click', async (e) => {
     const card = e.target.closest('.post-card');
     if (!card) return;
+    const pf = e.target.closest('[data-page-follow]'); if (pf) { togglePageFollow(pf); return; }
     const menuBtn = e.target.closest('.pc-menu-btn');
     const menu = card.querySelector('.pc-menu');
     if (menuBtn) { const open = menu.hidden; container.querySelectorAll('.pc-menu').forEach((m) => { m.hidden = true; }); menu.hidden = !open; return; }
