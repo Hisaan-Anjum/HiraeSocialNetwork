@@ -11,6 +11,7 @@ import { renderPostCard, attachPostCardHandlers } from '../components/postCard.j
 import { attachPostActionHandlers } from '../components/postActions.js';
 import { mountNudgePopup, nudgeOptions, openNudgeMenu, renderBoard } from '../components/community.js';
 import { coverInner, wireCover } from '../components/cover.js';
+import { cropImage } from '../components/cropDialog.js';
 
 const { requireAuth, apiRequest, getUserProfile } = window;
 const auth = requireAuth();
@@ -258,8 +259,8 @@ async function renderGroup() {
   const logoIn = root.querySelector('.gr-logo-in');
   if (logoIn) logoIn.onchange = async () => {
     const f = logoIn.files && logoIn.files[0]; if (!f) return;
-    if (f.size > 2 * 1024 * 1024) { toast('That picture is too large (2 MB at most).'); return; }
-    const image = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(f); });
+    // positioned in a square before it is sent (founder 12-07); any size of photo, it's made small here
+    const image = await cropImage(f, { w: 400, h: 400, title: 'Position the picture' }); logoIn.value = ''; if (!image) return;
     try { await api(`/${encodeURIComponent(g.slug)}/logo`, { method: 'PUT', body: JSON.stringify({ image }) }); location.reload(); }
     catch (x) { toast(x.message || 'Could not save the picture.'); }
   };

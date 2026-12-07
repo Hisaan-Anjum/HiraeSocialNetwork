@@ -6,6 +6,7 @@
 // browser first, so uploads stay tiny.
 'use strict';
 
+import { cropImage } from '../components/cropDialog.js';
 import { icon } from '../lib/icons.js';
 import { escapeHtml, formatDate } from '../lib/util.js';
 import { lockScroll } from '../lib/scrollLock.js';
@@ -24,30 +25,6 @@ const PRESETS = [
   { emoji: '⭐', title: 'Custom' },
 ];
 
-// A cover is shown at banner size, not thumbnail — downscale to ~1000px wide,
-// 16:10, center-cropped, JPEG. Keeps the upload to tens of KB.
-function fileToCoverDataUrl(file) {
-  return new Promise((resolve, reject) => {
-    if (!file || !/^image\//.test(file.type)) return reject(new Error('Please choose an image file.'));
-    if (file.size > 12 * 1024 * 1024) return reject(new Error('That image is too large (max 12MB).'));
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      const W = 1000, H = 625;
-      const scale = Math.max(W / img.naturalWidth, H / img.naturalHeight);
-      const dw = img.naturalWidth * scale, dh = img.naturalHeight * scale;
-      const canvas = document.createElement('canvas');
-      canvas.width = W; canvas.height = H;
-      const ctx = canvas.getContext('2d');
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
-      resolve(canvas.toDataURL('image/jpeg', 0.85));
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("That file doesn't look like an image.")); };
-    img.src = url;
-  });
-}
 
 export function openImportantDates({ username, dates = [], onChange }) {
   let list = dates.slice();
@@ -139,7 +116,7 @@ export function openImportantDates({ username, dates = [], onChange }) {
     body.querySelector('#dfCover').addEventListener('change', async (ev) => {
       const file = ev.target.files?.[0];
       if (!file) return;
-      try { coverDataUrl = await fileToCoverDataUrl(file); errEl.textContent = ''; }
+      try { const c = await cropImage(file, { w: 1000, h: 625, title: 'Position the cover' }); if (c) coverDataUrl = c; errEl.textContent = ''; }
       catch (err) { errEl.textContent = err.message; }
     });
 

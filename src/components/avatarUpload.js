@@ -8,8 +8,8 @@
 // the server needs no image processing of its own.
 'use strict';
 
+import { cropImage } from './cropDialog.js';
 import { icon } from '../lib/icons.js';
-import { fileToAvatarDataUrl } from '../lib/imageResize.js';
 
 const { uploadAvatar, removeAvatar } = window;
 
@@ -75,9 +75,11 @@ export function mountAvatarControls(wrap, currentAvatarUrl, onChange = () => {})
     // change event (a re-crop after a failed upload, say).
     fileInput.value = '';
     if (!file) return;
+    // positioned in a square before it is sent (founder 12-07), as in the app
+    const cropped = await cropImage(file, { w: 512, h: 512, title: 'Position your picture' }); if (!cropped) return;
     setBusy(true);
     try {
-      const dataUrl = await fileToAvatarDataUrl(file);
+      const dataUrl = cropped;
       const { avatarUrl } = await uploadAvatar(dataUrl);
       paint(window.mediaUrl(avatarUrl));
     } catch (err) {

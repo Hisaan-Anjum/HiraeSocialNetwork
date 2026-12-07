@@ -4303,3 +4303,5 @@ html, body { overflow-x: clip; }   /* the safety net; the rules below fix the ca
 .wl-search { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; padding: 0 12px; height: 42px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-2, transparent); color: var(--ink-dim); }
 .wl-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink); font-size: 15px; font-family: inherit; outline: none; }
 .wl-more { height: 1px; }
+/* the crop dialog sits above whatever opened it (the important-date form, a settings sheet) */
+.crop-backdrop { z-index: 10050; }
