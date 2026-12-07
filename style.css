@@ -4109,6 +4109,12 @@ button.gr-faces span { margin-left: 18px; font-size: 13.5px; font-weight: 600; c
 .mm-card { width: 100%; max-width: 520px; height: min(82vh, 720px); display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--border);
   border-radius: 22px 22px 0 0; box-shadow: 0 24px 64px rgba(0,0,0,.45); animation: cd-rise .22s cubic-bezier(.34,1.2,.64,1); overflow: hidden; }
 @media (min-width: 640px) { .mm-backdrop { align-items: center; padding: 20px; } .mm-card { border-radius: 22px; } }
+.gs-backdrop[hidden] { display: none; }
+.gs-card { height: auto; max-height: min(88vh, 760px); overflow-y: auto; }
+.gs-card .gr-edit { margin: 0 16px 8px; border: 0; padding: 4px 4px 8px; }
+.gs-more { display: grid; margin: 0 16px 16px; border-top: 1px solid var(--border); padding-top: 6px; }
+.gs-row { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border: 0; background: transparent; color: var(--ink); font: 600 15px/1.3 inherit; text-align: left; cursor: pointer; border-radius: 12px; }
+.gs-row span { flex: 1; } .gs-row:hover { background: var(--bg-2); } .gs-row.pc-danger { color: #dc2626; }
 .mm-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 8px 20px; }
 .mm-head h2 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 8px; }
 .mm-tabs { display: flex; gap: 4px; margin: 0 16px 8px; padding: 4px; border-radius: 999px; background: var(--bg-2); }

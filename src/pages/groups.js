@@ -164,9 +164,9 @@ async function renderGroup() {
   document.title = `${g.name} — Herae`;
   const member = !!g.role, rank = member ? RANK[g.role] : -1, mod = rank >= 1, admin = rank >= 2;
   const straightIn = g.visibility === 'public' || g.viaLink;
-  const action = member ? `${mod ? `<div class="ph-more-wrap"><button type="button" class="btn btn-ghost ph-btn" data-g="nudge">${icon('bell', 16)} Nudge</button></div>` : ''}<button type="button" class="btn btn-ghost ph-btn" data-g="invite">${icon('userPlus', 16)} Invite</button>
+  const action = member ? `${admin ? `<button type="button" class="btn btn-ghost ph-btn" data-g="edit">${icon('settings', 16)} Settings</button>` : ''}${mod ? `<div class="ph-more-wrap"><button type="button" class="btn btn-ghost ph-btn" data-g="nudge">${icon('bell', 16)} Nudge</button></div>` : ''}<button type="button" class="btn btn-ghost ph-btn" data-g="invite">${icon('userPlus', 16)} Invite</button>
       <div class="gr-more-wrap"><button type="button" class="btn btn-ghost ph-btn gr-joined" data-g="menu" aria-haspopup="menu">${icon('check', 16)} ${ROLE_NAME[g.role] === 'Member' ? W.joined : ROLE_NAME[g.role]}</button>
-        <div class="gr-menu" role="menu" hidden>${admin ? '<button type="button" role="menuitem" data-g="edit">Group settings</button>' : ''}
+        <div class="gr-menu" role="menu" hidden>${admin ? `<button type="button" role="menuitem" data-g="edit">${KIND === 'page' ? 'Page' : 'Group'} settings</button>` : ''}
           <button type="button" role="menuitem" data-g="members">${W.members}${mod ? ' and roles' : ''}</button>
           ${g.role === 'owner' ? `<button type="button" role="menuitem" data-g="delete" class="pc-danger">${W.remove}</button>` : `<button type="button" role="menuitem" data-g="leave" class="pc-danger">${W.leave}</button>`}</div></div>`
     : g.invited ? `<button type="button" class="btn btn-primary ph-btn" data-g="join">${W.join}</button><button type="button" class="btn btn-ghost ph-btn" data-g="decline">Decline</button>`
@@ -187,7 +187,9 @@ async function renderGroup() {
           <span>${g.members.toLocaleString()} ${KIND === 'page' ? 'follower' : 'member'}${g.members === 1 ? '' : 's'}</span></div>
         ${g.about ? `<p class="gr-about">${escapeHtml(g.about)}</p>` : ''}
         ${(g.faces || []).length ? `<button type="button" class="gr-faces" data-g="members" aria-label="See all ${g.members} members">${g.faces.slice(0, 8).map((f) => renderAvatar(f, { size: 'sm' })).join('')}<span>See all</span></button>` : ''}
-        <form class="gr-edit" hidden>
+        <div class="cd-backdrop mm-backdrop gs-backdrop" hidden><div class="mm-card gs-card" role="dialog" aria-modal="true" aria-labelledby="gsTitle">
+        <div class="mm-head"><h2 id="gsTitle">${KIND === 'page' ? 'Page' : 'Group'} settings</h2><button type="button" class="icon-btn mm-x" data-g="editx" aria-label="Close">${icon('x', 18)}</button></div>
+        <form class="gr-edit">
           <label>Name<input name="name" maxlength="60" value="${escapeHtml(g.name)}"></label>
           <label>What it’s about<textarea name="about" maxlength="600" rows="2">${escapeHtml(g.about || '')}</textarea></label>
           ${KIND === 'page' ? `<label>What kind of page<select name="category">${CATEGORIES.map((c) => `<option${c === g.category ? ' selected' : ''}>${c}</option>`).join('')}</select></label>` : ''}
@@ -195,6 +197,12 @@ async function renderGroup() {
           <fieldset class="gr-themes"><legend>Theme</legend>${THEMES.map(([k, l, tog]) => `<label class="gr-theme" data-theme="${k}" title="${l}${tog ? ' · comes with Together' : ''}"><input type="radio" name="theme" value="${k}"${(g.theme || 'rose') === k ? ' checked' : ''}><span class="gr-swatch"></span><small>${l}${tog ? ' ★' : ''}</small></label>`).join('')}</fieldset>
           <div class="gr-form-row"><button class="btn btn-primary" type="submit">Save</button><button class="btn btn-ghost" type="button" data-g="editx">Cancel</button></div>
         </form>
+        <div class="gs-more">
+          <button type="button" class="gs-row" data-g="logo">${icon('image', 18)}<span>Change the picture</span>${icon('chevronRight', 16)}</button>
+          <button type="button" class="gs-row" data-g="members">${icon('users', 18)}<span>${W.members} and roles</span>${icon('chevronRight', 16)}</button>
+          <button type="button" class="gs-row" data-g="copylink">${icon('link', 18)}<span>Copy the link</span>${icon('chevronRight', 16)}</button>
+          ${g.role === 'owner' ? `<button type="button" class="gs-row pc-danger" data-g="delete">${icon('trash', 18)}<span>${W.remove}</span></button>` : ''}
+        </div></div></div>
       </div>
     </header>
     <div class="gr-body">
@@ -364,6 +372,15 @@ async function onMemberClick(e, g, scope, after) {
   return true;
 }
 
+// Settings as a sheet over the group (founder 12-07: a Settings button that opens settings in an overlay, as in the app)
+function openSettings(open) {
+  const bd = root.querySelector('.gs-backdrop'); if (!bd) return;
+  bd.hidden = !open; document.body.classList.toggle('cd-open', open);
+  if (open) { bd.onclick = (e) => { if (e.target === bd) openSettings(false); }; document.addEventListener('keydown', settingsKey); bd.querySelector('input[name=name]').focus(); }
+  else document.removeEventListener('keydown', settingsKey);
+}
+function settingsKey(e) { if (e.key === 'Escape') openSettings(false); }
+
 // Everyone, in a pop-up: search as you type, more as you scroll; moderators also see who is banned.
 function openMembers(g) {
   const mod = (RANK[g.role] ?? -1) >= 1; const prev = document.activeElement;
@@ -443,6 +460,7 @@ async function onGroupClick(e, g) {
     return;
   }
   const act = t.dataset.g;
+  if (t.closest('.gs-more')) openSettings(false);   // picture, members, link, delete: the sheet steps aside
   if (act === 'menu') { menu.hidden = !menu.hidden; return; }
   if (act === 'nudge') {   // owners and moderators: one nudge a day to everyone in the group (founder 12-06)
     if (t.parentElement.querySelector('.nudge-menu')) { openNudgeMenu(t); return; }
@@ -470,8 +488,8 @@ async function onGroupClick(e, g) {
   else if (['memmenu', 'memact', 'memmsg'].includes(act)) await onMemberClick(e, g, root, () => loadPeek(g));
   else if (act === 'schedule') { const f = root.querySelector('.gr-sched'); f.hidden = !f.hidden; if (!f.hidden) f.film.focus(); }
   else if (act === 'schedx') root.querySelector('.gr-sched').hidden = true;
-  else if (act === 'edit') { menu.hidden = true; root.querySelector('.gr-edit').hidden = false; }
-  else if (act === 'editx') root.querySelector('.gr-edit').hidden = true;
+  else if (act === 'edit') { if (menu) menu.hidden = true; openSettings(true); }
+  else if (act === 'editx') openSettings(false);
   else if (act === 'leave' || act === 'delete') {
     menu.hidden = true;
     if (!window.confirm(act === 'leave' ? `${W.leave}: ${g.name}?` : `Delete ${g.name}? Nobody will be able to open it again.`)) return;
