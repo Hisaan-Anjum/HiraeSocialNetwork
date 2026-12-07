@@ -146,11 +146,12 @@
   .an-plan-txt { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
   .an-plan-meter { height: 4px; border-radius: 999px; background: rgba(214, 31, 105, .14); overflow: hidden; max-width: 240px; }
   .an-plan-meter > i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #D61F69, #FF7A59); }
-  .an-plan-star { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; flex: none;
-    background: radial-gradient(circle at 35% 30%, #FFF6D6, #E8B53A 60%, #A9740F); box-shadow: 0 1px 3px rgba(91, 58, 0, .35), inset 0 0 0 1px rgba(255, 255, 255, .5); color: #5B3A00; font-size: 12px; line-height: 1; }
-  .an-plan.is-paid { color: #3D2500; border-bottom-color: #C9971F;
-    background: linear-gradient(100deg, #E7B847 0%, #F9E08F 22%, #FFF3C8 38%, #F2C94C 58%, #D9A030 80%, #F4D27A 100%); box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .35), 0 1px 6px rgba(169, 116, 15, .25); }
-  .an-plan.is-paid::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(255, 255, 255, .35), rgba(255, 255, 255, 0) 55%); }
+  /* Plus (founder 12-07, twice: the gold bar "looks cheap"): quiet dark ink, gold only in the details — the name, the star, a hairline */
+  .an-plan-star { flex: none; color: #E8C36A; font-size: 13px; line-height: 1; text-shadow: 0 0 10px rgba(232, 195, 106, .45); }
+  .an-plan.is-paid { color: #D9CFC4; border-bottom: 1px solid rgba(212, 175, 55, .45); font-weight: 400;
+    background: linear-gradient(90deg, #120E16, #1F1620 50%, #120E16); }
+  .an-plan.is-paid b { font-weight: 700; letter-spacing: .3px; background: linear-gradient(100deg, #B8892B, #F3DC9B 45%, #D4A84B 70%, #F0D58C);
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
   .an-plan.is-gift { background: linear-gradient(90deg, #F8F5FF, #EFE8FF); color: #34245A; border-bottom-color: #E2D8FA; }
   [data-theme="dark"] .an-plan:not(.is-paid) { background: linear-gradient(90deg, #1B1620, #241A26); color: #F8FAFC; border-bottom-color: #33283A; }
   .an-plan-cta { flex: none; padding: 6px 16px; border-radius: 999px; background: linear-gradient(135deg, #D61F69, #FF7A59); color: #fff !important; text-decoration: none; font-weight: 700; font-size: 12.5px;

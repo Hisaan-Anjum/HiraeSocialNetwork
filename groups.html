@@ -25,8 +25,19 @@
   <meta name="twitter:description" content="Groups for film lovers: post, talk films and watch together on a schedule.">
   <meta name="twitter:image" content="https://herae.app/og-image.png">
   <link rel="manifest" href="/manifest.webmanifest"><!-- iPhone push needs Home Screen + this (11-01) -->
+<style>
+  /* the people tabs, as social.html's on a phone (founder 12-07: opening Groups or Pages "removes the upper navigation") */
+  .gx-tabs { display: flex; gap: 6px; padding: 10px 12px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border);
+    position: sticky; top: calc(60px + var(--push-h, 0px)); background: var(--page-bg, #fff); z-index: 5; }
+  @media (max-width: 640px) { .gx-tabs { top: calc(56px + var(--push-h, 0px)); } }
+  .gx-tabs::-webkit-scrollbar { display: none; }
+  .gx-tab { flex: none; display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px;
+    color: var(--ink-dim); font-weight: 600; font-size: 13.5px; text-decoration: none; white-space: nowrap; }
+  .gx-tab[aria-current="page"] { background: linear-gradient(135deg, #D61F69, #FF7A59); color: #fff; border-color: transparent; }
+</style>
 </head>
 <body>
+  <nav class="gx-tabs" aria-label="People"><a class="gx-tab" href="social.html#discover">New people</a><a class="gx-tab" href="social.html#matches">Matches</a><a class="gx-tab" href="social.html#parties">Watch parties</a><a class="gx-tab" href="groups.html" aria-current="page">Groups</a><a class="gx-tab" href="pages.html">Pages</a></nav>
   <div class="page-wrap gr-wrap" id="groupsRoot">
     <div class="spinner-text">Loading groups…</div>
   </div>
