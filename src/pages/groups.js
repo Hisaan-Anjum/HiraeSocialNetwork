@@ -52,7 +52,9 @@ function lazy(sentinel, more) {
     busy = true;
     try { if (!(await more())) io.disconnect(); } finally { busy = false; }
   }, { rootMargin: '600px 0px' });
-  io.observe(sentinel);
+  // the first page loads straight away, wherever the list starts on the page; then more as its end comes near
+  busy = true;
+  more().then((go) => { if (go) io.observe(sentinel); }, () => {}).finally(() => { busy = false; });
 }
 
 const when = (s) => { const d = new Date(String(s).replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(String(s)) ? '' : 'Z')); return isNaN(d) ? null : d; };
@@ -164,7 +166,7 @@ async function renderGroup() {
   document.title = `${g.name} — Herae`;
   const member = !!g.role, rank = member ? RANK[g.role] : -1, mod = rank >= 1, admin = rank >= 2;
   const straightIn = g.visibility === 'public' || g.viaLink;
-  const action = member ? `${admin ? `<button type="button" class="btn btn-ghost ph-btn" data-g="edit">${icon('settings', 16)} Settings</button>` : ''}${mod ? `<div class="ph-more-wrap"><button type="button" class="btn btn-ghost ph-btn" data-g="nudge">${icon('bell', 16)} Nudge</button></div>` : ''}<button type="button" class="btn btn-ghost ph-btn" data-g="invite">${icon('userPlus', 16)} Invite</button>
+  const action = member ? `${admin ? `<button type="button" class="btn btn-ghost ph-btn" data-g="edit" aria-label="Settings">${icon('settings', 16)} <span class="ph-lbl">Settings</span></button>` : ''}${mod ? `<div class="ph-more-wrap"><button type="button" class="btn btn-ghost ph-btn" data-g="nudge">${icon('bell', 16)} Nudge</button></div>` : ''}<button type="button" class="btn btn-ghost ph-btn" data-g="invite">${icon('userPlus', 16)} Invite</button>
       <div class="gr-more-wrap"><button type="button" class="btn btn-ghost ph-btn gr-joined" data-g="menu" aria-haspopup="menu">${icon('check', 16)} ${ROLE_NAME[g.role] === 'Member' ? W.joined : ROLE_NAME[g.role]}</button>
         <div class="gr-menu" role="menu" hidden>${admin ? `<button type="button" role="menuitem" data-g="edit">${KIND === 'page' ? 'Page' : 'Group'} settings</button>` : ''}
           <button type="button" role="menuitem" data-g="members">${W.members}${mod ? ' and roles' : ''}</button>
