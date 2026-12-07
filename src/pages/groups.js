@@ -224,7 +224,8 @@ async function renderGroup() {
       <section class="gr-panel gr-events">
         <div class="gr-h-row"><h2 class="gr-h">Watch events</h2>${member && (KIND !== 'page' || mod) ? `<button type="button" class="btn btn-ghost gr-sched-btn" data-g="schedule">${icon('calendar', 15)} Schedule</button>` : ''}</div>
         <form class="gr-sched" hidden>
-          <label>What you’ll watch<input name="film" maxlength="120" placeholder="A film or show" required></label>
+          <label>What you’ll watch<input name="film" maxlength="120" placeholder="Start typing a film or show" required autocomplete="off" aria-autocomplete="list"></label>
+          <div class="gr-film-hits" role="listbox" hidden></div><div class="gr-film-where" hidden></div>
           <label>When<input name="at" type="datetime-local" required></label>
           <label>Link <small>(optional)</small><input name="url" inputmode="url" placeholder="https://… where you’ll watch it"></label>
           <label>A note <small>(optional)</small><input name="note" maxlength="200" placeholder="Snacks at the ready"></label>
@@ -267,6 +268,21 @@ async function renderGroup() {
     const local = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
     const next = new Date(Date.now() + 864e5); next.setMinutes(0, 0, 0);
     sched.at.value = local(next); sched.at.min = local(new Date());
+    // the film as you type, from the catalogue, then where it plays (founder 12-07: as in a chat's "Suggest a watch")
+    const hits = sched.querySelector('.gr-film-hits'), where = sched.querySelector('.gr-film-where'); let ft = 0, fn = 0;
+    sched.film.addEventListener('input', () => { clearTimeout(ft); where.hidden = true; const q = sched.film.value.trim(); const n = ++fn;
+      if (q.length < 2) { hits.hidden = true; return; }
+      ft = setTimeout(async () => { let r; try { r = await window.getRecommendations(null, q); } catch (x) { return; } if (n !== fn) return;
+        const list = (r.recommendations || []).slice(0, 6); hits.hidden = !list.length; hits._list = list;
+        hits.innerHTML = list.map((m, i) => `<button type="button" role="option" class="gr-film-hit" data-i="${i}">${m.posterUrl ? `<img src="${escapeHtml(window.mediaUrl(m.posterUrl))}" alt="" loading="lazy">` : `<span class="gr-film-ph">${icon('film', 14)}</span>`}
+          <span><b>${escapeHtml(m.title)}</b> ${escapeHtml(String(m.releaseYear || m.release_year || ''))}</span></button>`).join(''); }, 220); });
+    hits.addEventListener('click', (e) => { const b = e.target.closest('.gr-film-hit'); if (!b) return; const m = hits._list[+b.dataset.i];
+      sched.film.value = m.title; hits.hidden = true;
+      const links = (m.watchLinks || []).filter((l) => l && l.url && l.available !== false && /^https:\/\//.test(l.url));
+      where.hidden = !links.length;
+      where.innerHTML = links.length ? `<small>Where you’ll watch it</small><div>${links.map((l, i) => `<button type="button" class="gr-where" data-url="${escapeHtml(l.url)}">${escapeHtml(l.name || l.provider || 'Watch here')}</button>`).join('')}</div>` : ''; });
+    where.addEventListener('click', (e) => { const b = e.target.closest('.gr-where'); if (!b) return;
+      const on = !b.classList.contains('is-on'); where.querySelectorAll('.gr-where').forEach((x) => x.classList.remove('is-on')); b.classList.toggle('is-on', on); sched.url.value = on ? b.dataset.url : ''; });
     sched.onsubmit = async (e) => {
       e.preventDefault();
       const err = sched.querySelector('.gr-err'); err.hidden = true;
@@ -276,7 +292,7 @@ async function renderGroup() {
           description: sched.note.value.trim() || null, starts_at: new Date(sched.at.value).toISOString() }) });
         const fresh = (await api(`/${encodeURIComponent(g.slug)}`)).group;
         root.querySelector('.gr-ev-list').innerHTML = eventsHtml(fresh.events || [], true);
-        sched.hidden = true; sched.reset(); sched.at.value = local(next);
+        sched.hidden = true; sched.reset(); sched.at.value = local(next); hits.hidden = true; where.hidden = true;
         toast('Scheduled. Everyone in the group can join it.');
       } catch (x) { err.textContent = x.message || 'Could not schedule it.'; err.hidden = false; }
     };
