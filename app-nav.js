@@ -569,6 +569,9 @@
         if (cfg.founding && cfg.founding.open && !['own', 'partner', 'special'].includes(ent.source)) step = 'founding';
       } catch (e) { /* no offer bar if either call fails */ }
     }
+    // founder 12-09: the Android app's early access, shown on an Android phone's browser (never inside the app itself);
+    // someone waiting on a like or a match still sees that first
+    if (/Android/i.test(navigator.userAgent) && !/HeraeAndroid\//.test(navigator.userAgent) && !['liked', 'say_hi'].includes(step)) step = 'android';
     const here = st.waiting >= 3 ? `${st.waiting} people who love films are meeting people on Herae${st.online > 0 ? `, ${st.online} online now` : ''}.` : '';
     const MSG = {
       // The fastest route for people who signed up before the setup existed (founder 10-23: "old users, fast and quick"):
@@ -583,6 +586,7 @@
       say_hi: [`You have ${st.unchatted === 1 ? 'a match' : st.unchatted + ' matches'} waiting for a hello.`, 'Say hi', 'social.html#matches'],
       matched: ['Ready to watch? Suggest a film to your match.', 'Open chats', 'social.html#chats'],
       // Persistent (founder 10-22): even someone with a partner always has one tap to more people to watch with.
+      android: ['Herae is on Android now: the film, the call and the chat on your phone, in sync.', 'Get the app', '/android'],
       connected: ['Find someone new to watch with: people who love the same films are here.', 'Find someone', 'social.html#discover'],
       founding: ['Founding price until 31 October: a whole year of Herae for both of you for $29 (less in some countries), and it stays that price while you keep it.', 'See the offer', 'upgrade.html?utm_source=app&utm_medium=founding_bar'],
     }[step];

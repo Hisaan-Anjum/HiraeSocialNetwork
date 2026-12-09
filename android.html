@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Herae for Android — early access</title>
+<meta name="description" content="Herae for Android: the film plays on both phones at the same second, with your call and chat over it. Early access on Google Play.">
+<meta name="herae-memories-site" content="1">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="h2.css">
+<style>
+  /* Founder 12-09: the Android app to current users today — they ask with the Google account they use on Play, we put
+     it on Play's tester list, and this page shows the install link once it's there (server/src/android-access.js). */
+  body { margin: 0; min-height: 100dvh; }
+  .an { max-width: 560px; margin: 0 auto; }
+  .an h1 { margin: 8px 0 10px; }
+  .an-lead { margin: 0 0 18px; font-size: 16px; line-height: 1.55; color: var(--ink-dim, var(--h-text-2)); }
+  .an-card { background: var(--surface-post, var(--h-surface)); border: 1px solid var(--card-line, var(--h-line)); border-radius: 20px; padding: 18px; margin: 0 0 14px; }
+  .an-card h2 { margin: 0 0 8px; font-size: 17px; }
+  .an-card p { margin: 0 0 10px; font-size: 15px; line-height: 1.5; }
+  .an-devices { font-size: 14.5px; line-height: 1.5; }
+  .an label { display: block; font-size: 14px; font-weight: 600; margin: 4px 0 6px; }
+  .an input[type=email] { width: 100%; box-sizing: border-box; font-size: 16px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--card-line, var(--h-line)); background: var(--h-surface, #fff); color: var(--h-text); }
+  .an-fine { font-size: 13px; color: var(--h-text-3); margin: 8px 0 12px; line-height: 1.45; }
+  .an-btn { display: inline-flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box; padding: 13px 16px; border-radius: 999px; border: 0;
+    background: #D61F69; color: #fff; font-size: 16px; font-weight: 700; text-decoration: none; cursor: pointer; }
+  .an-btn[disabled] { opacity: .6; cursor: default; }
+  .an-err { color: #b42318; font-size: 14px; min-height: 1.2em; margin: 8px 0 0; }
+  .an ol { margin: 0 0 12px; padding-left: 20px; font-size: 15px; line-height: 1.6; }
+  @media (max-width: 640px) { main.h-page { padding-bottom: 110px; } }   /* clear of the bottom bar */
+  .an-change { background: none; border: 0; color: var(--h-text-3); font-size: 13.5px; text-decoration: underline; cursor: pointer; padding: 6px 0 0; }
+</style>
+  <link rel="manifest" href="/manifest.webmanifest">
+</head>
+<body class="h2">
+  <header class="h-topbar"><a class="h-brand" href="memories.html" aria-label="herae — home"><img src="herae-logo-on-dark.svg" alt="herae" height="26"></a></header>
+  <main class="h-page" id="main">
+    <section class="an" aria-labelledby="anTitle">
+      <h1 id="anTitle">Herae for Android</h1>
+      <p class="an-lead">The film plays on both phones at the same second, with your call and chat floating over it, in Netflix, YouTube and the other apps you already use.</p>
+      <div class="an-card an-devices" id="anDevices">You and your partner can each watch on an Android phone or on a laptop in Chrome, so a phone and a laptop work together too. <strong>Herae for iPhone is coming soon</strong>; until then, someone with an iPhone can join from a laptop.</div>
+      <div id="anBody"><div class="h-skeleton" style="height:200px" aria-hidden="true"></div></div>
+    </section>
+  </main>
+  <script src="config.js"></script>
+  <script src="api.js"></script>
+  <script src="app-nav.js"></script>
+  <script>
+  (async () => {
+    const auth = requireAuth(); if (!auth) return;
+    const body = document.getElementById('anBody');
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    const ask = (st) => {
+      const guess = st.gmail || (/@(gmail|googlemail)\.com$/i.test(auth.email || '') ? auth.email : '');
+      body.innerHTML = `<form class="an-card" id="anForm" novalidate>
+        <h2>Get early access</h2>
+        ${apple ? '<p>You’re on an iPhone: the app is for Android phones. You can still ask for it here for an Android phone you use.</p>' : ''}
+        <label for="anGmail">The Google account you use on Google Play</label>
+        <input id="anGmail" type="email" autocomplete="email" inputmode="email" placeholder="you@gmail.com" value="${esc(guess)}" required>
+        <p class="an-fine">We add this address to Herae’s test on Google Play so you can install the app. It’s used only for that, and it isn’t shown to anyone.</p>
+        <button class="an-btn" id="anGo" type="submit">Get early access</button>
+        <p class="an-err" id="anErr" role="alert"></p></form>`;
+      document.getElementById('anForm').addEventListener('submit', async (e) => {
+        e.preventDefault(); const btn = document.getElementById('anGo'), err = document.getElementById('anErr');
+        const v = document.getElementById('anGmail').value.trim();
+        if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v)) { err.textContent = 'That doesn’t look like an email address.'; return; }
+        btn.disabled = true; btn.textContent = 'Asking…'; err.textContent = '';
+        try { show(await apiRequest('/api/android/access', { method: 'POST', body: JSON.stringify({ gmail: v }) })); }
+        catch (x) { btn.disabled = false; btn.textContent = 'Get early access'; err.textContent = x.message || 'Couldn’t ask just now. Try again in a moment.'; }
+      });
+    };
+    const show = (st) => {
+      if (!st.asked) return ask(st);
+      if (!st.added) {
+        body.innerHTML = `<div class="an-card"><h2>You’re on the way</h2>
+          <p>We’re adding <strong>${esc(st.gmail)}</strong> to the app’s test on Google Play. It usually takes a few hours. We’ll email you the install link, and it will be right here too.</p>
+          <button class="an-change" id="anChange" type="button">Use a different Google account</button></div>`;
+        document.getElementById('anChange').addEventListener('click', () => ask(st));
+        return;
+      }
+      body.innerHTML = `<div class="an-card"><h2>Your Android app is ready</h2>
+        <p>On your Android phone, signed in to Google Play as <strong>${esc(st.gmail)}</strong>:</p>
+        <ol><li>Open the link below and tap <strong>Accept invite</strong>.</li><li>Tap <strong>download it on Google Play</strong> and install it. Until Google’s review finishes, Play may show it as “app.herae.android”; that’s Herae.</li><li>Open it and sign in with your Herae account.</li></ol>
+        <a class="an-btn" href="${esc(st.link)}" target="_blank" rel="noopener">Install from Google Play</a>
+        <button class="an-change" id="anChange" type="button">Use a different Google account</button></div>`;
+      document.getElementById('anChange').addEventListener('click', () => ask(st));
+    };
+    try { show(await apiRequest('/api/android/access')); }
+    catch (x) { body.innerHTML = `<div class="an-card"><p>Couldn’t load this just now. <a href="">Try again</a>.</p></div>`; }
+  })();
+  </script>
+</body>
+</html>
