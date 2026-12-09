@@ -589,7 +589,11 @@
       el('phoneEmail').addEventListener('click', (e) => { if (window.heraeSendToLaptop) { e.preventDefault(); window.heraeSendToLaptop(); } });
       // Accepting needs no computer: sign up or log in here, the pending invite is redeemed (api.js), and they land on
       // the inviter's page. Signed in already: redeem now.
-      const after = '/user.html?u=' + encodeURIComponent(who);
+      // an Android phone (founder 12-10: "no possible way android users don't use this"): accepting leads to the Herae
+      // app for this phone; the laptop link stays as the other way
+      const droid = /Android/i.test(navigator.userAgent || '') && !/HeraeAndroid\//.test(navigator.userAgent || '');
+      if (droid) el('phoneNote').textContent = `Then get the Herae app on this phone: ${who} can be on a phone or a laptop. Or open it on your computer.`;
+      const after = droid ? '/android' : '/user.html?u=' + encodeURIComponent(who);
       const go = (page) => { try { sessionStorage.setItem('moments_return_to', after); } catch (e) { /* lands on home */ } location.href = page + inviteQuery; };
       let accepted = false;
       el('phoneAccept').addEventListener('click', (e) => { if (accepted) return; e.preventDefault(); go('/signup.html'); });
@@ -600,8 +604,9 @@
         el('phoneAccept').textContent = 'Accepting…';
         redeemPendingInvite().then((r) => {
           if (!r || !r.ok || r.self) { el('phoneAccept').textContent = 'Accept: open my account'; return; }
-          el('phoneLead').textContent = `You’re connected to ${who}. Say hi and pick a film now; the watching runs in Chrome on a computer.`;
-          el('phoneAccept').textContent = `Open ${who}’s page`;
+          el('phoneLead').textContent = droid ? `You’re connected to ${who}. Get the Herae app on this phone and watch together from here.`
+            : `You’re connected to ${who}. Say hi and pick a film now; the watching runs in Chrome on a computer.`;
+          el('phoneAccept').textContent = droid ? 'Get the Herae Android app' : `Open ${who}’s page`;
           el('phoneAccept').href = after; accepted = true;
         });
       }

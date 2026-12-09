@@ -10,18 +10,20 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="description" content="Watch movies together from anywhere, in sync, with a video call beside the film. Free Chrome extension.">
 <style>
-  :root { --bg: #16121A; --card: #1e293b; --ink: #f8fafc; --dim: #94a3b8; --gold: #D61F69; --purple: #D61F69; }
+  /* the Herae theme (12-10): white, ink, magenta — was the old dark landing */
+  :root { --bg: #FFFFFF; --card: #F6F3F7; --ink: #17131C; --dim: #5D5666; --gold: #D61F69; --purple: #D61F69; }
+  @font-face { font-family: 'Bricolage Grotesque'; src: url('/fonts/bricolage-grotesque-latin.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-sans); }
   main { max-width: 440px; margin: 0 auto; padding: 28px 18px 40px; text-align: center; }
   .logo { width: 56px; height: 56px; border-radius: 14px; }
-  h1 { font-size: 26px; line-height: 1.25; margin: 16px 0 8px; }
+  h1 { font-family: 'Bricolage Grotesque', var(--font-sans); font-size: 28px; line-height: 1.18; letter-spacing: -.01em; margin: 16px 0 8px; }
   p { color: var(--dim); font-size: 16px; line-height: 1.5; margin: 0 0 18px; }
-  img.shot { width: 100%; border-radius: 16px; border: 2px solid var(--purple); margin: 18px 0 0; }
+  img.shot { width: 100%; border-radius: 16px; border: 1px solid #E3DDE6; margin: 18px 0 0; box-shadow: 0 16px 40px rgba(23,19,28,.12); }
   form { display: flex; flex-direction: column; gap: 10px; }
-  input { font: inherit; font-size: 17px; padding: 14px 14px; border-radius: 12px; border: 1px solid rgba(var(--accent-rgb),.35); background: var(--card); color: var(--ink); }
-  button, a.btn { font: inherit; font-size: 17px; font-weight: 800; padding: 15px; border-radius: 12px; border: 0; background: var(--gold); color: #fff; text-decoration: none; display: block; cursor: pointer; }
-  .ghost { background: transparent !important; color: var(--ink) !important; border: 1px solid rgba(255,255,255,.18) !important; font-weight: 700 !important; }
+  input { font: inherit; font-size: 17px; padding: 14px 14px; border-radius: 12px; border: 1px solid #E3DDE6; background: var(--card); color: var(--ink); }
+  button, a.btn { font: inherit; font-size: 17px; font-weight: 800; padding: 15px; border-radius: 999px; border: 0; background: var(--gold); color: #fff; text-decoration: none; display: block; cursor: pointer; }
+  .ghost { background: transparent !important; color: var(--ink) !important; border: 1px solid #E3DDE6 !important; font-weight: 700 !important; }
   .note { font-size: 13px; color: var(--dim); margin-top: 10px; min-height: 1.2em; }
   .done { font-size: 18px; color: var(--ink); font-weight: 700; }
   [hidden] { display: none !important; }
@@ -34,7 +36,13 @@
 <main>
   <img class="logo" src="herae-symbol.svg" alt="Herae" onerror="this.hidden=true">
   <div id="phone" hidden>
-    <h1>Herae runs on your laptop</h1>
+    <div id="andr" hidden>
+      <h1>Herae is on your Android phone</h1>
+      <p>The film plays on both phones at the same second, with your call and chat over it, in Netflix, YouTube and the apps you already use. Your person can join on an Android phone or a laptop.</p>
+      <a class="btn" id="andrGo" href="/android">Get the Android app</a>
+      <p class="note" style="margin:18px 0 26px">Rather use a laptop? Email yourself the link below.</p>
+    </div>
+    <h1 id="lapH">Herae runs on your laptop</h1>
     <p>Get the link by email and open it on your laptop tonight. One click to add it to Chrome, and you're watching together in a minute.</p>
     <form id="f" novalidate>
       <input type="email" id="email" placeholder="your email" autocomplete="email" inputmode="email" aria-label="Your email" required>
@@ -78,6 +86,12 @@
     return;
   }
   document.getElementById('phone').hidden = false;
+  // an Android phone: the app first (founder 12-10: "no possible way android users don't use this"); the laptop link stays
+  if (/Android/i.test(ua) && !/HeraeAndroid\//.test(ua)) {
+    document.getElementById('andr').hidden = false; document.getElementById('lapH').hidden = true;
+    document.getElementById('andrGo').href = '/android?utm_source=' + encodeURIComponent(label);
+    document.getElementById('send').classList.add('ghost');   // the app is the first choice here
+  } else if (/iPhone|iPad|iPod/.test(ua)) document.getElementById('lapH').textContent = 'Herae for iPhone is coming soon. For now, it runs on your laptop';
   var note = document.getElementById('note');
   var src = label.replace(/[^a-z0-9_.-]/gi, '').slice(0, 40) || 'get';
   document.getElementById('f').addEventListener('submit', function (e) {

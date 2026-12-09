@@ -5,7 +5,7 @@
   if (window.__heraeAndroidPop) return; window.__heraeAndroidPop = 1;
   var ua = navigator.userAgent || '';
   if (!/Android/i.test(ua) || /HeraeAndroid\//.test(ua)) return;
-  if (/^\/android(\.html)?$/.test(location.pathname) || /^\/(pay|app-google|admin|analytics)\.html$/.test(location.pathname)) return;
+  if (/^\/(android|get)(\.html)?$/.test(location.pathname) || /^\/invite(\/|\.html)/.test(location.pathname) || /^\/(pay|app-google|admin|analytics)\.html$/.test(location.pathname)) return;
   var KEY = 'herae_android_pop';
   try { if (sessionStorage.getItem(KEY)) return; } catch (e) { /* storage blocked: still show */ }
   var track = function (action) {

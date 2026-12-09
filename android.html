@@ -64,7 +64,7 @@
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
     const ask = (st) => {
-      const guess = st.gmail || (/@(gmail|googlemail)\.com$/i.test(auth.email || '') ? auth.email : '');
+      const guess = st.gmail || st.suggest || '';
       body.innerHTML = `<form class="an-card" id="anForm" novalidate>
         <h2>Get early access</h2>
         ${apple ? '<p>You’re on an iPhone: the app is for Android phones. You can still ask for it here for an Android phone you use.</p>' : ''}
