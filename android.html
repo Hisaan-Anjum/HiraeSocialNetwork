@@ -83,7 +83,7 @@
       }
       body.innerHTML = `<div class="an-card"><h2>Your Android app is ready</h2>
         <p>On your Android phone, signed in to Google Play as <strong>${esc(st.gmail)}</strong>:</p>
-        <ol><li>Open the link below and tap <strong>Accept invite</strong>.</li><li>Tap <strong>download it on Google Play</strong> and install it. Until Google’s review finishes, Play may show it as “app.herae.android”; that’s Herae.</li><li>Open it and sign in with your Herae account.</li></ol>
+        <ol><li>Open the link below and tap <strong>Become a tester</strong>.</li><li>Tap <strong>download it on Google Play</strong> and install it. Until Google’s review finishes, Play may show it as “app.herae.android”; that’s Herae.</li><li>Open it and sign in with your Herae account.</li></ol>
         <a class="an-btn" href="${esc(st.link)}" target="_blank" rel="noopener">Install from Google Play</a>
         <button class="an-change" id="anChange" type="button">Use a different Google account</button></div>`;
       document.getElementById('anChange').addEventListener('click', () => ask(st));
