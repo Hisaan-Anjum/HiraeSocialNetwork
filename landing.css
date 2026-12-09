@@ -146,15 +146,19 @@ html, body { overflow-x: hidden; }
 .moments-outro { font-size: 16px; line-height: 1.65; color: var(--ink-dim); max-width: 56ch; margin: 0; }
 
 /* ── Watch buddies: a warm panel with a real People card ─────────────── */
-#buddies { margin-top: var(--lp-section); padding: 0 var(--lp-edge); }
-#buddies > .reveal {
+#buddies, #community { margin-top: var(--lp-section); padding: 0 var(--lp-edge); }
+#buddies > .reveal, #community > .reveal {
   display: grid; grid-template-columns: minmax(0, .62fr) minmax(0, 1fr); column-gap: clamp(var(--sp-6), 6vw, var(--sp-9)); align-items: center;
   background: linear-gradient(135deg, #FDECF3, #FFF4EE); border-radius: 24px; padding: clamp(var(--sp-5), 5vw, var(--sp-8));
 }
 #buddies > .reveal > * { grid-column: 2; }
 #buddies .buddy-visual { grid-column: 1; grid-row: 1 / span 6; margin: 0; }
+/* groups, pages and posts (12-10): the same panel, mirrored */
+#community > .reveal { grid-template-columns: minmax(0, 1fr) minmax(0, .62fr); background: linear-gradient(135deg, #F6EEFF, #FDECF3); }
+#community > .reveal > * { grid-column: 1; }
+#community .buddy-visual { grid-column: 2; grid-row: 1 / span 6; margin: 0; justify-self: end; }
 .buddy-visual img { display: block; width: 100%; max-width: 340px; height: auto; border-radius: 24px; box-shadow: var(--lp-shadow-lg); }
-#buddies p:last-child { margin: var(--sp-2) 0 0 !important; text-align: left !important; }
+#buddies p:last-child, #community p:last-child { margin: var(--sp-2) 0 0 !important; text-align: left !important; }
 
 /* ── How it works (grey band): three numbered cards ──────────────────── */
 .how-it-works { margin-top: 0; }
@@ -292,15 +296,15 @@ html, body { overflow-x: hidden; }
   .hero-actions { flex-direction: column; align-items: stretch; }
   .hero-cta { width: 100%; }
   .compare-grid, #honest .compare-grid, .steps-grid, .features { grid-template-columns: 1fr; gap: var(--sp-3); }
-  .memories > .reveal, #buddies > .reveal { grid-template-columns: 1fr; }
+  .memories > .reveal, #buddies > .reveal, #community > .reveal { grid-template-columns: 1fr; }
   :root { --lp-section: 56px; }
   .hero { padding-bottom: var(--sp-5) !important; }
   .hero-trust { margin-bottom: 0; }
   .memories .mem-visual { grid-column: 1; grid-row: auto; order: 9; margin: var(--sp-6) auto 0; max-width: 280px; }
-  #buddies { padding: 0; }
-  #buddies > .reveal { display: flex; flex-direction: column; border-radius: 0; padding: var(--sp-7) var(--lp-edge); }
-  #buddies > .reveal > * { grid-column: 1; }
-  #buddies .buddy-visual { order: 9; margin: var(--sp-6) auto 0; max-width: 280px; }
+  #buddies, #community { padding: 0; }
+  #buddies > .reveal, #community > .reveal { display: flex; flex-direction: column; border-radius: 0; padding: var(--sp-7) var(--lp-edge); }
+  #buddies > .reveal > *, #community > .reveal > * { grid-column: 1; }
+  #buddies .buddy-visual, #community .buddy-visual { order: 9; margin: var(--sp-6) auto 0; max-width: 280px; }
   .cta-section { margin-left: var(--lp-edge); margin-right: var(--lp-edge); border-radius: 20px; }
   .faq-list { padding: 0 var(--sp-4); }
   .forward-text { font-size: 15px; }
