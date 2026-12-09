@@ -579,7 +579,9 @@
     function showPhone(preview) {
       const who = (preview && preview.host) || 'They';
       const link = location.href.split('#')[0];
-      el('phoneNote').textContent = `Then open it on your computer. ${who} will be waiting, and it takes about a minute from there.`;
+      // founder 12-09: say plainly where Herae runs — an iPhone can't yet (the Herae app is Android; computers use Chrome)
+      const apple = /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (/Macintosh/.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1);
+      el('phoneNote').textContent = (apple ? 'Herae for iPhone is coming soon. For now, ' : '') + `${apple ? 'open' : 'Then open'} it on your computer. ${who} will be waiting, and it takes about a minute from there.`;
       const subject = `Watch with ${who} on Herae`;
       const body = `Open this on your computer (in Chrome):\n\n${link}`;
       el('phoneEmail').href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
