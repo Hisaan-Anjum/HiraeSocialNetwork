@@ -164,7 +164,7 @@ const FILES = [
   'social.html',
   'notifications.html',
   // /android — early access to the Android app (founder 12-09)
-  'android.html',
+  'android.html', 'android-pop.js',   // the Android app sheet every page loads (12-10)
   'fonts/fraunces-latin.woff2', 'fonts/bricolage-grotesque-latin.woff2', 'fonts/Bricolage-Grotesque-OFL.txt',   // Bricolage Grotesque (OFL): the heading face since 11-11
   // Connected H brand (brand/): canonical tokens + DM Sans (OFL), the favicon family and logo SVGs. Referenced by
   // plain links/imgs from pages Vite doesn't process, so copied verbatim (brand/scripts/sync-tokens.sh, export-icons.js).

@@ -1,0 +1,42 @@
+// android-pop.js — on an Android phone's browser, every visit (once per browser session), a sheet: Herae has an Android
+// app, get it at /android (founder 12-10: "detect android users and popup every time they visit the site"). Never inside
+// the Herae app itself, never on /android, and "Not now" only hides it for this visit. Loaded by every page.
+(function () {
+  if (window.__heraeAndroidPop) return; window.__heraeAndroidPop = 1;
+  var ua = navigator.userAgent || '';
+  if (!/Android/i.test(ua) || /HeraeAndroid\//.test(ua)) return;
+  if (/^\/android(\.html)?$/.test(location.pathname) || /^\/(pay|app-google|admin|analytics)\.html$/.test(location.pathname)) return;
+  var KEY = 'herae_android_pop';
+  try { if (sessionStorage.getItem(KEY)) return; } catch (e) { /* storage blocked: still show */ }
+  var track = function (action) {
+    try { var a = JSON.parse(localStorage.getItem('moments_auth') || 'null'); if (!a || !a.token) return;   // events are per account
+      fetch('/api/analytics/event', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + a.token },
+        body: JSON.stringify({ name: 'connect_nudge', props: { step: 'android_pop', action: action } }) }).catch(function () {}); } catch (e) { /* fine */ }
+  };
+  function show() {
+    try { sessionStorage.setItem(KEY, '1'); } catch (e) { /* fine */ }
+    var css = document.createElement('style');
+    css.textContent = '.hap-back{position:fixed;inset:0;z-index:2147483000;background:rgba(23,19,28,.42);display:flex;align-items:flex-end;justify-content:center;animation:hapIn .2s ease}'
+      + '.hap{width:100%;max-width:520px;box-sizing:border-box;background:#fff;color:#17131C;border-radius:24px 24px 0 0;padding:22px 22px calc(18px + env(safe-area-inset-bottom));font-family:"DM Sans",system-ui,sans-serif;box-shadow:0 -10px 40px rgba(23,19,28,.18)}'
+      + '.hap-top{display:flex;align-items:center;gap:12px;margin-bottom:12px}.hap-top img{width:44px;height:44px;border-radius:12px}'
+      + '.hap h2{margin:0;font-family:"Bricolage Grotesque","DM Sans",sans-serif;font-size:22px;line-height:1.15;font-weight:700;letter-spacing:-.01em}'
+      + '.hap p{margin:0 0 10px;font-size:15.5px;line-height:1.45;color:#4A4352}.hap .hap-dev{font-size:13.5px;color:#6B6474;margin-bottom:16px}'
+      + '.hap a.hap-go{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;padding:14px;border-radius:999px;background:#D61F69;color:#fff;font-weight:700;font-size:16px;text-decoration:none}'
+      + '.hap button{display:block;width:100%;margin-top:8px;padding:11px;border:0;background:none;color:#6B6474;font:inherit;font-size:15px;cursor:pointer}'
+      + '@keyframes hapIn{from{opacity:0}to{opacity:1}}';
+    document.head.appendChild(css);
+    var back = document.createElement('div'); back.className = 'hap-back';
+    back.innerHTML = '<div class="hap" role="dialog" aria-modal="true" aria-labelledby="hapT"><div class="hap-top"><img src="/icon-192.png" alt=""><h2 id="hapT">Herae is on Android</h2></div>'
+      + '<p>Watch together on your phone: the film plays on both phones at the same second, with your call and chat floating over it, in Netflix, YouTube and the apps you already use.</p>'
+      + '<p class="hap-dev">You or your partner can watch on an Android phone or a laptop. Herae for iPhone is coming soon.</p>'
+      + '<a class="hap-go" href="/android?utm_source=android_pop">Get the Android app</a><button type="button">Not now</button></div>';
+    var close = function () { back.remove(); track('hide'); };
+    back.querySelector('button').onclick = close;
+    back.addEventListener('click', function (e) { if (e.target === back) close(); });
+    back.querySelector('a').onclick = function () { track('open'); };
+    document.body.appendChild(back); track('shown');
+  }
+  // after the page has painted, so it never blocks or flashes over the first view
+  var go = function () { setTimeout(show, 1200); };
+  if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
+})();

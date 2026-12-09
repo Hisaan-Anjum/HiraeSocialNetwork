@@ -49,8 +49,18 @@
   <script src="app-nav.js"></script>
   <script>
   (async () => {
-    const auth = requireAuth(); if (!auth) return;
     const body = document.getElementById('anBody');
+    // signed out (most Android visitors are new — the popup sends everyone here): sign up or log in, then back here
+    const auth = getAuth();
+    if (!auth) {
+      const go = (page) => { try { sessionStorage.setItem('moments_return_to', '/android'); } catch (e) { /* lands on home */ } location.href = page; };
+      body.innerHTML = `<div class="an-card"><h2>Get early access</h2><p>Make a free Herae account, then ask for the app with the Google account you use on Google Play. It takes a minute.</p>
+        <button class="an-btn" id="anSignup" type="button">Create a free account</button>
+        <button class="an-change" id="anLogin" type="button" style="display:block;margin:10px auto 0">I have an account: log in</button></div>`;
+      document.getElementById('anSignup').addEventListener('click', () => go('/signup.html'));
+      document.getElementById('anLogin').addEventListener('click', () => go('/login.html'));
+      return;
+    }
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
     const ask = (st) => {
