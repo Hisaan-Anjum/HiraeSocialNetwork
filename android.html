@@ -50,17 +50,6 @@
   <script>
   (async () => {
     const body = document.getElementById('anBody');
-    // signed out (most Android visitors are new — the popup sends everyone here): sign up or log in, then back here
-    const auth = getAuth();
-    if (!auth) {
-      const go = (page) => { try { sessionStorage.setItem('moments_return_to', '/android'); } catch (e) { /* lands on home */ } location.href = page; };
-      body.innerHTML = `<div class="an-card"><h2>Get early access</h2><p>Make a free Herae account, then ask for the app with the Google account you use on Google Play. It takes a minute.</p>
-        <button class="an-btn" id="anSignup" type="button">Create a free account</button>
-        <button class="an-change" id="anLogin" type="button" style="display:block;margin:10px auto 0">I have an account: log in</button></div>`;
-      document.getElementById('anSignup').addEventListener('click', () => go('/signup.html'));
-      document.getElementById('anLogin').addEventListener('click', () => go('/login.html'));
-      return;
-    }
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
     const ask = (st) => {
@@ -88,7 +77,7 @@
         body.innerHTML = `<div class="an-card"><h2>You’re on the way</h2>
           <p>We’re adding <strong>${esc(st.gmail)}</strong> to the app’s test on Google Play. It usually takes a few hours. We’ll email you the install link, and it will be right here too.</p>
           <button class="an-change" id="anChange" type="button">Use a different Google account</button></div>`;
-        document.getElementById('anChange').addEventListener('click', () => ask(st));
+        document.getElementById('anChange').addEventListener('click', () => (auth ? ask(st) : go('/login.html')));
         return;
       }
       body.innerHTML = `<div class="an-card"><h2>Your Android app is ready</h2>
@@ -96,8 +85,33 @@
         <ol><li>Open the link below and tap <strong>Become a tester</strong>.</li><li>Tap <strong>download it on Google Play</strong> and install it. Until Google’s review finishes, Play may show it as “app.herae.android”; that’s Herae.</li><li>Open it and sign in with your Herae account.</li></ol>
         <a class="an-btn" href="${esc(st.link)}" target="_blank" rel="noopener">Install from Google Play</a>
         <button class="an-change" id="anChange" type="button">Use a different Google account</button></div>`;
-      document.getElementById('anChange').addEventListener('click', () => ask(st));
+      document.getElementById('anChange').addEventListener('click', () => (auth ? ask(st) : go('/login.html')));
     };
+    // signed out (most Android visitors are new — the popup sends everyone here): sign up or log in, then back here
+    const auth = getAuth();
+    const go = (page) => { try { sessionStorage.setItem('moments_return_to', '/android'); } catch (e) { /* lands on home */ } location.href = page; };
+    // the emails' one-tap link (server/src/android-access.js): asks with the Gmail the account signed up with, no sign-in
+    const q = new URLSearchParams(location.search);
+    if (!auth && q.get('u') && q.get('k')) {
+      body.innerHTML = `<div class="an-card"><h2>Get early access</h2><p>One tap and we add the Google account you signed up to Herae with to the app’s test on Google Play. It’s used only for that, and it isn’t shown to anyone.</p>
+        <button class="an-btn" id="anTap" type="button">Get early access</button><p class="an-err" id="anErr" role="alert"></p>
+        <button class="an-change" id="anLogin" type="button" style="display:block;margin:10px auto 0">Use a different Google account: log in</button></div>`;
+      document.getElementById('anLogin').addEventListener('click', () => go('/login.html'));
+      document.getElementById('anTap').addEventListener('click', async () => {
+        const btn = document.getElementById('anTap'); btn.disabled = true; btn.textContent = 'Asking…';
+        try { show(await apiRequest('/api/android/one-tap', { method: 'POST', body: JSON.stringify({ u: q.get('u'), k: q.get('k') }) })); }
+        catch (x) { btn.disabled = false; btn.textContent = 'Get early access'; document.getElementById('anErr').textContent = x.message || 'Couldn’t ask just now. Try again in a moment.'; }
+      });
+    }
+    if (!auth) {
+      if (q.get('u') && q.get('k')) return;
+      body.innerHTML = `<div class="an-card"><h2>Get early access</h2><p>Make a free Herae account, then ask for the app with the Google account you use on Google Play. It takes a minute.</p>
+        <button class="an-btn" id="anSignup" type="button">Create a free account</button>
+        <button class="an-change" id="anLogin" type="button" style="display:block;margin:10px auto 0">I have an account: log in</button></div>`;
+      document.getElementById('anSignup').addEventListener('click', () => go('/signup.html'));
+      document.getElementById('anLogin').addEventListener('click', () => go('/login.html'));
+      return;
+    }
     try { show(await apiRequest('/api/android/access')); }
     catch (x) { body.innerHTML = `<div class="an-card"><p>Couldn’t load this just now. <a href="">Try again</a>.</p></div>`; }
   })();
