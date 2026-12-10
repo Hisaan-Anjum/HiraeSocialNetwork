@@ -194,6 +194,7 @@
   /* The push / install bar (founder 11-02): refined red, sticky above the header; phones get icon + two lines + full-width actions. */
   .an-push { position: sticky; top: 0; z-index: 60; color: #fff; font-family: var(--font-sans, system-ui);
     background: #DC2648; box-shadow: none; border-bottom: 1px solid rgba(0, 0, 0, .12); }   /* founder 11-12: red = urgent */
+  .an-push.is-droid { background: linear-gradient(90deg, #D61F69, #B4153A); }   /* founder 12-10: the Android app, in the brand colour */
   .an-push.is-on { background: linear-gradient(90deg, #16A34A, #15803D); box-shadow: none; }
   .an-push-in { display: flex; align-items: center; gap: 14px; padding: 10px max(16px, calc((100vw - 1120px) / 2)); }
   .an-push-ico { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.16); } .an-push-ico svg { width: 19px; height: 19px; }
@@ -419,6 +420,7 @@
   async function pushBanner(st, text) {
     if (!st || !(st.matching || isPhone) || typeof webPushState !== 'function') return;
     lastSt = st;
+    if (isPhone && !isIos) return androidBar();   // founder 12-10: on Android the top bar is the Android app, always
     if (isPhone && inApp) return;   // the installed app asks with its own popup (pushLock)
     if (isPhone && !inApp && await appInstalled()) return;   // the app asks there, not this browser
     // Phones can't run the extension: no 1.5 s wait for its answer there.
@@ -496,6 +498,22 @@
     const browse = document.querySelector('.an-connect[data-step="browse"]'); if (browse) browse.remove();   // see connectBanner: one bar, not two
     if (typeof trackEvent === 'function') trackEvent('web_push', { action: { off: 'shown', blocked: 'blocked_shown', install: 'install_shown' }[state] });
   }
+  // Founder 12-10: "replace the install-app red bar for Android with the Android app" — every page, every visit, no
+  // Not now (the app is the only way a phone can watch). Gone once the Herae app is signed in on this person's phone.
+  async function androidBar() {
+    if (/^\/android(\.html)?$/.test(location.pathname)) return;   // the page is the action
+    const app = await apiRequest('/api/push/app-installed').catch(() => null);
+    if ((app && app.installed) || document.getElementById('pushBar')) return;
+    const bar = document.createElement('div'); bar.className = 'an-push is-droid'; bar.id = 'pushBar'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Herae for Android');
+    bar.innerHTML = `<div class="an-push-in"><span class="an-push-ico" aria-hidden="true">${svg('phone')}</span><div class="an-push-txt"><b>Herae is on Android</b>`
+      + '<span>The film, the call and the chat on your phone, in sync.</span></div><div class="an-push-acts"></div></div>';
+    const go = document.createElement('button'); go.type = 'button'; go.className = 'an-push-btn is-primary'; go.textContent = 'Get the app';
+    go.onclick = () => { if (typeof trackEvent === 'function') trackEvent('connect_nudge', { step: 'android', action: 'open' }); location.href = '/android?utm_source=topbar'; };
+    bar.querySelector('.an-push-acts').append(go);
+    document.body.prepend(bar); keepTop(bar);
+    const browse = document.querySelector('.an-connect[data-step="browse"]'); if (browse) browse.remove();   // one bar, not two
+    if (typeof trackEvent === 'function') trackEvent('connect_nudge', { step: 'android', action: 'shown' });
+  }
   // The installed app on a phone (founder 11-02): until notifications are on, a popup that locks the whole app, shown the
   // instant it opens (no network needed to decide). Blocked → the one line to allow it; re-checked whenever they come back.
   function pushLock() {
@@ -569,9 +587,7 @@
         if (cfg.founding && cfg.founding.open && !['own', 'partner', 'special'].includes(ent.source)) step = 'founding';
       } catch (e) { /* no offer bar if either call fails */ }
     }
-    // founder 12-09: the Android app's early access, shown on an Android phone's browser (never inside the app itself);
-    // someone waiting on a like or a match still sees that first
-    if (/Android/i.test(navigator.userAgent) && !/HeraeAndroid\//.test(navigator.userAgent) && !['liked', 'say_hi'].includes(step)) step = 'android';
+    // (12-10: the Android app moved to the top bar, androidBar — this bar keeps its own next step, so they never double)
     const here = st.waiting >= 3 ? `${st.waiting} people who love films are meeting people on Herae${st.online > 0 ? `, ${st.online} online now` : ''}.` : '';
     const MSG = {
       // The fastest route for people who signed up before the setup existed (founder 10-23: "old users, fast and quick"):

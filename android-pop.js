@@ -7,6 +7,21 @@
   if (!/Android/i.test(ua) || /HeraeAndroid\//.test(ua)) return;
   if (/^\/(android|get)(\.html)?$/.test(location.pathname) || /^\/invite(\/|\.html)/.test(location.pathname) || /^\/(pay|app-google|admin|analytics)\.html$/.test(location.pathname)) return;
   var KEY = 'herae_android_pop';
+  // founder 12-10 ("a one-time popup isn't enough"): a slim bar at the top of every page as well, every visit. App pages
+  // (app-nav.js) have their own sticky top bar for this (androidBar), so only the other pages get this one.
+  function bar() {
+    if (document.getElementById('pushBar') || document.querySelector('script[src*="app-nav.js"]')) return;
+    var css = document.createElement('style');
+    css.textContent = '.hap-bar{display:flex;align-items:center;gap:12px;padding:10px 16px;background:linear-gradient(90deg,#D61F69,#B4153A);color:#fff;font-family:"DM Sans",system-ui,sans-serif;font-size:14px;line-height:1.35}'
+      + '.hap-bar svg{flex:none;width:20px;height:20px}.hap-bar span{flex:1;min-width:0}.hap-bar b{font-weight:700}'
+      + '.hap-bar a{flex:none;padding:8px 16px;border-radius:999px;background:#fff;color:#B4153A;font-weight:700;text-decoration:none;white-space:nowrap}';
+    document.head.appendChild(css);
+    var b = document.createElement('div'); b.className = 'hap-bar'; b.id = 'pushBar'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Herae for Android');
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>'
+      + '<span><b>Herae is on Android.</b> Watch together on your phone.</span><a href="/android?utm_source=android_bar">Get the app</a>';
+    document.body.prepend(b);
+  }
+  if (document.body) bar(); else document.addEventListener('DOMContentLoaded', bar);
   try { if (sessionStorage.getItem(KEY)) return; } catch (e) { /* storage blocked: still show */ }
   var track = function (action) {
     try { var a = JSON.parse(localStorage.getItem('moments_auth') || 'null'); if (!a || !a.token) return;   // events are per account

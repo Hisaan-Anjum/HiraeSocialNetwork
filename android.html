@@ -72,6 +72,11 @@
       });
     };
     const show = (st) => {
+      if (st.public) {   // the app is public on Play (server/src/android-access.js checks): no asking, for anyone
+        body.innerHTML = `<div class="an-card"><h2>Get Herae for Android</h2><p>It’s on Google Play. Install it, open it and sign in with your Herae account (or make one in the app).</p>
+          <a class="an-btn" href="${esc(st.link)}" target="_blank" rel="noopener">Get it on Google Play</a></div>`;
+        return;
+      }
       if (!st.asked) return ask(st);
       if (!st.added) {
         body.innerHTML = `<div class="an-card"><h2>You’re on the way</h2>
@@ -88,6 +93,8 @@
       document.getElementById('anChange').addEventListener('click', () => (auth ? ask(st) : go('/login.html')));
     };
     // signed out (most Android visitors are new — the popup sends everyone here): sign up or log in, then back here
+    const pub = await apiRequest('/api/android/public').catch(() => null);
+    if (pub && pub.public) return show(pub);
     const auth = getAuth();
     const go = (page) => { try { sessionStorage.setItem('moments_return_to', '/android'); } catch (e) { /* lands on home */ } location.href = page; };
     // the emails' one-tap link (server/src/android-access.js): asks with the Gmail the account signed up with, no sign-in
