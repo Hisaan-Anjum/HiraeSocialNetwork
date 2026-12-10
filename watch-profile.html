@@ -170,9 +170,11 @@
              canGoLive() already asks for it at the moment it is needed, so the gate here only ever cost us people. -->
         <label class="h-label" for="dname">Name on your card</label>
         <input class="hi" id="dname" maxlength="40" autocomplete="given-name" placeholder="Your first name or a nickname">
-        <label class="h-label" style="margin-top:var(--h-5)">Photos <span class="faint">(optional)</span></label>
+        <label class="h-label" for="tagline" style="margin-top:var(--h-5)">Your line <span class="faint">(on top of your card)</span></label>
+        <input class="hi" id="tagline" maxlength="44" autocomplete="off" placeholder="e.g. Horror nerd who cries at Pixar">
+        <label class="h-label" style="margin-top:var(--h-5)">Photos <span class="faint">(one is needed to meet people)</span></label>
         <div class="wp-photos" id="photos" aria-label="Your photos"></div>
-        <p class="h-help" id="photoHelp">Optional — add one now or later. Up to 6; the first is your main one — drag to reorder, tap one to replace it. Choose who sees them in step 3.</p>
+        <p class="h-help" id="photoHelp">Add it now or before step 3. Up to 6; the first is your main one — drag to reorder, tap one to replace it. Choose who sees them in step 3.</p>
       </section>
 
       <section class="h-section wp-step" data-step="2" aria-labelledby="s-taste">
@@ -245,8 +247,8 @@
           <label><input type="radio" name="scope" value="women"> <span>Women</span></label>
         </fieldset>
         <fieldset class="wp-radios" id="photoVisSet"><legend>Who can see my photos <span class="faint">(you can also set each photo in step 1)</span></legend>
-          <label><input type="radio" name="pvis" value="public"> <span>Everyone meeting people on Herae<br><span class="faint">Signed-in adults who are also looking. Never the open web.</span></span></label>
-          <label><input type="radio" name="pvis" value="matches"> <span>Only people I match with<br><span class="faint">Recommended. People you haven’t matched with see "photos after you match".</span></span></label>
+          <label><input type="radio" name="pvis" value="public"> <span>Everyone meeting people on Herae<br><span class="faint">Recommended. Signed-in adults who are also looking, never the open web. Your card needs one photo people can see.</span></span></label>
+          <label><input type="radio" name="pvis" value="matches"> <span>Only people I match with<br><span class="faint">Your card shows no photo, so it won’t appear in People. You can still set one photo to everyone in step 1.</span></span></label>
           <label><input type="radio" name="pvis" value="matches_friends"> <span>My matches and my friends</span></label>
           <label><input type="radio" name="pvis" value="approved"> <span>Only people I allow, one by one<br><span class="faint">Allow someone from your chat with them (⋯ → Show my photos).</span></span></label>
         </fieldset>
@@ -420,7 +422,7 @@
         e.textContent = HOBBY_EMOJI[(options.hobbies || [])[i]] || ''; b.prepend(e); });
       workChips();
       showVibe(vibeQ || ((state.personality.length || state.hobbies.length || state.work) ? 4 : 1));
-      $('bio').value = state.bio || ''; $('dname').value = state.display_name || '';
+      $('bio').value = state.bio || ''; $('dname').value = state.display_name || ''; $('tagline').value = state.tagline || '';
       $('discoverable').checked = !!state.discoverable || (neverOn() && !choseOff);
       $('adultNote').hidden = !!state.adult_confirmed_at;
       const sc = document.querySelector(`input[name=scope][value=${state.discovery_scope}]`) || document.querySelector('input[name=scope][value=everyone]'); sc.checked = true;
@@ -478,6 +480,7 @@
     adder($('langIn'), $('langAdd'), $('languages'), 'languages', 6);
     $('bio').oninput = () => { state.bio = $('bio').value; dirty = true; };
     $('dname').oninput = () => { state.display_name = $('dname').value; dirty = true; };
+    $('tagline').oninput = () => { state.tagline = $('tagline').value; dirty = true; };
     $('vibeNext').onclick = () => showVibe(vibeQ + 1);
     $('vibeSkip').onclick = () => showVibe(vibeQ + 1);   // picks save as you tap; Skip just moves on
     $('vibeEdit').onclick = () => showVibe(1);
@@ -500,6 +503,9 @@
     const canGoLive = (quiet) => {
       if (!state.gender) { if (!quiet) { say('Choose “I am” — it’s how “show me” works for everyone.'); $('genderChips').querySelector('button')?.focus(); } return false; }
       if (!state.genres.length && !state.favorite_titles.length && !(state.watchlist || []).length && !(state.music || []).length) { if (!quiet) say('First pick at least one genre, or add a film, series or music you love, so people can see your taste.'); return false; }
+      // founder 12-10: a card needs a line and a photo (the server asks the same when People is turned on)
+      if (!(state.tagline || '').trim()) { if (!quiet) { say('Write your line first. It’s the first thing people see on your card.'); showStep(1); $('tagline').focus(); } return false; }
+      if (!photos.length) { if (!quiet) { say('Add a photo first. Cards without one almost never get a yes.'); showStep(1); } return false; }
       return true;
     };
     $('discoverable').onchange = () => {
@@ -521,7 +527,7 @@
       // red bar asks from its own button on the next page instead.
       $('save').setAttribute('aria-busy', 'true'); say('Saving…');
       try {
-        const body = { display_name: state.display_name, genres: state.genres, favorite_titles: state.favorite_titles, watchlist: state.watchlist || [], creators: state.creators, languages: state.languages,
+        const body = { display_name: state.display_name, tagline: state.tagline || '', genres: state.genres, favorite_titles: state.favorite_titles, watchlist: state.watchlist || [], creators: state.creators, languages: state.languages,
           availability: state.availability, session_formats: state.session_formats, traits: state.traits, music: state.music || [], personality: state.personality || [], hobbies: state.hobbies || [], work: state.work || null, bio: state.bio,
           discovery_scope: state.discovery_scope, gender: state.gender, friends_list_visibility: state.friends_list_visibility,
           show_online: !!state.show_online, page_link: state.page_link || 'none', discoverable: !!state.discoverable, ...(confirmAdult ? { confirm_adult: true } : {}) };
@@ -610,9 +616,9 @@
 
     // ── Completeness: what one more step would add ──
     function meter() {
-      const parts = [[photos.length > 0, 25, 'Add a photo so your matches can see you'], [!!(state.display_name || '').trim(), 5, 'Add the name on your card'], [!!state.gender, 5, 'Choose “I am”'],
-        [state.genres.length >= 3, 20, 'Pick a few more genres'], [state.favorite_titles.length > 0, 20, 'Add a film you love'],
-        [state.languages.length > 0, 10, 'Add a language you watch in'], [!!state.discoverable, 15, 'Turn on discovery to meet people']];
+      const parts = [[photos.length > 0, 25, 'Add a photo so people can see you'], [!!(state.tagline || '').trim(), 10, 'Write the line on top of your card'], [!!(state.display_name || '').trim(), 5, 'Add the name on your card'], [!!state.gender, 5, 'Choose “I am”'],
+        [state.genres.length >= 3, 15, 'Pick a few more genres'], [state.favorite_titles.length > 0, 20, 'Add a film you love'],
+        [state.languages.length > 0, 5, 'Add a language you watch in'], [!!state.discoverable, 15, 'Turn on discovery to meet people']];
       const pct = parts.reduce((t, [ok, w]) => t + (ok ? w : 0), 0); const next = parts.find(([ok]) => !ok);
       $('meterFill').style.width = pct + '%'; $('meterText').textContent = pct >= 100 ? 'Profile complete' : `${pct}% · ${next[2]}`;
     }

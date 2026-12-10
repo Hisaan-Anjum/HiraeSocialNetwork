@@ -410,6 +410,7 @@
     bar.append(t);
     if (!st.unlimited && !/HeraePlay\b/.test(navigator.userAgent)) { const a = document.createElement('a'); a.className = 'an-plan-cta'; a.href = 'upgrade.html?from=planbar'; a.textContent = 'Upgrade'; bar.append(a); }
     const top = document.querySelector('.an-top'); if (top) top.before(bar);
+    document.documentElement.style.setProperty('--plan-h', `${bar.offsetHeight}px`);   // pages sized to the screen (People's deck) leave room for it
   }
   const keepTop = (bar) => {
     const set = () => document.documentElement.style.setProperty('--push-h', `${bar.isConnected ? bar.offsetHeight : 0}px`);
