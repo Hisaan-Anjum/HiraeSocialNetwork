@@ -402,25 +402,25 @@ async function loadSession() {
     // Both fields are optional and independent: naming the session without
     // writing a review is a perfectly good thing to want, so only complain
     // when there's genuinely nothing to save.
-    if (!text && !titleChanged) {
+    const rating = picker.getValue() || null;
+    if (!text && !rating && !titleChanged) {
       confirmEl.style.color = '#f87171';
-      confirmEl.textContent = 'Write a few words, or name this session.';
+      confirmEl.textContent = 'Pick your stars, write a few words, or name this session.';
       return;
     }
-    const rating = picker.getValue() || null;
     btn.disabled = true;
     btn.textContent = 'Saving…';
     try {
-      if (!text) await window.setSessionTitle(sessionId, sessionTitle);
+      if (!text && !rating) await window.setSessionTitle(sessionId, sessionTitle);
       else await postReview(sessionId, text, { rating, sessionTitle, content: detail.content || undefined, visibility: vis, film: vis === 'private' ? undefined : await filmFor(title) });
       confirmEl.style.color = '#16a34a';
-      confirmEl.textContent = !text ? 'Saved' : vis === 'private' ? 'Saved · just for the people you watched with' : 'Saved · shared';
-      if (text) btn.textContent = 'Update review';
+      confirmEl.textContent = !text && !rating ? 'Saved' : vis === 'private' ? 'Saved · just for the people you watched with' : 'Saved · shared';
+      if (text || rating) btn.textContent = 'Update review';
       // A FIRST review swaps the form into its "written" state, which is a
       // genuine structural change and worth a rebuild. A rename is not — it
       // is the same one line applySessionLink already knows how to patch.
       if (!myReview) loadSession().then(() => {   // the rebuild drops the line above: say it again
-        const c = document.getElementById('saveConfirm'); if (c && text) { c.style.color = '#16a34a'; c.textContent = vis === 'private' ? 'Saved · just for the people you watched with' : 'Saved · shared'; }
+        const c = document.getElementById('saveConfirm'); if (c && (text || rating)) { c.style.color = '#16a34a'; c.textContent = vis === 'private' ? 'Saved · just for the people you watched with' : 'Saved · shared'; }
       });
       else if (titleChanged) applySessionLink({ linked: !!sessionTitle, title: sessionTitle });
     } catch (err) {

@@ -238,10 +238,10 @@ function startReviewEdit(container, menu, reviewId) {
   textSlot.querySelector('.inline-save').addEventListener('click', async (ev) => {
     const btn = ev.currentTarget;
     const text = textarea.value.trim();
-    if (!text) { alert('Write a few words first.'); return; }
+    const rating = picker.getValue() || null;
+    if (!text && !rating) { alert('Pick your stars or write a few words.'); return; }
     btn.disabled = true;
     try {
-      const rating = picker.getValue() || null;
       const updated = await updateReview(reviewId, text, rating);
       textSlot.textContent = updated.text;
       ratingSlot.innerHTML = updated.rating ? renderStars(updated.rating, { size: 'sm' }) : '';
