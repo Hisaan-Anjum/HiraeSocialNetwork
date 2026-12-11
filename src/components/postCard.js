@@ -8,7 +8,7 @@ import { escapeHtml, formatRelative } from '../lib/util.js';
 import { renderAvatarLink } from './avatar.js';
 import { renderUserLink } from './userLink.js';
 import { renderStars } from './starRating.js';
-import { renderReactionRow, withMentions } from './reactions.js';
+import { renderReactionRow, renderDown, withMentions } from './reactions.js';
 import { playerControls, attachPlayers, tapVideo, paintSound } from './videoPlayer.js';
 import { AUDIENCES, styleClasses, mountComposer } from './composer.js';
 
@@ -150,6 +150,7 @@ export function renderPostCard(post, opts) {   // opts.focus: a comment's id, sh
   const person = { username: post.username, avatarUrl: post.avatarUrl };
   return `
   <article class="feed-card post-card" data-post-id="${post.id}" data-post-owner="${escapeHtml(post.username)}"${post.poll && post.poll.url ? ` data-poll-url="${escapeHtml(post.poll.url)}${post.poll.mine == null ? '' : `/${post.poll.mine}`}"` : ''} data-post-json='${escapeHtml(JSON.stringify({ id: post.id, visibility: post.visibility, media: (post.media || []).map((x) => ({ u: x.url, k: x.kind, p: x.posterUrl || null })) }))}'>
+    ${post.why ? `<div class="pc-why">Because ${escapeHtml(post.why)}</div>` : ''}
     <header class="pc-head">
       ${led ? `<div class="pc-duo"><a class="pc-page-mark" href="${gHref}" aria-hidden="true" tabindex="-1">${g.logoUrl ? `<img src="${escapeHtml(g.logoUrl)}" alt="">` : escapeHtml(g.name.trim().charAt(0).toUpperCase())}</a>${renderAvatarLink(person, { size: 'sm' })}</div>`
         : renderAvatarLink(person, { size: 'md' })}
@@ -188,8 +189,9 @@ export function renderPostCard(post, opts) {   // opts.focus: a comment's id, sh
         <span class="pc-film-go">${post.film.id ? `${icon('play', 14)} Watch together` : `${icon('chat', 14)} Reviews`}</span>
       </a>` : ''}
     <div class="pc-foot">
-      ${renderReactionRow('post', post.id, post.likes, post.comments, { own: post.isMine, focus })}
+      ${renderReactionRow('post', post.id, post.likes, post.comments, { focus })}
       ${post.visibility === 'public' ? `<button type="button" class="pc-share" data-post-act="share" aria-label="Share">${icon('share', 18)}<span>Share</span></button>` : ''}
+      ${renderDown(post)}
     </div>
   </article>`;
 }

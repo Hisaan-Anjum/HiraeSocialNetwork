@@ -87,14 +87,16 @@ function renderTopComments(comments, key, focus) {
   return `<div class="comments-top" data-post-id="${key}">${comments.length > 2 ? `<button type="button" class="comments-all">View all ${comments.length} comments</button>` : ''}${top}<button type="button" class="comments-all comments-add">Write a comment…</button></div>`;
 }
 
-export function renderReactionRow(postType, postId, likes, comments, { own = false, focus = 0 } = {}) {
+/** A post's down vote: quiet, at the far end of the row (founder 12-11: beside the heart it looked odd). */
+export const renderDown = (post) => (post.isMine ? '' : `<button type="button" class="down-btn${post.likes.downedByMe ? ' is-on' : ''}" data-post-id="${post.id}" aria-label="Down vote: show me less like this" aria-pressed="${!!post.likes.downedByMe}" title="Show me less like this">${icon('thumbDown', 18)}</button>`);
+
+export function renderReactionRow(postType, postId, likes, comments, { focus = 0 } = {}) {
   const key = `${postType}-${postId}`;
   return `
     <div class="reaction-row">
       <button class="like-btn${likes.likedByMe ? ' like-btn-active' : ''}" data-post-type="${postType}" data-post-id="${postId}">
         <span class="like-icon">${icon('heart', 20)}</span> <span class="like-count">${likes.count}</span>
-      </button>${postType === 'post' && !own ? `
-      <button type="button" class="down-btn${likes.downedByMe ? ' is-on' : ''}" data-post-id="${postId}" aria-label="Down vote" aria-pressed="${!!likes.downedByMe}" title="Show me less like this">${icon('thumbDown', 19)}</button>` : ''}
+      </button>
       <button class="comment-toggle-btn" data-target="comments-${key}">
         ${icon('chat', 20)} <span class="comment-count">${comments.length}</span>
       </button>
@@ -130,7 +132,7 @@ export function attachReactionHandlers(container) {
         const current = parseInt(countEl.textContent, 10) || 0;
         countEl.textContent = String(current + (liked ? 1 : -1));
         likeBtn.classList.toggle('like-btn-active', liked);
-        if (liked) { const d = likeBtn.parentElement.querySelector('.down-btn'); if (d) { d.classList.remove('is-on'); d.setAttribute('aria-pressed', 'false'); } }
+        if (liked) { const d = likeBtn.closest('.pc-foot')?.querySelector('.down-btn'); if (d) { d.classList.remove('is-on'); d.setAttribute('aria-pressed', 'false'); } }
       } catch (err) {
         alert(err.message);
       } finally {
