@@ -7,6 +7,7 @@
 import { icon } from '../lib/icons.js';
 import { escapeHtml } from '../lib/util.js';
 import { renderAvatar } from './avatar.js';
+import { attachMentions } from './mentions.js';
 import { renderStarPicker } from './starRating.js';
 import { fileToPostDataUrl, fileToPostVideo } from '../lib/imageResize.js';
 
@@ -54,7 +55,7 @@ export function mountComposer(el, opts = {}) {
       ${renderAvatar(opts.me || {}, { size: 'md' })}
       <div class="cmp-main">
         <div class="cmp-canvas">
-          <textarea class="cmp-text" rows="2" maxlength="${MAX}" aria-label="Write a post"
+          <textarea class="cmp-text" rows="2" maxlength="${MAX}" aria-label="Write a post"${(opts.group || (ed && ed.group)) ? ` data-group="${escapeHtml((opts.group || ed.group).slug)}"` : ''}
             placeholder="${escapeHtml(opts.placeholder || 'What are you watching? Say something…')}"></textarea>
         </div>
         <div class="cmp-film" hidden></div>
@@ -86,6 +87,7 @@ export function mountComposer(el, opts = {}) {
             <label class="cmp-tool" title="Add photos and videos">${icon('image', 20)}<span>Photo/video</span><input type="file" accept="image/*,video/mp4,video/webm" multiple hidden data-pick="media"></label>
             <button type="button" class="cmp-tool" data-act="film" title="A film or show (a review)">${icon('film', 20)}<span>Film</span></button>
             ${ed ? '' : '<button type="button" class="cmp-tool cmp-tool-ico" data-act="poll" title="Poll" aria-label="Poll"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M4 12h16M4 18h7"/></svg></button>'}
+            <button type="button" class="cmp-tool cmp-tool-ico" data-act="tag" title="Tag people" aria-label="Tag people"><b class="cmp-at">@</b></button>
             <button type="button" class="cmp-tool cmp-tool-ico" data-act="emoji" title="Emoji" aria-label="Emoji">${icon('smile', 20)}</button>
             <button type="button" class="cmp-tool cmp-tool-ico cmp-aa" data-act="style" title="Text style and colour" aria-label="Text style and colour"><span class="cmp-aa-t">Aa</span></button>
           </div>
@@ -103,6 +105,7 @@ export function mountComposer(el, opts = {}) {
       </div>
     </div>`;
   const $ = (q) => el.querySelector(q);
+  attachMentions(el);   // @ offers people (mentions.js)
   const text = $('.cmp-text'), postBtn = $('.cmp-post'), errEl = $('.cmp-error'), canvas = $('.cmp-canvas');
 
   const canBg = () => !s.media.length && text.value.trim().length <= BG_MAX;
@@ -268,6 +271,7 @@ export function mountComposer(el, opts = {}) {
     }
     const act = t.dataset.act;
     const toggle = (q) => { const box = $(q); const open = box.hidden; for (const o of ['.cmp-filmsearch', '.cmp-style', '.cmp-emoji']) $(o).hidden = true; box.hidden = !open; return open; };
+    if (act === 'tag') { const before = text.value.slice(0, text.selectionStart ?? text.value.length); insert(/(^|\s)$/.test(before) ? '@' : ' @'); text.dispatchEvent(new Event('input', { bubbles: true })); return; }
     if (act === 'film') { if (toggle('.cmp-filmsearch')) $('.cmp-filmq').focus(); }
     else if (act === 'style') toggle('.cmp-style');
     else if (act === 'emoji') toggle('.cmp-emoji');

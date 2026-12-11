@@ -171,6 +171,7 @@ async function renderGroup() {
       <div class="gr-more-wrap"><button type="button" class="btn btn-ghost ph-btn gr-joined" data-g="menu" aria-haspopup="menu">${icon('check', 16)} ${ROLE_NAME[g.role] === 'Member' ? W.joined : ROLE_NAME[g.role]}</button>
         <div class="gr-menu" role="menu" hidden>${admin ? `<button type="button" role="menuitem" data-g="edit">${KIND === 'page' ? 'Page' : 'Group'} settings</button>` : ''}
           <button type="button" role="menuitem" data-g="members">${W.members}${mod ? ' and roles' : ''}</button>
+          ${mod ? '<button type="button" role="menuitem" data-g="modtools">Mod tools</button>' : `${(g.rules || []).length ? '<button type="button" role="menuitem" data-g="rules">Rules</button>' : ''}`}
           ${g.role === 'owner' ? `<button type="button" role="menuitem" data-g="delete" class="pc-danger">${W.remove}</button>` : `<button type="button" role="menuitem" data-g="leave" class="pc-danger">${W.leave}</button>`}</div></div>`
     : g.invited ? `<button type="button" class="btn btn-primary ph-btn" data-g="join">${W.join}</button><button type="button" class="btn btn-ghost ph-btn" data-g="decline">Decline</button>`
     : g.requested ? '<button type="button" class="btn btn-ghost ph-btn" disabled>Requested</button>'
@@ -215,6 +216,8 @@ async function renderGroup() {
         ${g.visibility === 'public' || mod ? `<div class="gr-link-row"><button type="button" class="btn btn-ghost" data-g="copylink">${icon('link', 15)} Copy the group’s link</button>${admin && g.visibility !== 'public' ? `<button type="button" class="btn btn-quiet" data-g="resetlink">New link</button>` : ''}</div>
         ${g.visibility !== 'public' ? '<p class="gr-inv-note">Anyone with this link joins straight away. Make a new one to turn the old link off.</p>' : ''}` : ''}</section>
 ` : ''}
+      ${(g.rules || []).length || mod ? `<section class="gr-panel gr-rules"><div class="gr-h-row"><h2 class="gr-h">Rules</h2>${mod ? `<button type="button" class="btn btn-ghost gr-sched-btn" data-g="modtools">${icon('settings', 15)} Mod tools</button>` : ''}</div>
+        ${(g.rules || []).length ? `<ol class="gr-rule-list">${g.rules.map((r) => `<li><b>${escapeHtml(r.title)}</b>${r.body ? `<span>${escapeHtml(r.body)}</span>` : ''}</li>`).join('')}</ol>` : `<p class="gr-inv-note">No rules yet. ${admin ? 'Add a few in Mod tools: people read them before they post.' : 'The admins can add them.'}</p>`}</section>` : ''}
       ${(g.requests || []).length ? `<section class="gr-panel gr-reqs"><h2 class="gr-h">Asking to join <span class="gr-count">${g.requests.length}</span></h2>
         ${g.requests.map((r) => `<div class="gr-req" data-user="${escapeHtml(r.username)}">${renderAvatarLink({ username: r.username }, { size: 'sm' })}<a href="user.html?u=${encodeURIComponent(r.username)}">${escapeHtml(r.username)}</a>
           <span class="gr-req-act"><button type="button" class="btn btn-primary" data-req="approve">Approve</button><button type="button" class="btn btn-ghost" data-req="reject">Decline</button></span></div>`).join('')}</section>` : ''}
@@ -299,6 +302,9 @@ async function renderGroup() {
     };
   }
   loadPeek(g);
+  // from the bell: a moderator's queue, or the requests to join
+  if (mod && location.hash === '#queue') openModTools(g, 'queue');
+  if (location.hash === '#requests') root.querySelector('.gr-reqs')?.scrollIntoView({ block: 'center' });
   if (admin) wireCover(root.querySelector('.ph-group'), `/api/groups/${encodeURIComponent(g.slug)}/cover`, () => location.reload());
   const boardEl = root.querySelector('.gr-board');   // Top this week, inside the group (Herae Play)
   if (boardEl) api(`/${encodeURIComponent(g.slug)}/board`).then((b) => { const h = renderBoard(b, 'Top this week in the group'); if (h) boardEl.innerHTML = `<section class="gr-panel">${h}</section>`; }).catch(() => {});
@@ -306,12 +312,6 @@ async function renderGroup() {
   if (!feed) return;
   attachPostCardHandlers(feed);
   attachPostActionHandlers(feed);
-  if (mod) feed.addEventListener('click', async (e) => {   // moderators take a post down
-    const b = e.target.closest('[data-modrm]'); if (!b) return;
-    if (!window.confirm('Remove this post from the group?')) return;
-    try { await api(`/${encodeURIComponent(g.slug)}/posts/${b.dataset.modrm}`, { method: 'DELETE' }); b.closest('.post-card, article')?.remove(); toast('Removed.'); }
-    catch (x) { toast(x.message || 'Could not remove it.'); }
-  });
   const composeEl = root.querySelector('.gr-compose');
   if (composeEl) {
     let me = null; try { me = await getUserProfile(auth.username); } catch (x) { /* initial instead of picture */ }
@@ -326,18 +326,8 @@ async function renderGroup() {
     if (first && !r.posts.length) feed.innerHTML = `<div class="gr-empty">${icon('chat', 28)}<b>No posts yet</b><span>${member ? 'Say hello, or share what you’re watching.' : 'Join to be the first to post.'}</span></div>`;
     first = false;
     feed.insertAdjacentHTML('beforeend', r.posts.map(renderPostCard).join(''));
-    if (mod) addModTools(feed);
     cursor = r.nextCursor;
     return cursor != null;
-  });
-}
-
-// Moderators: a quiet "Remove" on each post in the group.
-function addModTools(feed) {
-  feed.querySelectorAll('.post-card:not([data-modded])').forEach((c) => {
-    c.dataset.modded = '1';
-    const menu = c.querySelector('.pc-menu');
-    if (menu) menu.insertAdjacentHTML('beforeend', `<button type="button" role="menuitem" class="pc-danger" data-modrm="${escapeHtml(c.dataset.postId)}">Remove from the group</button>`);
   });
 }
 
@@ -504,6 +494,8 @@ async function onGroupClick(e, g) {
     catch (x) { toast(x.message || 'Could not get the link.'); }
   } else if (act === 'logo') { root.querySelector('.gr-logo-in').click(); }
   else if (act === 'members') { if (menu) menu.hidden = true; openMembers(g); }
+  else if (act === 'modtools') { if (menu) menu.hidden = true; openModTools(g); }
+  else if (act === 'rules') { if (menu) menu.hidden = true; root.querySelector('.gr-rules')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   else if (['memmenu', 'memact', 'memmsg'].includes(act)) await onMemberClick(e, g, root, () => loadPeek(g));
   else if (act === 'schedule') { const f = root.querySelector('.gr-sched'); f.hidden = !f.hidden; if (!f.hidden) f.film.focus(); }
   else if (act === 'schedx') root.querySelector('.gr-sched').hidden = true;
@@ -519,3 +511,51 @@ async function onGroupClick(e, g) {
 
 if (auth) (slug ? renderGroup() : renderIndex()).catch(() => { root.innerHTML = '<p class="h-empty">Something went wrong. Reload the page.</p>'; });
 mountNudgePopup();   // one community suggestion, at most every 2 hours (founder 12-06)
+
+// Mod tools, like Reddit's (founder 12-12): the reports about this group's posts and comments (keep or remove), what the
+// moderators did (the log), and the rules (admins write them; everyone sees them on the group's page).
+const ACTION = { remove_post: 'removed a post', remove_comment: 'removed a comment', keep_post: 'kept a reported post', keep_comment: 'kept a reported comment', pin: 'pinned a post', unpin: 'unpinned a post',
+  lock: 'turned off comments on a post', unlock: 'turned comments back on', ban: 'banned', unban: 'lifted the ban on', remove_member: 'removed', role: 'changed the role of', rules: 'updated the rules' };
+function openModTools(g, start = 'queue') {
+  const enc = encodeURIComponent(g.slug); const admin = (RANK[g.role] ?? -1) >= 2;
+  const d = document.createElement('dialog'); d.className = 'pc-likes mt-dialog'; d.setAttribute('aria-label', 'Mod tools');
+  d.innerHTML = `<header><b>Mod tools</b><button type="button" class="icon-btn" data-mt="x" aria-label="Close">${icon('x', 18)}</button></header>
+    <div class="mm-tabs" role="tablist">${[['queue', 'Reports'], ['log', 'Mod log'], ['rules', 'Rules']].map(([k, l]) => `<button type="button" role="tab" data-mt-tab="${k}" aria-selected="${k === start}">${l}</button>`).join('')}</div><div class="mt-body"></div>`;
+  const body = d.querySelector('.mt-body');
+  const show = async (tab) => {
+    d.querySelectorAll('[data-mt-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.mtTab === tab))); body.innerHTML = '<p class="gr-inv-note">Loading…</p>';
+    try {
+      if (tab === 'queue') {
+        const { items } = await api(`/${enc}/queue`);
+        body.innerHTML = items.length ? items.map((it) => `<div class="mt-item" data-kind="${it.kind}" data-id="${it.id}"><div class="mt-what">${it.kind === 'post' ? 'Post' : 'Comment'} by <a href="user.html?u=${encodeURIComponent(it.username || '')}">@${escapeHtml(it.username || '')}</a> · ${it.reporters} report${it.reporters === 1 ? '' : 's'}: ${escapeHtml((it.reasons || []).join(', '))}</div>
+          <blockquote>${escapeHtml(it.text || '')}</blockquote><div class="mt-acts"><a class="btn btn-ghost" href="post.html?type=post&id=${it.postId}${it.kind === 'comment' ? `&comment=${it.id}` : ''}">Open</a><button type="button" class="btn btn-ghost" data-mt="keep">Keep</button><button type="button" class="btn btn-primary" data-mt="remove">Remove</button></div></div>`).join('')
+          : '<p class="gr-inv-note">Nothing reported. When someone reports a post or comment here, it shows up for you to keep or remove. Herae’s team looks at every report too.</p>';
+      } else if (tab === 'log') {
+        const { log } = await api(`/${enc}/modlog`);
+        body.innerHTML = log.length ? `<ul class="mt-log">${log.map((l) => `<li><b>@${escapeHtml(l.actor)}</b> ${escapeHtml(ACTION[l.action] || l.action)}${l.target ? ` <b>@${escapeHtml(l.target)}</b>` : ''}${l.action === 'role' && l.detail ? ` (${escapeHtml(ROLE_NAME[l.detail] || l.detail)})` : l.detail && !/^post \d+$/.test(l.detail) ? ` · ${escapeHtml(l.detail)}` : ''}<time>${new Date(l.at).toLocaleString()}</time></li>`).join('')}</ul>` : '<p class="gr-inv-note">Nothing yet. Everything the moderators do here is listed, for the other moderators to see.</p>';
+      } else {
+        const rules = g.rules || [];
+        body.innerHTML = admin ? `<form class="mt-rules">${[...rules, { title: '', body: '' }].slice(0, 10).map((r, i) => `<fieldset><legend>Rule ${i + 1}</legend><input name="t" maxlength="100" placeholder="e.g. No spoilers without a warning" value="${escapeHtml(r.title)}"><textarea name="b" maxlength="500" rows="2" placeholder="A line about it (optional)">${escapeHtml(r.body || '')}</textarea></fieldset>`).join('')}
+          <div class="gr-form-row"><button type="button" class="btn btn-ghost" data-mt="addrule"${rules.length >= 9 ? ' hidden' : ''}>Add a rule</button><button class="btn btn-primary" type="submit">Save rules</button></div></form>`
+          : (rules.length ? `<ol class="gr-rule-list">${rules.map((r) => `<li><b>${escapeHtml(r.title)}</b>${r.body ? `<span>${escapeHtml(r.body)}</span>` : ''}</li>`).join('')}</ol>` : '<p class="gr-inv-note">No rules yet. Admins write them.</p>');
+        const f = body.querySelector('.mt-rules');
+        if (f) f.onsubmit = async (e) => { e.preventDefault(); const list = [...f.querySelectorAll('fieldset')].map((fs) => ({ title: fs.querySelector('[name=t]').value, body: fs.querySelector('[name=b]').value }));
+          try { const r = await api(`/${enc}/rules`, { method: 'PUT', body: JSON.stringify({ rules: list }) }); g.rules = r.rules; toast('Rules saved.'); location.reload(); } catch (x) { toast(x.message || 'Could not save the rules.'); } };
+      }
+    } catch (x) { body.innerHTML = `<p class="gr-inv-note">${escapeHtml(x.message || 'Could not load that.')}</p>`; }
+  };
+  d.addEventListener('click', async (e) => {
+    if (e.target === d) { d.close(); return; }
+    const tb = e.target.closest('[data-mt-tab]'); if (tb) { show(tb.dataset.mtTab); return; }
+    const b = e.target.closest('[data-mt]'); if (!b) return;
+    if (b.dataset.mt === 'x') { d.close(); return; }
+    if (b.dataset.mt === 'addrule') { const f = body.querySelector('.mt-rules'); const n = f.querySelectorAll('fieldset').length; if (n >= 10) return; f.querySelector('.gr-form-row').insertAdjacentHTML('beforebegin', `<fieldset><legend>Rule ${n + 1}</legend><input name="t" maxlength="100"><textarea name="b" maxlength="500" rows="2" placeholder="A line about it (optional)"></textarea></fieldset>`); if (n + 1 >= 10) b.hidden = true; return; }
+    const item = b.closest('.mt-item'); if (!item) return;
+    if (b.dataset.mt === 'remove' && !window.confirm(`Remove this ${item.dataset.kind}?`)) return;
+    b.disabled = true;
+    try { await api(`/${enc}/queue/${item.dataset.kind}/${item.dataset.id}/${b.dataset.mt}`, { method: 'POST' }); item.remove(); toast(b.dataset.mt === 'remove' ? 'Removed.' : 'Kept.'); if (!body.querySelector('.mt-item')) show('queue'); }
+    catch (x) { b.disabled = false; toast(x.message || 'Could not do that.'); }
+  });
+  d.addEventListener('close', () => { d.remove(); if (location.hash === '#queue') history.replaceState(null, '', location.pathname + location.search); });
+  document.body.append(d); d.showModal(); show(start);
+}

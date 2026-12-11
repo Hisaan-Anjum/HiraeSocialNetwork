@@ -98,7 +98,7 @@ async function showPublicOrLogin() {
   if (!pub) {
     // Private (or deleted): a visitor without an account used to land on a bare
     // login page. Say what this is and offer Herae; owners can still log in.
-    if (id) renderPrivate(); else requireAuth();
+    if (id && type === 'post') renderPostSignedOut(); else if (id) renderPrivate(); else requireAuth();
     whenExtensionMaybeSignsIn(() => window.location.reload(), () => {});
     return;
   }
@@ -131,6 +131,17 @@ function renderPublic(pub) {
       </div>
     </div>
     ${visitorCta('Watch together, however far apart')}`;
+}
+
+function renderPostSignedOut() {
+  for (const sel of ['.nav-links', '.topbar-right', '[data-back]']) { const node = document.querySelector(sel); if (node) node.style.display = 'none'; }
+  sessionStorage.setItem('moments_return_to', location.pathname + location.search);
+  document.getElementById('content').innerHTML = `
+    <div class="post-detail-card"><div class="moment-body">
+      <div style="font-weight:800;font-size:18px;margin-bottom:6px">Log in to see this post</div>
+      <div style="color:var(--ink-dim);font-size:14px;line-height:1.55">Posts on Herae are for people on Herae. If it was shared only with certain people, only they can open it.</div>
+    </div></div>
+    ${visitorCta('Meet people who love the same films')}`;
 }
 
 function renderPrivate() {
@@ -194,6 +205,23 @@ document.addEventListener('submit', async (e) => {
   }
 });
 
+// A post this person can't open: one message for every reason (private, friends only, a group's, deleted), so a link
+// tells a stranger nothing about what is behind it.
+function notAvailable() {
+  return `<div class="post-detail-card"><div class="moment-body"><div style="font-weight:800;font-size:18px;margin-bottom:6px">This post isn’t available</div>
+    <div style="color:var(--ink-dim);font-size:14px;line-height:1.55">It may be shared only with certain people, or it was deleted.</div>
+    <a class="btn btn-primary" href="memories.html" style="margin-top:14px;display:inline-flex">Go to Home</a></div></div>`;
+}
+// Opened from a notification: the comment stays in the middle of the screen while pictures, polls and bars above it load
+// and push it down (founder 12-11: it opened the post but not the comment), until the person scrolls themselves.
+function keepInView(el) {
+  const go = () => { if (el.isConnected) el.scrollIntoView({ block: 'center' }); };
+  let stop = false; const end = () => { stop = true; ro.disconnect(); ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach((t) => removeEventListener(t, end, true)); };
+  const ro = new ResizeObserver(() => { if (!stop) go(); }); ro.observe(document.body);
+  ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach((t) => addEventListener(t, end, { capture: true, passive: true }));
+  requestAnimationFrame(go); setTimeout(end, 6000);
+}
+
 async function load() {
   const contentEl = document.getElementById('content');
   const { type, id } = getParams();
@@ -204,10 +232,12 @@ async function load() {
 
   try {
     if (type === 'post') {   // a post (COMMUNITY-PLAN): where the bell's "liked / commented on your post" leads
-      const { post } = await window.getPost(id);
       const focus = Number(new URLSearchParams(location.search).get('comment')) || 0;   // a notification about one comment (founder 12-11)
+      let post;
+      try { ({ post } = await window.apiRequest(`/api/posts/${encodeURIComponent(id)}${focus ? `?comment=${focus}` : ''}`)); }
+      catch (e) { contentEl.innerHTML = notAvailable(); return; }   // the same words whether it's private, a group's, or gone
       contentEl.innerHTML = renderPostCard(post, { focus });
-      const spot = contentEl.querySelector('.is-focus'); if (spot) requestAnimationFrame(() => spot.scrollIntoView({ block: 'center' }));
+      const spot = contentEl.querySelector('.comments-top .is-focus, .comment-gone'); if (spot) keepInView(spot);
       if (!contentEl.dataset.postHandlers) { contentEl.dataset.postHandlers = '1'; attachPostCardHandlers(contentEl, { onDeleted: () => { location.href = 'memories.html'; } }); }
       if (location.hash === '#comments') contentEl.querySelector('.comment-toggle-btn')?.click();
     } else if (type === 'review') {

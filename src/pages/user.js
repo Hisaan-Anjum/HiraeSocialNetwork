@@ -274,7 +274,11 @@ function renderAbout(profile) {
     <div class="pg-taste-off">${profile.pageTaste ? `${icon('globe', 13)} Your About and film taste show on your page.` : `${icon('lock', 13)} Your About and film taste are hidden from your page.`}
       <button type="button" class="pg-taste-btn" data-about="toggle">${profile.pageTaste ? 'Hide' : 'Show on my page'}</button></div>
     <div class="pg-taste-off pg-privacy">${profile.pagePrivate ? `${icon('lock', 13)} Your page is private: only friends see your posts, nights and taste.` : `${icon('globe', 13)} Your page is public: anyone on Herae can see it.`}
-      <button type="button" class="pg-taste-btn" data-about="private">${profile.pagePrivate ? 'Make it public' : 'Make it private'}</button></div>`;
+      <button type="button" class="pg-taste-btn" data-about="private">${profile.pagePrivate ? 'Make it public' : 'Make it private'}</button></div>
+    <div class="pg-taste-off pg-privacy">${icon('at', 13)} <label for="mentionFrom">Who can mention you</label>
+      <select id="mentionFrom" class="pg-mention-sel">${[['everyone', 'Everyone'], ['friends', 'Friends'], ['none', 'No one']].map(([k, l]) => `<option value="${k}"${(profile.mentionFrom || 'everyone') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>`;
+  const sel = el.querySelector('#mentionFrom');   // founder 12-11: tagging, with the rules other social media have
+  if (sel) sel.onchange = async () => { sel.disabled = true; try { await window.apiRequest('/api/me/mentions', { method: 'PUT', body: JSON.stringify({ from: sel.value }) }); profile.mentionFrom = sel.value; } catch (err) { window.alert(err.message); } sel.disabled = false; };
   el.onclick = async (e) => {
     const b = e.target.closest('[data-about]'); if (!b) return;
     if (b.dataset.about === 'private') {   // founder 12-06: your page, public or friends only

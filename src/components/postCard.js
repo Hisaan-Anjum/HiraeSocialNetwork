@@ -8,7 +8,7 @@ import { escapeHtml, formatRelative } from '../lib/util.js';
 import { renderAvatarLink } from './avatar.js';
 import { renderUserLink } from './userLink.js';
 import { renderStars } from './starRating.js';
-import { renderReactionRow, renderDown, withMentions } from './reactions.js';
+import { renderReactionRow, renderDown, withMentions, attachReactionHandlers } from './reactions.js';
 import { playerControls, attachPlayers, tapVideo, paintSound } from './videoPlayer.js';
 import { AUDIENCES, styleClasses, mountComposer } from './composer.js';
 
@@ -16,12 +16,12 @@ const { mediaUrl, updatePost, deletePost, reportContent, requestContact } = wind
 const REASONS = [['inappropriate', 'Nudity or something inappropriate'], ['harassment', 'Harassment or hate'], ['spam', 'Spam'],
   ['privacy', 'It shares someone’s private information'], ['impersonation', 'Pretending to be someone'], ['other', 'Something else']];
 
-function renderText(body) {
+function renderText(body, all = false) {
   // escaped, line breaks kept, links made clickable (http/https only, never javascript:)
   return withMentions(escapeHtml(body).replace(/\n/g, '<br>')
     .replace(/(https?:\/\/[^\s<]{3,200})/g, (u) => `<a href="${u}" target="_blank" rel="noopener nofollow ugc">${u.length > 48 ? u.slice(0, 45) + '…' : u}</a>`)
     // #hashtags (founder 12-06): only after a space, a line start or a bracket, so an escaped &#39; or a link's #part never is one
-    .replace(/(^|[\s(>])#([\p{L}\p{N}_]{2,40})/gu, (m, pre, t) => `${pre}<a class="pc-tag" href="tag.html?t=${encodeURIComponent(t.toLowerCase())}">#${t}</a>`));
+    .replace(/(^|[\s(>])#([\p{L}\p{N}_]{2,40})/gu, (m, pre, t) => `${pre}<a class="pc-tag" href="tag.html?t=${encodeURIComponent(t.toLowerCase())}">#${t}</a>`), all);
 }
 
 // like Instagram: videos start muted; one tap turns sound on for every video after it (the nights' clips share it: window.heraeSoundOn)
@@ -113,7 +113,7 @@ function renderBody(post) {
   if (!post.body) return '';
   const st = post.style || {};
   const big = !!st.bg && !(post.media || []).length;
-  return `<div class="pc-body ${styleClasses(st, { canBg: big })}">${big ? `<span>${renderText(post.body)}</span>` : renderText(post.body)}</div>`;
+  return `<div class="pc-body ${styleClasses(st, { canBg: big })}">${big ? `<span>${renderText(post.body, post.mentionsAll)}</span>` : renderText(post.body, post.mentionsAll)}</div>`;
 }
 
 function filmHref(film) { return film.id ? `movie.html?id=${film.id}` : `movie.html?title=${encodeURIComponent(film.title)}`; }
@@ -138,6 +138,15 @@ function renderPoll(poll) {
   }).join('')}<div class="pc-poll-n">${poll.total === 1 ? '1 vote' : `${poll.total} votes`}${poll.shown ? '' : ' · vote to see the result'}</div></div>`;
 }
 
+/** Who can open this post's link, for the Share and Copy link notes (founder 12-11: "make sure privacy is super respected"). */
+function linkAudience(post) {
+  if (post.group && post.group.kind !== 'page') return `Only members of ${post.group.name} can open this link.`;
+  if (post.visibility === 'friends') return post.isMine ? 'Only your friends can open this link.' : `Only ${post.displayName || post.username}’s friends can open this link.`;
+  if (post.visibility === 'private') return 'Only you can open this link.';
+  return '';
+}
+const ROLE_TAG = { owner: 'Admin', admin: 'Admin', mod: 'Moderator' };
+
 export function renderPostCard(post, opts) {   // opts.focus: a comment's id, shown instead of the best two
   const focus = (opts && Number(opts.focus)) || 0;   // (lists call this with map(), whose second argument is a number)
   const a = AUDIENCES[post.visibility] || AUDIENCES.public;
@@ -149,15 +158,15 @@ export function renderPostCard(post, opts) {   // opts.focus: a comment's id, sh
   const led = !!g && (pagePost || !(location.pathname.endsWith('/groups.html') && new URLSearchParams(location.search).get('g') === g.slug));
   const person = { username: post.username, avatarUrl: post.avatarUrl };
   return `
-  <article class="feed-card post-card" data-post-id="${post.id}" data-post-owner="${escapeHtml(post.username)}"${post.poll && post.poll.url ? ` data-poll-url="${escapeHtml(post.poll.url)}${post.poll.mine == null ? '' : `/${post.poll.mine}`}"` : ''} data-post-json='${escapeHtml(JSON.stringify({ id: post.id, visibility: post.visibility, media: (post.media || []).map((x) => ({ u: x.url, k: x.kind, p: x.posterUrl || null })) }))}'>
-    ${post.why ? `<div class="pc-why">Because ${escapeHtml(post.why)}</div>` : ''}
+  <article class="feed-card post-card${post.pinned ? ' is-pinned' : ''}" data-post-id="${post.id}" data-post-owner="${escapeHtml(post.username)}" data-link-note="${escapeHtml(linkAudience(post))}"${g ? ` data-group="${escapeHtml(g.slug)}"` : ''}${post.poll && post.poll.url ? ` data-poll-url="${escapeHtml(post.poll.url)}${post.poll.mine == null ? '' : `/${post.poll.mine}`}"` : ''} data-post-json='${escapeHtml(JSON.stringify({ id: post.id, visibility: post.visibility, media: (post.media || []).map((x) => ({ u: x.url, k: x.kind, p: x.posterUrl || null })) }))}'>
+    ${post.pinned ? `<div class="pc-why pc-pinned">${icon('tack', 13)} Pinned by the moderators</div>` : ''}${post.why ? `<div class="pc-why">Because ${escapeHtml(post.why)}</div>` : ''}
     <header class="pc-head">
       ${led ? `<div class="pc-duo"><a class="pc-page-mark" href="${gHref}" aria-hidden="true" tabindex="-1">${g.logoUrl ? `<img src="${escapeHtml(g.logoUrl)}" alt="">` : escapeHtml(g.name.trim().charAt(0).toUpperCase())}</a>${renderAvatarLink(person, { size: 'sm' })}</div>`
         : renderAvatarLink(person, { size: 'md' })}
       <div class="pc-who">
         <div class="pc-name">${led ? `<a class="user-link" href="${gHref}">${escapeHtml(g.name)}</a>${!pagePost || g.manages || post.isMine || typeof g.following !== 'boolean' ? '' : pageFollowBtn(g.slug, g.following)}`
           : `${renderUserLink(post.username, { label: name })}${post.supporter ? ` <span class="pc-supporter" title="Supports Herae with Together">${icon('heart', 12)}</span>` : ''}${post.displayName ? ` <span class="pc-handle">@${escapeHtml(post.username)}</span>` : ''}${friendChip(post)}`}</div>
-        <div class="pc-sub">${led ? `${renderUserLink(post.username, { label: name, className: 'pc-by' })}${pagePost ? '' : friendChip(post)} · ` : ''}<time datetime="${escapeHtml(post.createdAt)}">${escapeHtml(formatRelative(post.createdAt))}</time>${post.editedAt ? ' · edited' : ''}
+        <div class="pc-sub">${led ? `${renderUserLink(post.username, { label: name, className: 'pc-by' })}${ROLE_TAG[post.role] && !pagePost ? ` <span class="herae-tag role-tag">${ROLE_TAG[post.role]}</span>` : ''}${pagePost ? '' : friendChip(post)} · ` : ''}<time datetime="${escapeHtml(post.createdAt)}">${escapeHtml(formatRelative(post.createdAt))}</time>${post.editedAt ? ' · edited' : ''}
           · ${pagePost ? `<span class="pc-aud">${icon('globe', 13)} Public</span>` : g ? `<span class="pc-aud" title="Posted in this group: its members see it">${icon('users', 13)} Group</span>`
             : post.isMine ? `<button type="button" class="pc-aud pc-aud-btn" data-post-act="audmenu" title="${escapeHtml(a.help)} · tap to change">${icon(a.icon, 13)} ${a.label}</button>`
             : `<span class="pc-aud" title="${escapeHtml(a.help)}">${icon(a.icon, 13)} ${a.label}</span>`}${post.rising ? ` · <span class="pc-rising">${icon('zap', 12)} Rising</span>` : ''}${post.hidden ? ' · <span class="pc-hidden">Hidden while it’s reviewed</span>' : ''}</div>
@@ -168,6 +177,9 @@ export function renderPostCard(post, opts) {   // opts.focus: a comment's id, sh
           <button type="button" role="menuitem" data-post-act="save">${icon('bookmark', 16)} <span>${post.saved ? 'Saved · remove' : 'Save post'}</span></button>
           ${post.likes.count ? `<button type="button" role="menuitem" data-post-act="likes">${icon('heart', 16)} Who liked it</button>` : ''}
           <button type="button" role="menuitem" data-post-act="copy">${icon('link', 16)} <span>Copy link</span></button>
+          ${g && g.manages ? `<button type="button" role="menuitem" data-post-act="pin">${icon('tack', 16)} ${post.pinned ? 'Unpin' : 'Pin to the top'}</button>` : ''}
+          ${post.isMine || (g && g.manages) ? `<button type="button" role="menuitem" data-post-act="lock">${icon('chat', 16)} ${post.locked ? 'Turn comments on' : 'Turn off comments'}</button>` : ''}
+          ${g && g.manages && !post.isMine ? `<button type="button" role="menuitem" data-post-act="modrm" class="pc-danger">${icon('trash', 16)} Remove from the ${g.kind === 'page' ? 'page' : 'group'}</button>` : ''}
           ${post.isMine ? `
             ${post.group ? '' : Object.entries(AUDIENCES).map(([k, x]) => `<button type="button" role="menuitemradio" aria-checked="${k === post.visibility}" data-post-act="aud" data-aud="${k}">${icon(x.icon, 16)} ${x.label}</button>`).join('')}
             <button type="button" role="menuitem" data-post-act="edit">${icon('edit', 16)} Edit post</button>
@@ -189,8 +201,8 @@ export function renderPostCard(post, opts) {   // opts.focus: a comment's id, sh
         <span class="pc-film-go">${post.film.id ? `${icon('play', 14)} Watch together` : `${icon('chat', 14)} Reviews`}</span>
       </a>` : ''}
     <div class="pc-foot">
-      ${renderReactionRow('post', post.id, post.likes, post.comments, { focus })}
-      ${post.visibility !== 'private' ? `<button type="button" class="pc-share" data-post-act="share" aria-label="Share">${icon('share', 18)}<span>Share</span></button>` : ''}
+      ${renderReactionRow('post', post.id, post.likes, post.comments, { focus, count: post.commentCount ?? post.comments.length, locked: !!post.locked, canComment: post.isMine || !!(g && g.manages) })}
+      <button type="button" class="pc-share" data-post-act="share" aria-label="Share">${icon('share', 18)}<span>Share</span></button>
       ${renderDown(post)}
     </div>
   </article>`;
@@ -224,6 +236,7 @@ function watchSeen(container) {
 }
 
 export function attachPostCardHandlers(container, { onDeleted } = {}) {
+  attachReactionHandlers(container);   // likes, comments, replies: group and hashtag pages never had them (12-12)
   mediaBehaviour(container); watchSeen(container);
   container.addEventListener('click', async (e) => {
     const card = e.target.closest('.post-card');
@@ -259,10 +272,20 @@ export function attachPostCardHandlers(container, { onDeleted } = {}) {
       } catch (err) { delete box.dataset.busy; window.alert(err.message); }
       return;
     }
-    if (act.dataset.postAct === 'share') { sharePost(id, act, card.dataset.pollUrl); return; }
+    if (act.dataset.postAct === 'share') { sharePost(id, act, card.dataset.pollUrl, card.dataset.linkNote); return; }
+    if (['pin', 'lock', 'modrm'].includes(act.dataset.postAct)) {   // moderators (and, for comments off, the author)
+      menu.hidden = true; const slugG = card.dataset.group; const enc = encodeURIComponent(id);
+      try {
+        if (act.dataset.postAct === 'modrm') { if (!window.confirm('Remove this post? Its author is not told who removed it; the other moderators see it in the log.')) return; await window.apiRequest(`/api/groups/${encodeURIComponent(slugG)}/posts/${enc}`, { method: 'DELETE' }); card.remove(); return; }
+        const r = act.dataset.postAct === 'pin' ? await window.apiRequest(`/api/groups/${encodeURIComponent(slugG)}/posts/${enc}/pin`, { method: 'POST' }) : await window.apiRequest(`/api/posts/${enc}/lock`, { method: 'POST' });
+        const { post } = await window.getPost(id); card.outerHTML = renderPostCard(post);
+        if (r.pinned !== undefined) window.alert(r.pinned ? 'Pinned. It stays at the top of the group.' : 'Unpinned.');
+      } catch (err) { window.alert(err.message); }
+      return;
+    }
     if (['save', 'hide', 'likes', 'copy'].includes(act.dataset.postAct)) {
       try {
-        if (act.dataset.postAct === 'copy') { await navigator.clipboard.writeText(card.dataset.pollUrl || `${location.origin}/post.html?type=post&id=${encodeURIComponent(id)}`); act.querySelector('span').textContent = 'Link copied'; return; }
+        if (act.dataset.postAct === 'copy') { await navigator.clipboard.writeText(card.dataset.pollUrl || `${location.origin}/post.html?type=post&id=${encodeURIComponent(id)}`); act.querySelector('span').textContent = card.dataset.linkNote ? `Link copied. ${card.dataset.linkNote}` : 'Link copied'; return; }
         if (act.dataset.postAct === 'likes') { menu.hidden = true; whoLiked((await window.apiRequest(`/api/posts/${encodeURIComponent(id)}/likes`)).people); return; }
         const r = await window.apiRequest(`/api/posts/${encodeURIComponent(id)}/${act.dataset.postAct}`, { method: 'POST' });
         if (act.dataset.postAct === 'save') act.querySelector('span').textContent = r.saved ? 'Saved · remove' : 'Save post';
@@ -331,8 +354,10 @@ function whoLiked(people) {
 // Share: the phone's own share sheet where there is one, else the link is copied. The link opens the post for anyone
 // signed in (a public post is never on the open web, except a film review's words on the film's page); a Herae poll's link
 // is its public vote page.
-async function sharePost(id, btn, pollUrl) {
+async function sharePost(id, btn, pollUrl, note) {
   const url = pollUrl || `${location.origin}/post.html?type=post&id=${encodeURIComponent(id)}`;
+  // not public: the link only, with who can open it (anyone else gets "not available", and nothing about the post)
+  if (note && !pollUrl) { linkDialog(url, note); try { window.trackEvent && window.trackEvent('post_share', { surface: 'card', audience: 'limited' }); } catch (e) { /* best-effort */ } return; }
   try {
     if (navigator.share) { await navigator.share({ title: 'A post on Herae', url }); return; }
     await navigator.clipboard.writeText(url);
@@ -340,6 +365,17 @@ async function sharePost(id, btn, pollUrl) {
     setTimeout(() => { label.textContent = was; }, 1800);
   } catch (e) { /* closed the share sheet */ }
   try { window.trackEvent && window.trackEvent('post_share', { surface: 'card' }); } catch (e) { /* best-effort */ }
+}
+
+function linkDialog(url, note) {
+  const d = document.createElement('dialog'); d.className = 'pc-likes link-dialog'; d.setAttribute('aria-label', 'Share this post');
+  d.innerHTML = `<header><b>Share this post</b><button type="button" class="icon-btn" data-x aria-label="Close">${icon('x', 18)}</button></header><p class="link-note">${icon('lock', 15)} ${escapeHtml(note)} Anyone else who opens it sees only that it isn’t available.</p><div class="link-row"><input readonly value="${escapeHtml(url)}" aria-label="Link"><button type="button" class="btn btn-primary" data-copy>Copy link</button></div>`;
+  d.addEventListener('click', async (e) => {
+    if (e.target === d || e.target.closest('[data-x]')) { d.close(); return; }
+    const b = e.target.closest('[data-copy]'); if (!b) return;
+    try { await navigator.clipboard.writeText(url); b.textContent = 'Copied'; } catch (x) { d.querySelector('input').select(); }
+  });
+  d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal();
 }
 
 function openPhotos(items, start) {

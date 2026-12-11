@@ -29,9 +29,13 @@ const COMMENT = { moment: (id, t) => commentOnMoment(id, t), review: (id, t) => 
 // Comments on posts (founder 12-11, like other social media): replies under the comment they answer, up and down votes, the
 // best first. (A comment carries a score only there; moments and reviews keep their simple list.)
 const social = (c) => c.score !== undefined;
-const best = (list) => [...list].sort((a, b) => (b.score || 0) - (a.score || 0) || b.id - a.id);
-export const withMentions = (html) => html.replace(/(^|[\s(>])@([a-z0-9_]{3,32})(?![a-z0-9_])/gi, (m, pre, u) => `${pre}<a class="pc-at" href="user.html?u=${encodeURIComponent(u.toLowerCase())}">@${u}</a>`);   // on already escaped text
+const best = (list) => [...list].sort((a, b) => (b.score || 0) - (a.score || 0) || (b.replies || 0) - (a.replies || 0) || b.id - a.id);
+const NAME_AT = /(^|[\s(>])@([a-z0-9_]{3,32})(?![a-z0-9_])/gi;
+/** @name as a link to their page (on already escaped text); @all / @everyone stand out only where they told a group. */
+export const withMentions = (html, all = false) => html.replace(NAME_AT, (m, pre, u) => (/^(all|everyone)$/i.test(u)
+  ? (all ? `${pre}<b class="pc-at pc-at-all">@${u}</b>` : m) : `${pre}<a class="pc-at" href="user.html?u=${encodeURIComponent(u.toLowerCase())}">@${u}</a>`));
 const ARROW = (up) => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="${up ? 'M12 4l8 9h-5v7H9v-7H4z' : 'M12 20l8-9h-5V4H9v7H4z'}"/></svg>`;
+const ROLE = { owner: 'Admin', admin: 'Admin', mod: 'Moderator' };   // as Facebook labels them in a group
 
 // One comment line: the author's picture and clickable name, the text, and
 // — only when the server said `canEdit` — an edit/delete pair. canEdit is a
@@ -41,88 +45,133 @@ export function renderCommentLine(c) {
     <div class="comment-line" data-comment-id="${c.id}">
       ${renderAvatarLink({ username: c.username, avatarUrl: c.avatarUrl }, { size: 'sm' })}
       <div class="comment-body">
-        <span class="comment-author">${renderUserLink(c.username)}${c.official ? ' <span class="herae-tag">Herae team</span>' : ''}</span>
-        <span class="comment-text">${social(c) ? withMentions(escapeHtml(c.text)) : escapeHtml(c.text)}</span>
+        <span class="comment-author">${renderUserLink(c.username)}${c.official ? ' <span class="herae-tag">Herae team</span>' : ''}${ROLE[c.role] ? ` <span class="herae-tag role-tag">${ROLE[c.role]}</span>` : ''}</span>
+        <span class="comment-text">${social(c) ? withMentions(escapeHtml(c.text), c.mentionsAll) : escapeHtml(c.text)}</span>
         ${social(c) ? `<div class="comment-foot"><button type="button" class="cv cv-up${c.myVote === 1 ? ' is-on' : ''}" data-v="1" aria-label="Up vote" aria-pressed="${c.myVote === 1}">${ARROW(true)}</button><b class="cv-n">${Number(c.up) || 0}</b><button type="button" class="cv cv-down${c.myVote === -1 ? ' is-on' : ''}" data-v="-1" aria-label="Down vote" aria-pressed="${c.myVote === -1}">${ARROW(false)}</button><b class="cv-d"${c.down ? '' : ' hidden'}>${Number(c.down) || 0}</b>
           <button type="button" class="c-reply" data-user="${escapeHtml(c.username)}">Reply</button><time>${escapeHtml(formatRelative(c.createdAt))}</time>${c.canEdit || c.mine ? '' : '<button type="button" class="c-report">Report</button>'}</div>` : ''}
       </div>
       ${c.canEdit || c.canRemove ? `
         <div class="comment-actions">
           ${c.canEdit ? `<button class="comment-edit-btn icon-btn" title="Edit comment" aria-label="Edit comment">${icon('edit', 15)}</button>` : ''}
-          <button class="comment-delete-btn icon-btn" title="Delete comment" aria-label="Delete comment">${icon('trash', 15)}</button>
+          <button class="comment-delete-btn icon-btn" title="${c.mod ? 'Remove (moderator)' : 'Delete comment'}" aria-label="${c.mod ? 'Remove this comment as a moderator' : 'Delete comment'}">${icon('trash', 15)}</button>
         </div>` : ''}
     </div>
   `;
 }
 
-const KEEP = 2;   // replies shown before "View more replies"
-function renderThread(c, replies = []) {
-  const rs = [...replies].sort((a, b) => a.id - b.id);
-  return `<div class="comment-thread" data-thread="${c.id}" data-score="${Number(c.score) || 0}">${renderCommentLine(c)}<div class="comment-replies">${rs.map((r, i) => (i < KEEP ? renderCommentLine(r) : renderCommentLine(r).replace('class="comment-line"', 'class="comment-line is-more" hidden'))).join('')}${rs.length > KEEP ? `<button type="button" class="replies-more">View ${rs.length - KEEP} more repl${rs.length - KEEP === 1 ? 'y' : 'ies'}</button>` : ''}</div></div>`;
+const moreLabel = (n) => `View ${n} more repl${n === 1 ? 'y' : 'ies'}`;
+// A thread: its first comment, the replies given (the first one, and mine), and "View N more replies" that loads a few at a time.
+function renderThread(c, replies = [], line = renderCommentLine) {
+  const rs = [...replies].sort((a, b) => a.id - b.id); const total = Math.max(Number(c.replies) || 0, rs.length);
+  return `<div class="comment-thread" data-thread="${c.id}" data-score="${Number(c.score) || 0}" data-replies="${total}">${line(c)}<div class="comment-replies">${rs.map(line).join('')}${total > rs.length ? `<button type="button" class="replies-more" data-after="${rs.length ? rs[0].id : 0}">${moreLabel(total - rs.length)}</button>` : ''}</div></div>`;
 }
-/** The first comments of each thread, with their replies (a reply whose comment I can't see stands on its own). */
-function threads(comments) {
+/** Threads in the order everyone gets them (the server's too): mine, those I replied in, then the best. keep: as given. */
+function threads(comments, keep = false) {
   const ids = new Set(comments.map((c) => c.id)); const roots = comments.filter((c) => !c.parentId || !ids.has(c.parentId));
-  return best(roots).map((c) => ({ c, replies: comments.filter((r) => r.parentId === c.id) }));
+  const repliedIn = new Set(comments.filter((c) => c.canEdit && c.parentId && ids.has(c.parentId)).map((c) => c.parentId));
+  const tier = (c) => (c.canEdit ? 0 : repliedIn.has(c.id) ? 1 : 2);
+  const order = keep ? roots : best(roots).sort((a, b) => tier(a) - tier(b) || (tier(a) === 0 ? b.id - a.id : 0));
+  return order.map((c) => ({ c, replies: comments.filter((r) => r.parentId === c.id) }));
 }
 function renderCommentsList(comments) {
   if (!comments.length) return '<div class="comment-empty">No comments yet.</div>';
   if (!social(comments[0])) return comments.map(renderCommentLine).join('');
-  const list = threads(comments);
-  return `${list.length > 3 ? '<div class="comments-sort" role="group" aria-label="Order"><button type="button" data-sort="top" aria-pressed="true">Top</button><button type="button" data-sort="new" aria-pressed="false">Newest</button></div>' : ''}${list.map((x) => renderThread(x.c, x.replies)).join('')}`;
+  return threads(comments).map((x) => renderThread(x.c, x.replies)).join('');
 }
+const SORTS = [['top', 'Popular'], ['new', 'Newest'], ['old', 'Oldest']];
 
-// Like other social media (founder 12-11): the latest two comments are always visible, with the way to the rest. Opening the
-// whole list hides them.
-function renderTopComments(comments, key, focus) {
+// Like other social media (founder 12-11): the best two comments are always visible (your own first), each with its first
+// reply, with the way to the rest. Opening the whole list hides them.
+function renderTopComments(comments, key, focus, count = comments.length) {
   if (!comments.length) return '';
+  const plain = (c) => renderCommentLine({ ...c, canEdit: false, canRemove: false, mine: c.canEdit });
   // opened from a notification: that comment, instead of the best two (founder 12-11); a reply comes with what it answers
   const it = focus && social(comments[0]) ? comments.find((c) => c.id === focus) : null;
+  if (focus && social(comments[0]) && !it) return `<div class="comments-top" data-post-id="${key}"><div class="comment-gone">That comment isn’t there any more.</div>${count ? `<button type="button" class="comments-all">View all ${count} comments</button>` : ''}<button type="button" class="comments-all comments-add">Write a comment…</button></div>`;
   if (it) {
-    const over = it.parentId ? comments.find((c) => c.id === it.parentId) : null; const plain = (c) => renderCommentLine({ ...c, canEdit: false, canRemove: false, mine: c.canEdit }), mark = (c) => plain(c).replace('class="comment-line"', 'class="comment-line is-focus"');
-    return `<div class="comments-top" data-post-id="${key}">${comments.length > (over ? 2 : 1) ? `<button type="button" class="comments-all">View all ${comments.length} comments</button>` : ''}${over ? `<div class="comment-thread">${plain(over)}<div class="comment-replies">${mark(it)}</div></div>` : mark(it)}<button type="button" class="comments-all comments-add">Write a comment…</button></div>`;
+    const over = it.parentId ? comments.find((c) => c.id === it.parentId) : null; const mark = (c) => plain(c).replace('class="comment-line"', 'class="comment-line is-focus"');
+    return `<div class="comments-top" data-post-id="${key}">${count > (over ? 2 : 1) ? `<button type="button" class="comments-all">View all ${count} comments</button>` : ''}${over ? `<div class="comment-thread">${plain(over)}<div class="comment-replies">${mark(it)}</div></div>` : mark(it)}<button type="button" class="comments-all comments-add">Write a comment…</button></div>`;
   }
-  // on a post the two best, each with its first reply under it; elsewhere the two newest
-  const line = (c) => renderCommentLine({ ...c, canEdit: false, canRemove: false, mine: c.canEdit });
-  const list = social(comments[0]) ? threads(comments).slice(0, 2).map((x) => ({ c: x.c, r: best(x.replies)[0] })) : [...comments].sort((a, b) => a.id - b.id).slice(-2).map((c) => ({ c }));
-  const shown = list.length + list.filter((x) => x.r).length;
-  const top = list.map((x) => (x.r ? `<div class="comment-thread">${line(x.c)}<div class="comment-replies">${line(x.r)}</div></div>` : line(x.c))).join('');
-  return `<div class="comments-top" data-post-id="${key}">${comments.length > shown ? `<button type="button" class="comments-all">View all ${comments.length} comments</button>` : ''}${top}<button type="button" class="comments-all comments-add">Write a comment…</button></div>`;
+  // on a post the two best (mine first), each with its first reply; elsewhere the two newest
+  const list = social(comments[0]) ? threads(comments).slice(0, 2) : [...comments].sort((a, b) => a.id - b.id).slice(-2).map((c) => ({ c }));
+  const top = list.map((x) => (x.replies ? renderThread(x.c, x.replies.slice(0, 1), plain) : plain(x.c))).join('');
+  const shown = list.length + list.filter((x) => x.replies && x.replies.length).length;
+  return `<div class="comments-top" data-post-id="${key}">${count > shown ? `<button type="button" class="comments-all">View all ${count} comments</button>` : ''}${top}<button type="button" class="comments-all comments-add">Write a comment…</button></div>`;
 }
 
 /** A post's down vote: quiet, at the far end of the row (founder 12-11: beside the heart it looked odd). */
 export const renderDown = (post) => (post.isMine ? '' : `<button type="button" class="down-btn${post.likes.downedByMe ? ' is-on' : ''}" data-post-id="${post.id}" aria-label="Down vote: show me less like this" aria-pressed="${!!post.likes.downedByMe}" title="Show me less like this">${icon('thumbDown', 18)}<span class="down-n">${post.likes.downs || ''}</span></button>`);
 
-export function renderReactionRow(postType, postId, likes, comments, { focus = 0 } = {}) {
-  const key = `${postType}-${postId}`;
+// opts: focus (a comment from a notification), count (all of a post's comments; it carries only some), locked + canComment
+export function renderReactionRow(postType, postId, likes, comments, { focus = 0, count = comments.length, locked = false, canComment = true } = {}) {
+  const key = `${postType}-${postId}`; const post = postType === 'post';
   return `
     <div class="reaction-row">
       <button class="like-btn${likes.likedByMe ? ' like-btn-active' : ''}" data-post-type="${postType}" data-post-id="${postId}">
         <span class="like-icon">${icon('heart', 20)}</span> <span class="like-count">${likes.count}</span>
       </button>
       <button class="comment-toggle-btn" data-target="comments-${key}">
-        ${icon('chat', 20)} <span class="comment-count">${comments.length}</span>
+        ${icon('chat', 20)} <span class="comment-count">${count}</span>
       </button>
     </div>
-    <div class="comments-block" id="comments-${key}" data-post-id="${postId}" style="display:none">
-      <div class="comments-list">${renderCommentsList(comments)}</div>
-      <div class="comment-input-row">
+    <div class="comments-block" id="comments-${key}" data-post-id="${postId}"${post ? ` data-paged="1" data-sort="top"${focus ? ` data-focus="${focus}"` : ''}` : ''} style="display:none">
+      ${post ? `<div class="comments-sort" role="group" aria-label="Order of comments"${count > 1 ? '' : ' hidden'}>${SORTS.map(([k, l]) => `<button type="button" data-sort="${k}" aria-pressed="${k === 'top'}">${l}</button>`).join('')}</div>` : ''}
+      <div class="comments-list${post ? ' is-box' : ''}"${post ? ' tabindex="0" role="region" aria-label="Comments"' : ''}>${renderCommentsList(comments)}${post ? '<button type="button" class="comments-more" hidden>Load more comments</button>' : ''}</div>
+      ${locked && !canComment ? '<div class="comments-off">Comments are turned off on this post.</div>' : `<div class="comment-input-row">
         <input type="text" class="comment-input" data-post-type="${postType}" data-post-id="${postId}" placeholder="Write a comment…" maxlength="1000">
         <button class="comment-submit-btn" data-post-type="${postType}" data-post-id="${postId}">Post</button>
-      </div>
+      </div>`}
     </div>
-    ${renderTopComments(comments, postId, focus)}
+    ${renderTopComments(comments, postId, focus, count)}
   `;
+}
+
+// A post's comments, ten threads at a time from the server, in the chosen order (the list scrolls inside its own box).
+async function loadComments(block, reset) {
+  if (!block || block.dataset.paged !== '1' || block._busy) return;
+  const cursor = reset ? '0' : block.dataset.cursor; if (!reset && !cursor) return;
+  const list = block.querySelector('.comments-list'), more = list.querySelector('.comments-more'); block._busy = true; more.disabled = true;
+  try {
+    const focus = Number(block.dataset.focus) || 0;
+    const r = await window.apiRequest(`/api/posts/${encodeURIComponent(block.dataset.postId)}/comments?sort=${encodeURIComponent(block.dataset.sort || 'top')}&cursor=${encodeURIComponent(cursor)}${focus ? `&focus=${focus}` : ''}`);
+    if (reset) { list.querySelectorAll('.comment-thread, .comment-line, .comment-empty').forEach((x) => x.remove()); list.scrollTop = 0; }
+    const html = threads(r.comments, true).filter((x) => !list.querySelector(`.comment-thread[data-thread="${x.c.id}"]`)).map((x) => renderThread(x.c, x.replies)).join('');
+    more.insertAdjacentHTML('beforebegin', html || (reset ? '<div class="comment-empty">No comments yet.</div>' : ''));
+    block.dataset.cursor = r.nextCursor == null ? '' : String(r.nextCursor); more.hidden = r.nextCursor == null;
+    const n = block.parentElement.querySelector('.comment-count'); if (n) n.textContent = String(r.total);
+    block.querySelector('.comments-sort').hidden = r.total < 2;
+    if (reset && focus) { const f = list.querySelector(`.comment-line[data-comment-id="${focus}"]`); if (f) { f.classList.add('is-focus'); list.scrollTop = Math.max(0, f.offsetTop - list.offsetTop - 40); } }
+  } catch (err) { /* the preview stays; "Load more" tries again */ }
+  finally { block._busy = false; more.disabled = false; }
+}
+// "View N more replies": five more each time, slotted in order among the ones already shown.
+async function loadReplies(btn) {
+  const thread = btn.closest('.comment-thread'), pid = btn.closest('[data-post-id]').dataset.postId, box = thread.querySelector(':scope > .comment-replies');
+  btn.disabled = true;
+  try {
+    const r = await window.apiRequest(`/api/posts/${encodeURIComponent(pid)}/comments/${encodeURIComponent(thread.dataset.thread)}/replies?after=${encodeURIComponent(btn.dataset.after || 0)}`);
+    for (const c of r.comments) {
+      if (box.querySelector(`.comment-line[data-comment-id="${c.id}"]`)) continue;
+      const later = [...box.querySelectorAll(':scope > .comment-line')].find((l) => Number(l.dataset.commentId) > c.id);
+      (later || btn).insertAdjacentHTML('beforebegin', renderCommentLine(c));
+    }
+    if (r.comments.length) btn.dataset.after = String(r.comments[r.comments.length - 1].id);
+    const left = Math.max(0, Number(thread.dataset.replies) - box.querySelectorAll(':scope > .comment-line').length);
+    if (!r.left || !left) btn.remove(); else { btn.textContent = moreLabel(left); btn.disabled = false; }
+  } catch (err) { btn.disabled = false; alert(err.message); }
 }
 
 function showAll(block, on) {
   block.style.display = on ? 'block' : 'none';
   const top = block.nextElementSibling; if (top && top.classList.contains('comments-top')) top.hidden = on;
+  if (on && !block.dataset.loaded) { block.dataset.loaded = '1'; return loadComments(block, true); }
+  return Promise.resolve();
 }
 
 // Attach once, to any ancestor container that will ever hold a reaction
 // row (usually the page's whole feed/content element).
 export function attachReactionHandlers(container) {
+  if (container._reactions) return; container._reactions = true;   // once per container (post cards attach it too)
   attachMentions(container);
   container.addEventListener('click', async (e) => {
     const likeBtn = e.target.closest('.like-btn');
@@ -167,11 +216,14 @@ export function attachReactionHandlers(container) {
       return;
     }
     const more = e.target.closest('.replies-more');
-    if (more) { more.parentElement.querySelectorAll('.is-more').forEach((l) => { l.hidden = false; }); more.remove(); return; }
-    const sort = e.target.closest('[data-sort]');
+    if (more) { loadReplies(more); return; }
+    const cmore = e.target.closest('.comments-more');
+    if (cmore) { loadComments(cmore.closest('.comments-block'), false); return; }
+    const sort = e.target.closest('.comments-sort [data-sort]');
     if (sort) {
-      const list = sort.closest('.comments-list'); list.querySelectorAll('[data-sort]').forEach((b) => b.setAttribute('aria-pressed', String(b === sort)));
-      [...list.querySelectorAll('.comment-thread')].sort((a, b) => (sort.dataset.sort === 'top' ? Number(b.dataset.score) - Number(a.dataset.score) : 0) || Number(b.dataset.thread) - Number(a.dataset.thread)).forEach((t) => list.append(t));
+      const block = sort.closest('.comments-block'); if (block.dataset.sort === sort.dataset.sort) return;
+      block.querySelectorAll('.comments-sort [data-sort]').forEach((b) => b.setAttribute('aria-pressed', String(b === sort)));
+      block.dataset.sort = sort.dataset.sort; delete block.dataset.focus; loadComments(block, true);
       return;
     }
     const report = e.target.closest('.c-report');
@@ -184,8 +236,13 @@ export function attachReactionHandlers(container) {
     const reply = e.target.closest('.c-reply');
     if (reply) {
       const cid = reply.closest('.comment-line').dataset.commentId; const top = reply.closest('.comments-top'); const block = top ? top.previousElementSibling : reply.closest('.comments-block');
-      if (top) showAll(block, true);
-      const line = block.querySelector(`.comment-line[data-comment-id="${CSS.escape(cid)}"]`), thread = line.closest('.comment-thread'); block.querySelectorAll('.reply-row').forEach((x) => x.remove());
+      if (top) await showAll(block, true);
+      let line = block.querySelector(`.comment-line[data-comment-id="${CSS.escape(cid)}"]`);
+      if (!line) {   // its thread is further down the list than the first page: bring it up top, where a reply will go
+        const src = reply.closest('.comment-thread') || reply.closest('.comment-line'); const list = block.querySelector('.comments-list');
+        list.insertAdjacentHTML('afterbegin', src.outerHTML.replace(/ is-focus/g, '')); line = block.querySelector(`.comment-line[data-comment-id="${CSS.escape(cid)}"]`);
+      }
+      const thread = line.closest('.comment-thread') || line; block.querySelectorAll('.reply-row').forEach((x) => x.remove());
       const row = document.createElement('div'); row.className = 'comment-input-row reply-row'; row.dataset.parent = cid;
       row.innerHTML = `<input type="text" class="comment-input" data-post-type="post" data-post-id="${escapeHtml(block.dataset.postId)}" placeholder="Reply to ${escapeHtml(reply.dataset.user)}…" maxlength="1000"><button class="comment-submit-btn" data-post-type="post" data-post-id="${escapeHtml(block.dataset.postId)}">Reply</button>`;
       thread.append(row); const input = row.querySelector('input');
@@ -211,7 +268,7 @@ export function attachReactionHandlers(container) {
     const all = e.target.closest('.comments-all');
     if (all) {
       const block = all.closest('.comments-top').previousElementSibling; showAll(block, true);
-      if (all.classList.contains('comments-add')) block.querySelector('.comment-input').focus();
+      if (all.classList.contains('comments-add')) block.querySelector('.comment-input')?.focus();
       return;
     }
 
@@ -237,8 +294,10 @@ export function attachReactionHandlers(container) {
         // Prepended, not appended: the server orders the signed-in user's
         // own comments first, so the fresh one must land where a reload
         // would put it — at the top.
-        if (comment.parentId) { const th = list.querySelector(`.comment-thread[data-thread="${CSS.escape(String(comment.parentId))}"]`); th.querySelector('.comment-replies').insertAdjacentHTML('beforeend', renderCommentLine(comment)); }
-        else { const so = list.querySelector('.comments-sort'); const html = social(comment) ? renderThread(comment) : renderCommentLine(comment); if (so) so.insertAdjacentHTML('afterend', html); else list.insertAdjacentHTML('afterbegin', html); }
+        if (comment.parentId && !list.querySelector(`.comment-thread[data-thread="${CSS.escape(String(comment.parentId))}"]`)) loadComments(block, true);
+        else if (comment.parentId) { const th = list.querySelector(`.comment-thread[data-thread="${CSS.escape(String(comment.parentId))}"]`); const box = th.querySelector(':scope > .comment-replies'); const m = box.querySelector(':scope > .replies-more');
+          th.dataset.replies = String((Number(th.dataset.replies) || 0) + 1); (m || box).insertAdjacentHTML(m ? 'beforebegin' : 'beforeend', renderCommentLine(comment)); }
+        else { list.insertAdjacentHTML('afterbegin', social(comment) ? renderThread(comment) : renderCommentLine(comment)); list.scrollTop = 0; }   // yours: at the top, as it will be next time
         const countEl = block.parentElement.querySelector('.comment-count');
         countEl.textContent = String((parseInt(countEl.textContent, 10) || 0) + 1);
         input.value = ''; if (parent) row.remove();
@@ -318,6 +377,8 @@ export function attachReactionHandlers(container) {
     }
   });
 
+  // the comments box loads more as it nears its end (and "Load more comments" does the same by hand)
+  container.addEventListener('scroll', (e) => { const l = e.target; if (l.classList && l.classList.contains('is-box') && l.scrollHeight - l.scrollTop - l.clientHeight < 160) loadComments(l.closest('.comments-block'), false); }, true);
   container.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.classList.contains('comment-input')) {
       e.preventDefault();

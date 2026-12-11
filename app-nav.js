@@ -178,7 +178,7 @@
   .an-menu-btn svg { width: 20px; height: 20px; }
   .an-menu-btn:hover, .an-menu-btn[aria-expanded="true"] { background: rgba(var(--fg-rgb, 255, 255, 255), .1); }
   .an-menu-btn:focus-visible { outline: 2px solid var(--xa78bfa, #D61F69); outline-offset: 2px; }
-  .an-menu-btn { width: 40px; padding: 0; justify-content: center; } .an-menu-btn span { display: none; }   /* icon only everywhere (founder 11-02); aria-label names it */
+  .an-menu-btn { width: 40px; height: 40px; min-height: 40px !important; padding: 0; justify-content: center; } .an-menu-btn span { display: none; }   /* icon only everywhere (founder 11-02); aria-label names it */
   .an-menu { position: absolute; right: max(16px, calc((100vw - 1120px) / 2)); top: 56px; min-width: 220px; padding: 6px; border-radius: 14px; background: var(--menu-bg, #111827); border: 1px solid var(--menu-line, #334155);
     box-shadow: 0 18px 48px rgba(12, 10, 14, .35); list-style: none; margin: 0; z-index: 60; }
   .an-menu .an-who { padding: 10px 12px 8px; color: var(--menu-ink-2, #94A3B8); font-size: 12.5px; border-bottom: 1px solid var(--menu-line, #1E293B); margin-bottom: 4px; } .an-menu .an-who b { display: block; color: var(--menu-ink, #F8FAFC); font-size: 14px; }
@@ -190,6 +190,7 @@
     background: linear-gradient(135deg, rgba(var(--accent-rgb), .95), rgba(124, 58, 237, .95) 55%, rgba(219, 39, 119, .95)); color: #fff; font: 500 14px/1.35 var(--font-sans, system-ui); }
   .an-connect span { flex: 1; }
   .an-connect a.an-connect-cta, .an-connect button.an-connect-cta { flex: none; padding: 8px 14px; border-radius: 999px; background: #fff; color: #B8185A; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .an-connect-x { min-height: 36px !important; }
   .an-connect-x { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .16); color: #fff; cursor: pointer; display: grid; place-items: center; padding: 0; }
   /* The push / install bar (founder 11-02): refined red, sticky above the header; phones get icon + two lines + full-width actions. */
   .an-push { position: sticky; top: 0; z-index: 60; color: #fff; font-family: var(--font-sans, system-ui);
