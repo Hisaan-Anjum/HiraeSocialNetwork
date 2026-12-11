@@ -44,7 +44,7 @@ export function renderCommentLine(c) {
         <span class="comment-author">${renderUserLink(c.username)}${c.official ? ' <span class="herae-tag">Herae team</span>' : ''}</span>
         <span class="comment-text">${social(c) ? withMentions(escapeHtml(c.text)) : escapeHtml(c.text)}</span>
         ${social(c) ? `<div class="comment-foot"><button type="button" class="cv cv-up${c.myVote === 1 ? ' is-on' : ''}" data-v="1" aria-label="Up vote" aria-pressed="${c.myVote === 1}">${ARROW(true)}</button><b class="cv-n">${Number(c.up) || 0}</b><button type="button" class="cv cv-down${c.myVote === -1 ? ' is-on' : ''}" data-v="-1" aria-label="Down vote" aria-pressed="${c.myVote === -1}">${ARROW(false)}</button><b class="cv-d"${c.down ? '' : ' hidden'}>${Number(c.down) || 0}</b>
-          <button type="button" class="c-reply" data-user="${escapeHtml(c.username)}">Reply</button><time>${escapeHtml(formatRelative(c.createdAt))}</time>${c.canEdit ? '' : '<button type="button" class="c-report">Report</button>'}</div>` : ''}
+          <button type="button" class="c-reply" data-user="${escapeHtml(c.username)}">Reply</button><time>${escapeHtml(formatRelative(c.createdAt))}</time>${c.canEdit || c.mine ? '' : '<button type="button" class="c-report">Report</button>'}</div>` : ''}
       </div>
       ${c.canEdit || c.canRemove ? `
         <div class="comment-actions">
@@ -79,12 +79,15 @@ function renderTopComments(comments, key, focus) {
   // opened from a notification: that comment, instead of the best two (founder 12-11); a reply comes with what it answers
   const it = focus && social(comments[0]) ? comments.find((c) => c.id === focus) : null;
   if (it) {
-    const over = it.parentId ? comments.find((c) => c.id === it.parentId) : null; const plain = (c) => renderCommentLine({ ...c, canEdit: false, canRemove: false }), mark = (c) => plain(c).replace('class="comment-line"', 'class="comment-line is-focus"');
+    const over = it.parentId ? comments.find((c) => c.id === it.parentId) : null; const plain = (c) => renderCommentLine({ ...c, canEdit: false, canRemove: false, mine: c.canEdit }), mark = (c) => plain(c).replace('class="comment-line"', 'class="comment-line is-focus"');
     return `<div class="comments-top" data-post-id="${key}">${comments.length > (over ? 2 : 1) ? `<button type="button" class="comments-all">View all ${comments.length} comments</button>` : ''}${over ? `<div class="comment-thread">${plain(over)}<div class="comment-replies">${mark(it)}</div></div>` : mark(it)}<button type="button" class="comments-all comments-add">Write a comment…</button></div>`;
   }
-  // on a post the two best; elsewhere the two newest
-  const top = (social(comments[0]) ? threads(comments).slice(0, 2).map((x) => x.c) : [...comments].sort((a, b) => a.id - b.id).slice(-2)).map((c) => renderCommentLine({ ...c, canEdit: false, canRemove: false })).join('');
-  return `<div class="comments-top" data-post-id="${key}">${comments.length > 2 ? `<button type="button" class="comments-all">View all ${comments.length} comments</button>` : ''}${top}<button type="button" class="comments-all comments-add">Write a comment…</button></div>`;
+  // on a post the two best, each with its first reply under it; elsewhere the two newest
+  const line = (c) => renderCommentLine({ ...c, canEdit: false, canRemove: false, mine: c.canEdit });
+  const list = social(comments[0]) ? threads(comments).slice(0, 2).map((x) => ({ c: x.c, r: best(x.replies)[0] })) : [...comments].sort((a, b) => a.id - b.id).slice(-2).map((c) => ({ c }));
+  const shown = list.length + list.filter((x) => x.r).length;
+  const top = list.map((x) => (x.r ? `<div class="comment-thread">${line(x.c)}<div class="comment-replies">${line(x.r)}</div></div>` : line(x.c))).join('');
+  return `<div class="comments-top" data-post-id="${key}">${comments.length > shown ? `<button type="button" class="comments-all">View all ${comments.length} comments</button>` : ''}${top}<button type="button" class="comments-all comments-add">Write a comment…</button></div>`;
 }
 
 /** A post's down vote: quiet, at the far end of the row (founder 12-11: beside the heart it looked odd). */
