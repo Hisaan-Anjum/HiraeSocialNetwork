@@ -7,7 +7,8 @@
 'use strict';
 
 import { icon } from '../lib/icons.js';
-import { escapeHtml } from '../lib/util.js';
+import { escapeHtml, formatRelative } from '../lib/util.js';
+import { attachMentions } from './mentions.js';
 import { renderAvatarLink } from './avatar.js';
 import { renderUserLink } from './userLink.js';
 // toggleMomentLike/commentOnMoment/toggleReviewLike/commentOnReview come
@@ -23,7 +24,14 @@ const {
   updateComment, deleteComment, togglePostLike, commentOnPost,
 } = window;
 const LIKE = { moment: (id) => toggleMomentLike(id), review: (id) => toggleReviewLike(id), post: (id) => togglePostLike(id) };
-const COMMENT = { moment: (id, t) => commentOnMoment(id, t), review: (id, t) => commentOnReview(id, t), post: (id, t) => commentOnPost(id, t) };
+const COMMENT = { moment: (id, t) => commentOnMoment(id, t), review: (id, t) => commentOnReview(id, t), post: (id, t, parent) => commentOnPost(id, t, parent) };
+
+// Comments on posts (founder 12-11, like other social media): replies under the comment they answer, up and down votes, the
+// best first. (A comment carries a score only there; moments and reviews keep their simple list.)
+const social = (c) => c.score !== undefined;
+const best = (list) => [...list].sort((a, b) => (b.score || 0) - (a.score || 0) || b.id - a.id);
+export const withMentions = (html) => html.replace(/(^|[\s(>])@([a-z0-9_]{3,32})(?![a-z0-9_])/gi, (m, pre, u) => `${pre}<a class="pc-at" href="user.html?u=${encodeURIComponent(u.toLowerCase())}">@${u}</a>`);   // on already escaped text
+const ARROW = (up) => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="${up ? 'M12 4l8 9h-5v7H9v-7H4z' : 'M12 20l8-9h-5V4H9v7H4z'}"/></svg>`;
 
 // One comment line: the author's picture and clickable name, the text, and
 // — only when the server said `canEdit` — an edit/delete pair. canEdit is a
@@ -34,7 +42,9 @@ export function renderCommentLine(c) {
       ${renderAvatarLink({ username: c.username, avatarUrl: c.avatarUrl }, { size: 'sm' })}
       <div class="comment-body">
         <span class="comment-author">${renderUserLink(c.username)}${c.official ? ' <span class="herae-tag">Herae team</span>' : ''}</span>
-        <span class="comment-text">${escapeHtml(c.text)}</span>
+        <span class="comment-text">${social(c) ? withMentions(escapeHtml(c.text)) : escapeHtml(c.text)}</span>
+        ${social(c) ? `<div class="comment-foot"><button type="button" class="cv cv-up${c.myVote === 1 ? ' is-on' : ''}" data-v="1" aria-label="Up vote" aria-pressed="${c.myVote === 1}">${ARROW(true)}</button><b class="cv-n">${Number(c.score) || 0}</b><button type="button" class="cv cv-down${c.myVote === -1 ? ' is-on' : ''}" data-v="-1" aria-label="Down vote" aria-pressed="${c.myVote === -1}">${ARROW(false)}</button>
+          <button type="button" class="c-reply" data-user="${escapeHtml(c.username)}">Reply</button><time>${escapeHtml(formatRelative(c.createdAt))}</time>${c.canEdit ? '' : '<button type="button" class="c-report">Report</button>'}</div>` : ''}
       </div>
       ${c.canEdit || c.canRemove ? `
         <div class="comment-actions">
@@ -45,38 +55,52 @@ export function renderCommentLine(c) {
   `;
 }
 
+const KEEP = 2;   // replies shown before "View more replies"
+function renderThread(c, replies = []) {
+  const rs = [...replies].sort((a, b) => a.id - b.id);
+  return `<div class="comment-thread" data-thread="${c.id}" data-score="${Number(c.score) || 0}">${renderCommentLine(c)}<div class="comment-replies">${rs.map((r, i) => (i < KEEP ? renderCommentLine(r) : renderCommentLine(r).replace('class="comment-line"', 'class="comment-line is-more" hidden'))).join('')}${rs.length > KEEP ? `<button type="button" class="replies-more">View ${rs.length - KEEP} more repl${rs.length - KEEP === 1 ? 'y' : 'ies'}</button>` : ''}</div></div>`;
+}
+/** The first comments of each thread, with their replies (a reply whose comment I can't see stands on its own). */
+function threads(comments) {
+  const ids = new Set(comments.map((c) => c.id)); const roots = comments.filter((c) => !c.parentId || !ids.has(c.parentId));
+  return best(roots).map((c) => ({ c, replies: comments.filter((r) => r.parentId === c.id) }));
+}
 function renderCommentsList(comments) {
   if (!comments.length) return '<div class="comment-empty">No comments yet.</div>';
-  return comments.map(renderCommentLine).join('');
+  if (!social(comments[0])) return comments.map(renderCommentLine).join('');
+  const list = threads(comments);
+  return `${list.length > 3 ? '<div class="comments-sort" role="group" aria-label="Order"><button type="button" data-sort="top" aria-pressed="true">Top</button><button type="button" data-sort="new" aria-pressed="false">Newest</button></div>' : ''}${list.map((x) => renderThread(x.c, x.replies)).join('')}`;
 }
 
 // Like other social media (founder 12-11): the latest two comments are always visible, with the way to the rest. Opening the
 // whole list hides them.
-function renderTopComments(comments) {
+function renderTopComments(comments, key) {
   if (!comments.length) return '';
-  const top = [...comments].sort((a, b) => a.id - b.id).slice(-2).map((c) => renderCommentLine({ ...c, canEdit: false, canRemove: false })).join('');
-  return `<div class="comments-top">${comments.length > 2 ? `<button type="button" class="comments-all">View all ${comments.length} comments</button>` : ''}${top}<button type="button" class="comments-all comments-add">Write a comment…</button></div>`;
+  // on a post the two best; elsewhere the two newest
+  const top = (social(comments[0]) ? threads(comments).slice(0, 2).map((x) => x.c) : [...comments].sort((a, b) => a.id - b.id).slice(-2)).map((c) => renderCommentLine({ ...c, canEdit: false, canRemove: false })).join('');
+  return `<div class="comments-top" data-post-id="${key}">${comments.length > 2 ? `<button type="button" class="comments-all">View all ${comments.length} comments</button>` : ''}${top}<button type="button" class="comments-all comments-add">Write a comment…</button></div>`;
 }
 
-export function renderReactionRow(postType, postId, likes, comments) {
+export function renderReactionRow(postType, postId, likes, comments, { own = false } = {}) {
   const key = `${postType}-${postId}`;
   return `
     <div class="reaction-row">
       <button class="like-btn${likes.likedByMe ? ' like-btn-active' : ''}" data-post-type="${postType}" data-post-id="${postId}">
         <span class="like-icon">${icon('heart', 20)}</span> <span class="like-count">${likes.count}</span>
-      </button>
+      </button>${postType === 'post' && !own ? `
+      <button type="button" class="down-btn${likes.downedByMe ? ' is-on' : ''}" data-post-id="${postId}" aria-label="Down vote" aria-pressed="${!!likes.downedByMe}" title="Show me less like this">${icon('thumbDown', 19)}</button>` : ''}
       <button class="comment-toggle-btn" data-target="comments-${key}">
         ${icon('chat', 20)} <span class="comment-count">${comments.length}</span>
       </button>
     </div>
-    <div class="comments-block" id="comments-${key}" style="display:none">
+    <div class="comments-block" id="comments-${key}" data-post-id="${postId}" style="display:none">
       <div class="comments-list">${renderCommentsList(comments)}</div>
       <div class="comment-input-row">
         <input type="text" class="comment-input" data-post-type="${postType}" data-post-id="${postId}" placeholder="Write a comment…" maxlength="1000">
         <button class="comment-submit-btn" data-post-type="${postType}" data-post-id="${postId}">Post</button>
       </div>
     </div>
-    ${renderTopComments(comments)}
+    ${renderTopComments(comments, postId)}
   `;
 }
 
@@ -88,6 +112,7 @@ function showAll(block, on) {
 // Attach once, to any ancestor container that will ever hold a reaction
 // row (usually the page's whole feed/content element).
 export function attachReactionHandlers(container) {
+  attachMentions(container);
   container.addEventListener('click', async (e) => {
     const likeBtn = e.target.closest('.like-btn');
     if (likeBtn) {
@@ -99,11 +124,62 @@ export function attachReactionHandlers(container) {
         const current = parseInt(countEl.textContent, 10) || 0;
         countEl.textContent = String(current + (liked ? 1 : -1));
         likeBtn.classList.toggle('like-btn-active', liked);
+        if (liked) { const d = likeBtn.parentElement.querySelector('.down-btn'); if (d) { d.classList.remove('is-on'); d.setAttribute('aria-pressed', 'false'); } }
       } catch (err) {
         alert(err.message);
       } finally {
         likeBtn.disabled = false;
       }
+      return;
+    }
+
+    const downBtn = e.target.closest('.down-btn');
+    if (downBtn) {
+      downBtn.disabled = true;
+      try {
+        const r = await window.apiRequest(`/api/posts/${encodeURIComponent(downBtn.dataset.postId)}/down`, { method: 'POST' });
+        downBtn.classList.toggle('is-on', r.downed); downBtn.setAttribute('aria-pressed', String(r.downed));
+        if (r.unliked) { const l = downBtn.parentElement.querySelector('.like-btn'); l.classList.remove('like-btn-active'); const n = l.querySelector('.like-count'); n.textContent = String(Math.max(0, (parseInt(n.textContent, 10) || 0) - 1)); }
+      } catch (err) { alert(err.message); } finally { downBtn.disabled = false; }
+      return;
+    }
+
+    // a comment's votes: shown at once, put back if it didn't go through
+    const cv = e.target.closest('.cv');
+    if (cv) {
+      const line = cv.closest('.comment-line'), cid = line.dataset.commentId, pid = cv.closest('[data-post-id]').dataset.postId;
+      const on = line.querySelector('.cv.is-on'), was = on ? Number(on.dataset.v) : 0, v = was === Number(cv.dataset.v) ? 0 : Number(cv.dataset.v), n0 = Number(line.querySelector('.cv-n').textContent) || 0;
+      const paint = (mine, n) => document.querySelectorAll(`.comment-line[data-comment-id="${CSS.escape(cid)}"]`).forEach((l) => { l.querySelectorAll('.cv').forEach((b) => { const is = Number(b.dataset.v) === mine; b.classList.toggle('is-on', is); b.setAttribute('aria-pressed', String(is)); }); const t = l.querySelector('.cv-n'); if (t) t.textContent = String(n); const th = l.parentElement.closest('.comment-thread'); if (th && th.dataset.thread === cid) th.dataset.score = String(n); });
+      paint(v, n0 - was + v);
+      try { const r = await window.apiRequest(`/api/posts/${encodeURIComponent(pid)}/comments/${encodeURIComponent(cid)}/vote`, { method: 'POST', body: JSON.stringify({ v }) }); paint(r.myVote, r.score); }
+      catch (err) { paint(was, n0); alert(err.message); }
+      return;
+    }
+    const more = e.target.closest('.replies-more');
+    if (more) { more.parentElement.querySelectorAll('.is-more').forEach((l) => { l.hidden = false; }); more.remove(); return; }
+    const sort = e.target.closest('[data-sort]');
+    if (sort) {
+      const list = sort.closest('.comments-list'); list.querySelectorAll('[data-sort]').forEach((b) => b.setAttribute('aria-pressed', String(b === sort)));
+      [...list.querySelectorAll('.comment-thread')].sort((a, b) => (sort.dataset.sort === 'top' ? Number(b.dataset.score) - Number(a.dataset.score) : 0) || Number(b.dataset.thread) - Number(a.dataset.thread)).forEach((t) => list.append(t));
+      return;
+    }
+    const report = e.target.closest('.c-report');
+    if (report) {
+      if (!confirm('Report this comment to Herae?')) return;
+      const line = report.closest('.comment-line');
+      try { await window.reportContent({ type: 'comment', id: line.dataset.commentId, username: line.querySelector('.c-reply').dataset.user, reason: 'inappropriate' }); report.textContent = 'Reported'; report.disabled = true; } catch (err) { alert(err.message); }
+      return;
+    }
+    const reply = e.target.closest('.c-reply');
+    if (reply) {
+      const cid = reply.closest('.comment-line').dataset.commentId; const top = reply.closest('.comments-top'); const block = top ? top.previousElementSibling : reply.closest('.comments-block');
+      if (top) showAll(block, true);
+      const line = block.querySelector(`.comment-line[data-comment-id="${CSS.escape(cid)}"]`), thread = line.closest('.comment-thread'); block.querySelectorAll('.reply-row').forEach((x) => x.remove());
+      const row = document.createElement('div'); row.className = 'comment-input-row reply-row'; row.dataset.parent = cid;
+      row.innerHTML = `<input type="text" class="comment-input" data-post-type="post" data-post-id="${escapeHtml(block.dataset.postId)}" placeholder="Reply to ${escapeHtml(reply.dataset.user)}…" maxlength="1000"><button class="comment-submit-btn" data-post-type="post" data-post-id="${escapeHtml(block.dataset.postId)}">Reply</button>`;
+      thread.append(row); const input = row.querySelector('input');
+      if (thread.dataset.thread !== cid) input.value = `@${reply.dataset.user} `;   // answering a reply: says whom
+      input.focus(); row.scrollIntoView({ block: 'nearest' });
       return;
     }
 
@@ -137,7 +213,8 @@ export function attachReactionHandlers(container) {
       if (!text) return;
       submitBtn.disabled = true;
       try {
-        const comment = await COMMENT[postType](postId, text);
+        const parent = row.dataset.parent;
+        const comment = await COMMENT[postType](postId, text, parent ? Number(parent) : undefined);
         if (postType === 'post' && window.heraeXp && row.closest('[data-post-owner]')?.dataset.postOwner !== (window.getAuth && (window.getAuth() || {}).username)) window.heraeXp(2, 'points');
         const block = row.closest('.comments-block');
         const list = block.querySelector('.comments-list');
@@ -149,10 +226,11 @@ export function attachReactionHandlers(container) {
         // Prepended, not appended: the server orders the signed-in user's
         // own comments first, so the fresh one must land where a reload
         // would put it — at the top.
-        list.insertAdjacentHTML('afterbegin', renderCommentLine(comment));
+        if (comment.parentId) { const th = list.querySelector(`.comment-thread[data-thread="${CSS.escape(String(comment.parentId))}"]`); th.querySelector('.comment-replies').insertAdjacentHTML('beforeend', renderCommentLine(comment)); }
+        else { const so = list.querySelector('.comments-sort'); const html = social(comment) ? renderThread(comment) : renderCommentLine(comment); if (so) so.insertAdjacentHTML('afterend', html); else list.insertAdjacentHTML('afterbegin', html); }
         const countEl = block.parentElement.querySelector('.comment-count');
         countEl.textContent = String((parseInt(countEl.textContent, 10) || 0) + 1);
-        input.value = '';
+        input.value = ''; if (parent) row.remove();
       } catch (err) {
         alert(err.message);
       } finally {
@@ -209,16 +287,17 @@ export function attachReactionHandlers(container) {
 
     const delBtn = e.target.closest('.comment-delete-btn');
     if (delBtn) {
-      if (!confirm('Delete this comment?')) return;
-      const line = delBtn.closest('.comment-line');
+      const line = delBtn.closest('.comment-line'); const th = line.closest('.comment-thread');
+      const whole = th && th.dataset.thread === line.dataset.commentId ? th : null; const kids = whole ? whole.querySelectorAll('.comment-replies .comment-line').length : 0;
+      if (!confirm(kids ? `Delete this comment and its ${kids} repl${kids === 1 ? 'y' : 'ies'}?` : 'Delete this comment?')) return;
       delBtn.disabled = true;
       try {
         await deleteComment(line.dataset.commentId);
         const block = line.closest('.comments-block');
         const list = block.querySelector('.comments-list');
-        line.remove();
+        (whole || line).remove();
         const countEl = block.parentElement.querySelector('.comment-count');
-        countEl.textContent = String(Math.max(0, (parseInt(countEl.textContent, 10) || 0) - 1));
+        countEl.textContent = String(Math.max(0, (parseInt(countEl.textContent, 10) || 0) - 1 - kids));
         if (!list.querySelector('.comment-line')) list.innerHTML = '<div class="comment-empty">No comments yet.</div>';
       } catch (err) {
         alert(err.message);

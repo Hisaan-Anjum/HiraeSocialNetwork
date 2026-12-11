@@ -1105,8 +1105,8 @@ function deletePost(id) {
 function togglePostLike(id) {
   return apiRequest(`/api/posts/${encodeURIComponent(id)}/like`, { method: 'POST' });
 }
-function commentOnPost(id, text) {
-  return apiRequest(`/api/posts/${encodeURIComponent(id)}/comments`, { method: 'POST', body: JSON.stringify({ text }) });
+function commentOnPost(id, text, parentId) {   // parentId: a reply to that comment
+  return apiRequest(`/api/posts/${encodeURIComponent(id)}/comments`, { method: 'POST', body: JSON.stringify({ text, ...(parentId ? { parentId } : {}) }) });
 }
 function reportContent(report) {
   return apiRequest('/api/safety/reports', { method: 'POST', body: JSON.stringify(report) });

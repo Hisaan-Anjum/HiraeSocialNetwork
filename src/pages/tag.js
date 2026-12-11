@@ -10,13 +10,14 @@ import { attachPostActionHandlers } from '../components/postActions.js';
 const { requireAuth, apiRequest } = window;
 const auth = requireAuth();
 const root = document.getElementById('tagRoot');
+const saved = new URLSearchParams(location.search).get('saved') === '1';   // Saved posts (founder 12-11), from the menu
 const tag = (new URLSearchParams(location.search).get('t') || '').replace(/^#/, '').toLowerCase().slice(0, 40);
 
 async function render() {
-  document.title = tag ? `#${tag} — Herae` : 'Hashtags — Herae';
+  document.title = saved ? 'Saved posts — Herae' : tag ? `#${tag} — Herae` : 'Hashtags — Herae';
   root.innerHTML = `
-    <div class="tg-head"><div class="page-title">${tag ? `#${escapeHtml(tag)}` : 'Trending on Herae'}</div>
-      <div class="page-sub">${tag ? 'Posts with this hashtag: from people you know and the most loved first.' : 'The hashtags people are using this week. Add one to your post with #.'}</div></div>
+    <div class="tg-head"><div class="page-title">${saved ? 'Saved posts' : tag ? `#${escapeHtml(tag)}` : 'Trending on Herae'}</div>
+      <div class="page-sub">${saved ? 'Only you can see these.' : tag ? 'Posts with this hashtag: from people you know and the most loved first.' : 'The hashtags people are using this week. Add one to your post with #.'}</div></div>
     <div class="tg-trend" hidden><div class="tg-h">${icon('zap', 15)} Trending</div><div class="tg-chips"></div></div>
     <div class="tg-feed feed-list"></div><div class="tg-sentinel" aria-hidden="true"></div>`;
   apiRequest('/api/posts/tags/trending').then((r) => {
@@ -24,15 +25,16 @@ async function render() {
     const box = root.querySelector('.tg-trend'); box.hidden = false;
     box.querySelector('.tg-chips').innerHTML = tags.map((t) => `<a class="tg-chip" href="tag.html?t=${encodeURIComponent(t.tag)}">#${escapeHtml(t.tag)} <small>${t.posts}</small></a>`).join('');
   }).catch(() => {});
-  if (!tag) return;
+  if (!tag && !saved) return;
   const feed = root.querySelector('.tg-feed');
   attachPostCardHandlers(feed); attachPostActionHandlers(feed);
   let cursor = '', first = true, busy = false;
   const more = async () => {
     if (cursor === null || busy) return; busy = true;
     try {
-      const r = await apiRequest(`/api/posts/tag/${encodeURIComponent(tag)}${cursor ? `?cursor=${cursor}` : ''}`);
-      if (first && !r.posts.length && r.nextCursor == null) feed.innerHTML = `<div class="gr-empty">${icon('edit', 26)}<b>No posts with #${escapeHtml(tag)} yet</b><span>Be the first: write a post and add #${escapeHtml(tag)}.</span><a class="btn btn-primary" href="memories.html#compose">Write a post</a></div>`;
+      const r = await apiRequest(saved ? '/api/posts/saved' : `/api/posts/tag/${encodeURIComponent(tag)}${cursor ? `?cursor=${cursor}` : ''}`);
+      if (first && saved && !r.posts.length) feed.innerHTML = `<div class="gr-empty">${icon('bookmark', 26)}<b>Nothing saved yet</b><span>Tap ⋯ on a post, then Save post.</span></div>`;
+      else if (first && !r.posts.length && r.nextCursor == null) feed.innerHTML = `<div class="gr-empty">${icon('edit', 26)}<b>No posts with #${escapeHtml(tag)} yet</b><span>Be the first: write a post and add #${escapeHtml(tag)}.</span><a class="btn btn-primary" href="memories.html#compose">Write a post</a></div>`;
       first = false;
       feed.insertAdjacentHTML('beforeend', r.posts.map(renderPostCard).join(''));
       cursor = r.nextCursor;

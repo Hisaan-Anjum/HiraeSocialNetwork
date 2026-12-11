@@ -8,7 +8,7 @@ import { escapeHtml, formatRelative } from '../lib/util.js';
 import { renderAvatarLink } from './avatar.js';
 import { renderUserLink } from './userLink.js';
 import { renderStars } from './starRating.js';
-import { renderReactionRow } from './reactions.js';
+import { renderReactionRow, withMentions } from './reactions.js';
 import { playerControls, attachPlayers, tapVideo, paintSound } from './videoPlayer.js';
 import { AUDIENCES, styleClasses, mountComposer } from './composer.js';
 
@@ -18,10 +18,10 @@ const REASONS = [['inappropriate', 'Nudity or something inappropriate'], ['haras
 
 function renderText(body) {
   // escaped, line breaks kept, links made clickable (http/https only, never javascript:)
-  return escapeHtml(body).replace(/\n/g, '<br>')
+  return withMentions(escapeHtml(body).replace(/\n/g, '<br>')
     .replace(/(https?:\/\/[^\s<]{3,200})/g, (u) => `<a href="${u}" target="_blank" rel="noopener nofollow ugc">${u.length > 48 ? u.slice(0, 45) + '…' : u}</a>`)
     // #hashtags (founder 12-06): only after a space, a line start or a bracket, so an escaped &#39; or a link's #part never is one
-    .replace(/(^|[\s(>])#([\p{L}\p{N}_]{2,40})/gu, (m, pre, t) => `${pre}<a class="pc-tag" href="tag.html?t=${encodeURIComponent(t.toLowerCase())}">#${t}</a>`);
+    .replace(/(^|[\s(>])#([\p{L}\p{N}_]{2,40})/gu, (m, pre, t) => `${pre}<a class="pc-tag" href="tag.html?t=${encodeURIComponent(t.toLowerCase())}">#${t}</a>`));
 }
 
 // like Instagram: videos start muted; one tap turns sound on for every video after it (the nights' clips share it: window.heraeSoundOn)
@@ -163,11 +163,15 @@ export function renderPostCard(post) {
       <div class="pc-menu-wrap">
         <button type="button" class="icon-btn pc-menu-btn" aria-label="More" aria-haspopup="menu">${icon('more', 18)}</button>
         <div class="pc-menu" role="menu" hidden>
+          <button type="button" role="menuitem" data-post-act="save">${icon('bookmark', 16)} <span>${post.saved ? 'Saved · remove' : 'Save post'}</span></button>
+          ${post.likes.count ? `<button type="button" role="menuitem" data-post-act="likes">${icon('heart', 16)} Who liked it</button>` : ''}
+          <button type="button" role="menuitem" data-post-act="copy">${icon('link', 16)} <span>Copy link</span></button>
           ${post.isMine ? `
             ${post.group ? '' : Object.entries(AUDIENCES).map(([k, x]) => `<button type="button" role="menuitemradio" aria-checked="${k === post.visibility}" data-post-act="aud" data-aud="${k}">${icon(x.icon, 16)} ${x.label}</button>`).join('')}
             <button type="button" role="menuitem" data-post-act="edit">${icon('edit', 16)} Edit post</button>
             <button type="button" role="menuitem" data-post-act="delete" class="pc-danger">${icon('trash', 16)} Delete post</button>`
-          : `<button type="button" role="menuitem" data-post-act="report">${icon('info', 16)} Report post</button>`}
+          : `<button type="button" role="menuitem" data-post-act="hide">${icon('x', 16)} Not interested</button>
+            <button type="button" role="menuitem" data-post-act="report">${icon('info', 16)} Report post</button>`}
         </div>
       </div>
     </header>
@@ -183,7 +187,7 @@ export function renderPostCard(post) {
         <span class="pc-film-go">${post.film.id ? `${icon('play', 14)} Watch together` : `${icon('chat', 14)} Reviews`}</span>
       </a>` : ''}
     <div class="pc-foot">
-      ${renderReactionRow('post', post.id, post.likes, post.comments)}
+      ${renderReactionRow('post', post.id, post.likes, post.comments, { own: post.isMine })}
       ${post.visibility === 'public' ? `<button type="button" class="pc-share" data-post-act="share" aria-label="Share">${icon('share', 18)}<span>Share</span></button>` : ''}
     </div>
   </article>`;
@@ -253,6 +257,20 @@ export function attachPostCardHandlers(container, { onDeleted } = {}) {
       return;
     }
     if (act.dataset.postAct === 'share') { sharePost(id, act, card.dataset.pollUrl); return; }
+    if (['save', 'hide', 'likes', 'copy'].includes(act.dataset.postAct)) {
+      try {
+        if (act.dataset.postAct === 'copy') { await navigator.clipboard.writeText(card.dataset.pollUrl || `${location.origin}/post.html?type=post&id=${encodeURIComponent(id)}`); act.querySelector('span').textContent = 'Link copied'; return; }
+        if (act.dataset.postAct === 'likes') { menu.hidden = true; whoLiked((await window.apiRequest(`/api/posts/${encodeURIComponent(id)}/likes`)).people); return; }
+        const r = await window.apiRequest(`/api/posts/${encodeURIComponent(id)}/${act.dataset.postAct}`, { method: 'POST' });
+        if (act.dataset.postAct === 'save') act.querySelector('span').textContent = r.saved ? 'Saved · remove' : 'Save post';
+        else {   // not interested: the card steps aside, with the way back
+          menu.hidden = true; const gone = document.createElement('div'); gone.className = 'feed-card pc-gone'; gone.innerHTML = '<span>You won’t see this post again.</span><button type="button" class="pc-undo">Undo</button>';
+          gone.querySelector('button').onclick = async () => { try { await window.apiRequest(`/api/posts/${encodeURIComponent(id)}/hide`, { method: 'POST' }); gone.replaceWith(card); } catch (err) { window.alert(err.message); } };
+          card.replaceWith(gone);
+        }
+      } catch (err) { window.alert(err.message); }
+      return;
+    }
     if (act.dataset.postAct === 'addfriend') {
       act.disabled = true;
       try {
@@ -299,6 +317,12 @@ export function attachPostCardHandlers(container, { onDeleted } = {}) {
     } catch (err) { window.alert(err.message); }
   });
   document.addEventListener('click', (e) => { if (!e.target.closest('.pc-menu-wrap')) container.querySelectorAll('.pc-menu').forEach((m) => { m.hidden = true; }); });
+}
+
+function whoLiked(people) {
+  const d = document.createElement('dialog'); d.className = 'pc-likes'; d.setAttribute('aria-label', 'Who liked it');
+  d.innerHTML = `<header><b>Liked by</b><button type="button" class="icon-btn" aria-label="Close">${icon('x', 18)}</button></header>${people.map((u) => `<div class="pc-liker">${renderAvatarLink(u, { size: 'md' })}${renderUserLink(u.username)}${u.official ? '<span class="herae-tag">Herae team</span>' : ''}</div>`).join('') || '<p>Nobody yet.</p>'}`;
+  d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('.icon-btn')) d.close(); }); d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal();
 }
 
 // Share: the phone's own share sheet where there is one, else the link is copied. The link opens the post for anyone
