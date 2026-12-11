@@ -43,7 +43,7 @@ export function renderCommentLine(c) {
       <div class="comment-body">
         <span class="comment-author">${renderUserLink(c.username)}${c.official ? ' <span class="herae-tag">Herae team</span>' : ''}</span>
         <span class="comment-text">${social(c) ? withMentions(escapeHtml(c.text)) : escapeHtml(c.text)}</span>
-        ${social(c) ? `<div class="comment-foot"><button type="button" class="cv cv-up${c.myVote === 1 ? ' is-on' : ''}" data-v="1" aria-label="Up vote" aria-pressed="${c.myVote === 1}">${ARROW(true)}</button><b class="cv-n">${Number(c.score) || 0}</b><button type="button" class="cv cv-down${c.myVote === -1 ? ' is-on' : ''}" data-v="-1" aria-label="Down vote" aria-pressed="${c.myVote === -1}">${ARROW(false)}</button>
+        ${social(c) ? `<div class="comment-foot"><button type="button" class="cv cv-up${c.myVote === 1 ? ' is-on' : ''}" data-v="1" aria-label="Up vote" aria-pressed="${c.myVote === 1}">${ARROW(true)}</button><b class="cv-n">${Number(c.up) || 0}</b><button type="button" class="cv cv-down${c.myVote === -1 ? ' is-on' : ''}" data-v="-1" aria-label="Down vote" aria-pressed="${c.myVote === -1}">${ARROW(false)}</button><b class="cv-d"${c.down ? '' : ' hidden'}>${Number(c.down) || 0}</b>
           <button type="button" class="c-reply" data-user="${escapeHtml(c.username)}">Reply</button><time>${escapeHtml(formatRelative(c.createdAt))}</time>${c.canEdit ? '' : '<button type="button" class="c-report">Report</button>'}</div>` : ''}
       </div>
       ${c.canEdit || c.canRemove ? `
@@ -88,7 +88,7 @@ function renderTopComments(comments, key, focus) {
 }
 
 /** A post's down vote: quiet, at the far end of the row (founder 12-11: beside the heart it looked odd). */
-export const renderDown = (post) => (post.isMine ? '' : `<button type="button" class="down-btn${post.likes.downedByMe ? ' is-on' : ''}" data-post-id="${post.id}" aria-label="Down vote: show me less like this" aria-pressed="${!!post.likes.downedByMe}" title="Show me less like this">${icon('thumbDown', 18)}</button>`);
+export const renderDown = (post) => (post.isMine ? '' : `<button type="button" class="down-btn${post.likes.downedByMe ? ' is-on' : ''}" data-post-id="${post.id}" aria-label="Down vote: show me less like this" aria-pressed="${!!post.likes.downedByMe}" title="Show me less like this">${icon('thumbDown', 18)}<span class="down-n">${post.likes.downs || ''}</span></button>`);
 
 export function renderReactionRow(postType, postId, likes, comments, { focus = 0 } = {}) {
   const key = `${postType}-${postId}`;
@@ -132,7 +132,7 @@ export function attachReactionHandlers(container) {
         const current = parseInt(countEl.textContent, 10) || 0;
         countEl.textContent = String(current + (liked ? 1 : -1));
         likeBtn.classList.toggle('like-btn-active', liked);
-        if (liked) { const d = likeBtn.closest('.pc-foot')?.querySelector('.down-btn'); if (d) { d.classList.remove('is-on'); d.setAttribute('aria-pressed', 'false'); } }
+        if (liked) { const d = likeBtn.closest('.pc-foot')?.querySelector('.down-btn'); if (d && d.classList.contains('is-on')) { d.classList.remove('is-on'); d.setAttribute('aria-pressed', 'false'); const n = d.querySelector('.down-n'); n.textContent = String(Math.max(0, (Number(n.textContent) || 0) - 1) || ''); } }
       } catch (err) {
         alert(err.message);
       } finally {
@@ -146,7 +146,7 @@ export function attachReactionHandlers(container) {
       downBtn.disabled = true;
       try {
         const r = await window.apiRequest(`/api/posts/${encodeURIComponent(downBtn.dataset.postId)}/down`, { method: 'POST' });
-        downBtn.classList.toggle('is-on', r.downed); downBtn.setAttribute('aria-pressed', String(r.downed));
+        downBtn.classList.toggle('is-on', r.downed); downBtn.setAttribute('aria-pressed', String(r.downed)); downBtn.querySelector('.down-n').textContent = r.downs || '';
         if (r.unliked) { const l = downBtn.parentElement.querySelector('.like-btn'); l.classList.remove('like-btn-active'); const n = l.querySelector('.like-count'); n.textContent = String(Math.max(0, (parseInt(n.textContent, 10) || 0) - 1)); }
       } catch (err) { alert(err.message); } finally { downBtn.disabled = false; }
       return;
@@ -156,11 +156,11 @@ export function attachReactionHandlers(container) {
     const cv = e.target.closest('.cv');
     if (cv) {
       const line = cv.closest('.comment-line'), cid = line.dataset.commentId, pid = cv.closest('[data-post-id]').dataset.postId;
-      const on = line.querySelector('.cv.is-on'), was = on ? Number(on.dataset.v) : 0, v = was === Number(cv.dataset.v) ? 0 : Number(cv.dataset.v), n0 = Number(line.querySelector('.cv-n').textContent) || 0;
-      const paint = (mine, n) => document.querySelectorAll(`.comment-line[data-comment-id="${CSS.escape(cid)}"]`).forEach((l) => { l.querySelectorAll('.cv').forEach((b) => { const is = Number(b.dataset.v) === mine; b.classList.toggle('is-on', is); b.setAttribute('aria-pressed', String(is)); }); const t = l.querySelector('.cv-n'); if (t) t.textContent = String(n); const th = l.parentElement.closest('.comment-thread'); if (th && th.dataset.thread === cid) th.dataset.score = String(n); });
-      paint(v, n0 - was + v);
-      try { const r = await window.apiRequest(`/api/posts/${encodeURIComponent(pid)}/comments/${encodeURIComponent(cid)}/vote`, { method: 'POST', body: JSON.stringify({ v }) }); paint(r.myVote, r.score); }
-      catch (err) { paint(was, n0); alert(err.message); }
+      const on = line.querySelector('.cv.is-on'), was = on ? Number(on.dataset.v) : 0, v = was === Number(cv.dataset.v) ? 0 : Number(cv.dataset.v), num = (q) => Number(line.querySelector(q).textContent) || 0, u0 = num('.cv-n'), d0 = num('.cv-d');
+      const paint = (mine, up, down) => document.querySelectorAll(`.comment-line[data-comment-id="${CSS.escape(cid)}"]`).forEach((l) => { l.querySelectorAll('.cv').forEach((b) => { const is = Number(b.dataset.v) === mine; b.classList.toggle('is-on', is); b.setAttribute('aria-pressed', String(is)); }); const t = l.querySelector('.cv-n'), d = l.querySelector('.cv-d'); if (t) t.textContent = String(up); if (d) { d.textContent = String(down); d.hidden = !down; } const th = l.parentElement.closest('.comment-thread'); if (th && th.dataset.thread === cid) th.dataset.score = String(up - down); });
+      paint(v, u0 - (was === 1) + (v === 1), d0 - (was === -1) + (v === -1));
+      try { const r = await window.apiRequest(`/api/posts/${encodeURIComponent(pid)}/comments/${encodeURIComponent(cid)}/vote`, { method: 'POST', body: JSON.stringify({ v }) }); paint(r.myVote, r.up, r.down); }
+      catch (err) { paint(was, u0, d0); alert(err.message); }
       return;
     }
     const more = e.target.closest('.replies-more');

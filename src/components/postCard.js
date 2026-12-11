@@ -190,7 +190,7 @@ export function renderPostCard(post, opts) {   // opts.focus: a comment's id, sh
       </a>` : ''}
     <div class="pc-foot">
       ${renderReactionRow('post', post.id, post.likes, post.comments, { focus })}
-      ${post.visibility === 'public' ? `<button type="button" class="pc-share" data-post-act="share" aria-label="Share">${icon('share', 18)}<span>Share</span></button>` : ''}
+      ${post.visibility !== 'private' ? `<button type="button" class="pc-share" data-post-act="share" aria-label="Share">${icon('share', 18)}<span>Share</span></button>` : ''}
       ${renderDown(post)}
     </div>
   </article>`;
