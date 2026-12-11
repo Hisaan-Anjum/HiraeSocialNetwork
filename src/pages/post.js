@@ -205,7 +205,9 @@ async function load() {
   try {
     if (type === 'post') {   // a post (COMMUNITY-PLAN): where the bell's "liked / commented on your post" leads
       const { post } = await window.getPost(id);
-      contentEl.innerHTML = renderPostCard(post);
+      const focus = Number(new URLSearchParams(location.search).get('comment')) || 0;   // a notification about one comment (founder 12-11)
+      contentEl.innerHTML = renderPostCard(post, { focus });
+      const spot = contentEl.querySelector('.is-focus'); if (spot) requestAnimationFrame(() => spot.scrollIntoView({ block: 'center' }));
       if (!contentEl.dataset.postHandlers) { contentEl.dataset.postHandlers = '1'; attachPostCardHandlers(contentEl, { onDeleted: () => { location.href = 'memories.html'; } }); }
       if (location.hash === '#comments') contentEl.querySelector('.comment-toggle-btn')?.click();
     } else if (type === 'review') {

@@ -74,14 +74,20 @@ function renderCommentsList(comments) {
 
 // Like other social media (founder 12-11): the latest two comments are always visible, with the way to the rest. Opening the
 // whole list hides them.
-function renderTopComments(comments, key) {
+function renderTopComments(comments, key, focus) {
   if (!comments.length) return '';
+  // opened from a notification: that comment, instead of the best two (founder 12-11); a reply comes with what it answers
+  const it = focus && social(comments[0]) ? comments.find((c) => c.id === focus) : null;
+  if (it) {
+    const over = it.parentId ? comments.find((c) => c.id === it.parentId) : null; const plain = (c) => renderCommentLine({ ...c, canEdit: false, canRemove: false }), mark = (c) => plain(c).replace('class="comment-line"', 'class="comment-line is-focus"');
+    return `<div class="comments-top" data-post-id="${key}">${comments.length > (over ? 2 : 1) ? `<button type="button" class="comments-all">View all ${comments.length} comments</button>` : ''}${over ? `<div class="comment-thread">${plain(over)}<div class="comment-replies">${mark(it)}</div></div>` : mark(it)}<button type="button" class="comments-all comments-add">Write a comment…</button></div>`;
+  }
   // on a post the two best; elsewhere the two newest
   const top = (social(comments[0]) ? threads(comments).slice(0, 2).map((x) => x.c) : [...comments].sort((a, b) => a.id - b.id).slice(-2)).map((c) => renderCommentLine({ ...c, canEdit: false, canRemove: false })).join('');
   return `<div class="comments-top" data-post-id="${key}">${comments.length > 2 ? `<button type="button" class="comments-all">View all ${comments.length} comments</button>` : ''}${top}<button type="button" class="comments-all comments-add">Write a comment…</button></div>`;
 }
 
-export function renderReactionRow(postType, postId, likes, comments, { own = false } = {}) {
+export function renderReactionRow(postType, postId, likes, comments, { own = false, focus = 0 } = {}) {
   const key = `${postType}-${postId}`;
   return `
     <div class="reaction-row">
@@ -100,7 +106,7 @@ export function renderReactionRow(postType, postId, likes, comments, { own = fal
         <button class="comment-submit-btn" data-post-type="${postType}" data-post-id="${postId}">Post</button>
       </div>
     </div>
-    ${renderTopComments(comments, postId)}
+    ${renderTopComments(comments, postId, focus)}
   `;
 }
 

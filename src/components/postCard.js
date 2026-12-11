@@ -138,7 +138,8 @@ function renderPoll(poll) {
   }).join('')}<div class="pc-poll-n">${poll.total === 1 ? '1 vote' : `${poll.total} votes`}${poll.shown ? '' : ' · vote to see the result'}</div></div>`;
 }
 
-export function renderPostCard(post) {
+export function renderPostCard(post, opts) {   // opts.focus: a comment's id, shown instead of the best two
+  const focus = (opts && Number(opts.focus)) || 0;   // (lists call this with map(), whose second argument is a number)
   const a = AUDIENCES[post.visibility] || AUDIENCES.public;
   const name = post.displayName || post.username;
   const pagePost = !!(post.group && post.group.kind === 'page');   // a Page's post: the Page is the author (founder 12-06)
@@ -187,7 +188,7 @@ export function renderPostCard(post) {
         <span class="pc-film-go">${post.film.id ? `${icon('play', 14)} Watch together` : `${icon('chat', 14)} Reviews`}</span>
       </a>` : ''}
     <div class="pc-foot">
-      ${renderReactionRow('post', post.id, post.likes, post.comments, { own: post.isMine })}
+      ${renderReactionRow('post', post.id, post.likes, post.comments, { own: post.isMine, focus })}
       ${post.visibility === 'public' ? `<button type="button" class="pc-share" data-post-act="share" aria-label="Share">${icon('share', 18)}<span>Share</span></button>` : ''}
     </div>
   </article>`;

@@ -4376,3 +4376,6 @@ html, body { overflow-x: clip; }   /* the safety net; the rules below fix the ca
 .pc-undo { border: 0; background: none; color: var(--accent, #d61f69); font: inherit; font-weight: 700; cursor: pointer; min-height: 40px; }
 .pc-gone { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--ink-dim); }
 .pc-likes { width: min(420px, calc(100vw - 32px)); max-height: 70vh; padding: 16px; border: 0; border-radius: 20px; background: var(--surface-post, var(--card, #fff)); color: var(--ink); } .pc-likes::backdrop { background: rgba(0, 0, 0, .5); } .pc-likes header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; } .pc-liker { display: flex; align-items: center; gap: 12px; padding: 8px 0; } .pc-liker .herae-tag { margin-left: 0; }
+/* the comment a notification is about */
+.comment-line.is-focus { border-radius: 14px; padding: 10px; margin: 0 -10px; background: rgba(214, 31, 105, .09); animation: c-focus 2.4s ease-out; } @keyframes c-focus { 0%, 55% { background: rgba(214, 31, 105, .24); } }
+@media (prefers-reduced-motion: reduce) { .comment-line.is-focus { animation: none; } }
