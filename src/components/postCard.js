@@ -140,7 +140,8 @@ function renderPoll(poll) {
 
 /** Who can open this post's link, for the Share and Copy link notes (founder 12-11: "make sure privacy is super respected"). */
 function linkAudience(post) {
-  if (post.group && post.group.kind !== 'page') return `Only members of ${post.group.name} can open this link.`;
+  if (post.group && post.group.kind !== 'page' && post.group.visibility !== 'public') return `Only members of ${post.group.name} can open this link.`;
+  if (post.group) return '';   // a public group or a Page: anyone can read it
   if (post.visibility === 'friends') return post.isMine ? 'Only your friends can open this link.' : `Only ${post.displayName || post.username}’s friends can open this link.`;
   if (post.visibility === 'private') return 'Only you can open this link.';
   return '';
