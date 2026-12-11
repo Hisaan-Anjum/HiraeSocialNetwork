@@ -644,3 +644,22 @@
   // the end of <body>, so the page's old header could paint first and then jump when this replaced it.
   if (document.body) build(); else document.addEventListener('DOMContentLoaded', build);
 })();
+
+// Herae's own community accounts are named "Jess · managed by Herae" (the app, emails and alerts show it like that). On
+// the site the name is plain and the label is a tag beside it, wherever it appears. Only those accounts can have such a
+// name (server: plainName). What people write themselves (posts, comments, messages) is left alone.
+(() => {
+  const RE = /^([^·]{1,30}?) · managed by Herae/, SKIP = '.pc-body,.comment-text,.c-msg,.c-cap,.herae-tag,textarea,input,script,style';
+  const tag = (root) => {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const hits = [];
+    for (let n = root.nodeType === 3 ? root : w.nextNode(); n; n = root.nodeType === 3 ? null : w.nextNode()) if (n.data.includes(' · managed by Herae') && n.parentElement && !n.parentElement.closest(SKIP)) hits.push(n);
+    for (const n of hits) {
+      const m = RE.exec(n.data.trimStart()); if (!m) continue;
+      const t = document.createElement('span'); t.className = 'herae-tag'; t.textContent = 'Herae team'; t.title = 'This account is run by the Herae team';
+      t.style.cssText = 'display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;border:1px solid currentColor;font-size:11px;font-weight:700;line-height:1.5;vertical-align:middle;white-space:nowrap;opacity:.8';
+      const rest = n.data.trimStart().slice(m[0].length); n.data = m[1]; n.after(t, ...(rest ? [document.createTextNode(rest)] : []));
+    }
+  };
+  const start = () => { tag(document.body); new MutationObserver((ms) => { for (const m of ms) { if (m.type === 'characterData') tag(m.target); else for (const a of m.addedNodes) if (a.nodeType === 1 || a.nodeType === 3) tag(a); } }).observe(document.body, { childList: true, subtree: true, characterData: true }); };
+  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+})();
