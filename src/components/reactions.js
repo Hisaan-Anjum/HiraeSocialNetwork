@@ -50,6 +50,14 @@ function renderCommentsList(comments) {
   return comments.map(renderCommentLine).join('');
 }
 
+// Like other social media (founder 12-11): the latest two comments are always visible, with the way to the rest. Opening the
+// whole list hides them.
+function renderTopComments(comments) {
+  if (!comments.length) return '';
+  const top = [...comments].sort((a, b) => a.id - b.id).slice(-2).map((c) => renderCommentLine({ ...c, canEdit: false, canRemove: false })).join('');
+  return `<div class="comments-top">${comments.length > 2 ? `<button type="button" class="comments-all">View all ${comments.length} comments</button>` : ''}${top}<button type="button" class="comments-all comments-add">Write a comment…</button></div>`;
+}
+
 export function renderReactionRow(postType, postId, likes, comments) {
   const key = `${postType}-${postId}`;
   return `
@@ -68,7 +76,13 @@ export function renderReactionRow(postType, postId, likes, comments) {
         <button class="comment-submit-btn" data-post-type="${postType}" data-post-id="${postId}">Post</button>
       </div>
     </div>
+    ${renderTopComments(comments)}
   `;
+}
+
+function showAll(block, on) {
+  block.style.display = on ? 'block' : 'none';
+  const top = block.nextElementSibling; if (top && top.classList.contains('comments-top')) top.hidden = on;
 }
 
 // Attach once, to any ancestor container that will ever hold a reaction
@@ -104,7 +118,13 @@ export function attachReactionHandlers(container) {
       const block = (sibling && sibling.classList.contains('comments-block'))
         ? sibling
         : document.getElementById(toggleBtn.dataset.target);
-      if (block) block.style.display = block.style.display === 'none' ? 'block' : 'none';
+      if (block) showAll(block, block.style.display === 'none');
+      return;
+    }
+    const all = e.target.closest('.comments-all');
+    if (all) {
+      const block = all.closest('.comments-top').previousElementSibling; showAll(block, true);
+      if (all.classList.contains('comments-add')) block.querySelector('.comment-input').focus();
       return;
     }
 

@@ -4328,3 +4328,9 @@ html, body { overflow-x: clip; }   /* the safety net; the rules below fix the ca
 .cmp-poll input { flex: 1; min-width: 0; height: 42px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: transparent; color: var(--ink); font: inherit; font-size: 15px; }
 .cmp-poll-foot { display: flex; gap: 8px; }
 .herae-tag { display: inline-block; margin-left: 5px; padding: 1px 7px; border: 1px solid currentColor; border-radius: 999px; font-size: 10px; font-weight: 600; line-height: 1.5; vertical-align: 1px; white-space: nowrap; opacity: .65; }
+
+/* the latest two comments, always visible under a post (founder 12-11) */
+.pc-foot > .comments-top { order: 3; }
+.comments-top { width: 100%; flex-basis: 100%; display: grid; gap: 6px; padding: 2px 0 8px; } .comments-top[hidden] { display: none; }
+.comments-all { justify-self: start; padding: 4px 0; border: 0; background: none; color: var(--ink-faint); font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; } .comments-all:hover { color: var(--ink); }
+.comments-top .comment-text { white-space: pre-line; }
