@@ -645,14 +645,14 @@
   if (document.body) build(); else document.addEventListener('DOMContentLoaded', build);
 })();
 
-// Herae's own community accounts are named "Jess · managed by Herae" (the app, emails and alerts show it like that). On
+// Herae's own community accounts are named "Jess from Herae" (older apps, emails and alerts show it like that). On
 // the site the name is plain and the label is a tag beside it, wherever it appears. Only those accounts can have such a
 // name (server: plainName). What people write themselves (posts, comments, messages) is left alone.
 (() => {
-  const RE = /^([^·]{1,30}?) · managed by Herae/, SKIP = '.pc-body,.comment-text,.c-msg,.c-cap,.herae-tag,textarea,input,script,style';
+  const RE = /^((?:With )?[\p{L}]{2,20}) from Herae(?![\p{L}\p{N}])/u, SKIP = '.pc-body,.comment-text,.c-msg,.c-cap,.herae-tag,textarea,input,script,style';
   const tag = (root) => {
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const hits = [];
-    for (let n = root.nodeType === 3 ? root : w.nextNode(); n; n = root.nodeType === 3 ? null : w.nextNode()) if (n.data.includes(' · managed by Herae') && n.parentElement && !n.parentElement.closest(SKIP)) hits.push(n);
+    for (let n = root.nodeType === 3 ? root : w.nextNode(); n; n = root.nodeType === 3 ? null : w.nextNode()) if (n.data.includes(' from Herae') && n.parentElement && !n.parentElement.closest(SKIP)) hits.push(n);
     for (const n of hits) {
       const m = RE.exec(n.data.trimStart()); if (!m) continue;
       const t = document.createElement('span'); t.className = 'herae-tag'; t.textContent = 'Herae team'; t.title = 'This account is run by the Herae team';
