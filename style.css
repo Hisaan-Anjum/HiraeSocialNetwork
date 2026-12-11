@@ -4334,3 +4334,31 @@ html, body { overflow-x: clip; }   /* the safety net; the rules below fix the ca
 .comments-top { width: 100%; flex-basis: 100%; display: grid; gap: 6px; padding: 2px 0 8px; } .comments-top[hidden] { display: none; }
 .comments-all { justify-self: start; padding: 4px 0; border: 0; background: none; color: var(--ink-faint); font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; } .comments-all:hover { color: var(--ink); }
 .comments-top .comment-text { white-space: pre-line; }
+
+/* the video player in posts (videoPlayer.js, founder 12-11) */
+.vp { position: absolute; inset: 0; pointer-events: none; color: #fff; } .vp button, .vp .vp-seek { pointer-events: auto; }
+.vp::after { content: ""; position: absolute; inset: auto 0 0 0; height: 84px; background: linear-gradient(transparent, rgba(0, 0, 0, .5)); z-index: 0; }
+.vp-row { position: absolute; left: 12px; right: 8px; bottom: 16px; z-index: 1; display: flex; align-items: center; gap: 2px; }
+.vp-time { flex: 1; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+.vp-row button { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #fff; display: grid; place-items: center; cursor: pointer; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)); }
+.vp-row button:focus-visible, .vp-seek:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.vp-seek { position: absolute; left: 0; right: 0; bottom: 0; height: 22px; z-index: 2; cursor: pointer; touch-action: none; }
+.vp-seek::before, .vp-seek i { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; transition: height .12s; } .vp-seek::before { right: 0; background: rgba(255, 255, 255, .28); }
+.vp-buf { width: 0; background: rgba(255, 255, 255, .34); } .vp-now { width: 0; background: var(--accent, #d61f69); transition: width .25s linear, height .12s !important; }
+.vp-now::after { content: ""; position: absolute; right: -7px; bottom: -5px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transform: scale(0); transition: transform .12s; }
+.pc-slide:hover .vp-seek i, .pc-slide:hover .vp-seek::before, .is-scrub .vp-seek i, .is-scrub .vp-seek::before { height: 6px; } .is-scrub .vp-now { transition: none !important; } .pc-slide:hover .vp-now::after, .is-scrub .vp-now::after { transform: scale(1); }
+.vp-tip { position: absolute; bottom: 30px; transform: translateX(-50%); padding: 4px 10px; border-radius: 8px; background: rgba(0, 0, 0, .75); font-size: 14px; font-weight: 700; opacity: 0; } .is-scrub .vp-tip { opacity: 1; } .is-scrub .vp-row { opacity: 0; }
+.vp-big { position: absolute; left: 50%; top: 50%; width: 72px; height: 72px; margin: -36px; border-radius: 50%; background: rgba(0, 0, 0, .55); display: grid; place-items: center; opacity: 0; } .vp-big.go { animation: vp-pop .6s ease-out; } .is-held .vp-big { opacity: .9; animation: none; }
+@keyframes vp-pop { 0% { opacity: 0; transform: scale(.7); } 25% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.15); } }
+.vp-spin { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .3); border-top-color: #fff; opacity: 0; } .is-loading .vp-spin { opacity: 1; transition: opacity .2s .35s; animation: vp-turn .8s linear infinite; }
+@keyframes vp-turn { to { transform: rotate(360deg); } }
+.vp-speed { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); padding: 5px 12px; border-radius: 999px; background: rgba(0, 0, 0, .65); font-size: 13px; font-weight: 600; opacity: 0; } .is-fast .vp-speed { opacity: 1; }
+.is-broken .vp::before { content: "Couldn’t play. Tap to try again."; position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, .6); font-weight: 600; }
+.pc-slide:fullscreen { width: 100vw; height: 100vh; max-height: none; aspect-ratio: auto !important; background: #000; } .pc-slide:fullscreen video { object-fit: contain !important; } .pc-slide:fullscreen .vp-row { bottom: 28px; } .pc-slide:fullscreen .vp-seek { bottom: 8px; }
+.pc-ig:has(.vp) .pc-dots { bottom: 30px; }
+@media (prefers-reduced-motion: reduce) { .vp-big.go { animation: none; } .vp-now { transition: none !important; } }
+/* a YouTube video in a post */
+.pc-yt { position: relative; display: block; width: calc(100% + 32px); max-width: none; margin: 0 -16px 10px; aspect-ratio: 16 / 9; padding: 0; border: 0; background: #000; overflow: hidden; cursor: pointer; } .pc-yt.is-short { aspect-ratio: 4 / 5; }
+.pc-yt img { width: 100%; height: 100%; object-fit: cover; display: block; } .pc-yt span { position: absolute; left: 50%; top: 50%; width: 68px; height: 48px; margin: -24px -34px; border-radius: 14px; background: #f00; display: grid; place-items: center; box-shadow: 0 4px 18px rgba(0, 0, 0, .4); } .pc-yt:focus-visible { outline: 3px solid var(--accent, #d61f69); outline-offset: -3px; }
+/* hashtags in search */
+.search-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; } .search-tags a { padding: 8px 14px; border: 1px solid var(--border); border-radius: 999px; color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; } .search-tags a:hover { border-color: var(--accent, #d61f69); } .search-tags small { color: var(--ink-faint); font-weight: 400; }

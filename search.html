@@ -58,17 +58,24 @@
     <div class="search-tabs" id="searchTabs" role="tablist" hidden>
       <button type="button" class="search-tab is-active" data-tab="all" role="tab" aria-selected="true">All</button>
       <button type="button" class="search-tab" data-tab="users" role="tab" aria-selected="false">People <span class="search-tab-n" data-n hidden></span></button>
+      <button type="button" class="search-tab" data-tab="posts" role="tab" aria-selected="false">Posts <span class="search-tab-n" data-n hidden></span></button>
       <button type="button" class="search-tab" data-tab="sessions" role="tab" aria-selected="false">Sessions <span class="search-tab-n" data-n hidden></span></button>
       <button type="button" class="search-tab" data-tab="reviews" role="tab" aria-selected="false">Reviews <span class="search-tab-n" data-n hidden></span></button>
       <button type="button" class="search-tab" data-tab="moments" role="tab" aria-selected="false">Moments <span class="search-tab-n" data-n hidden></span></button>
       <button type="button" class="search-tab" data-tab="movies" role="tab" aria-selected="false">Movies <span class="search-tab-n" data-n hidden></span></button>
     </div>
 
+    <div id="searchTags" class="search-tags" hidden></div>
     <div id="results">
       <section class="search-group" id="group-users" hidden>
         <h2 class="search-group-title">People <span class="pill-count" data-count></span></h2>
         <div class="contacts-list" data-items></div>
         <button class="btn btn-ghost btn-sm search-more-users" hidden>Show more people</button>
+      </section>
+      <section class="search-group" id="group-posts" hidden>
+        <h2 class="search-group-title">Posts <span class="pill-count" data-count></span></h2>
+        <div class="feed-list" data-items></div>
+        <button class="btn btn-ghost btn-sm search-more-posts" hidden>Show more posts</button>
       </section>
       <section class="search-group" id="group-sessions" hidden>
         <h2 class="search-group-title">Sessions <span class="pill-count" data-count></span></h2>

@@ -9,6 +9,7 @@ import { renderAvatarLink } from './avatar.js';
 import { renderUserLink } from './userLink.js';
 import { renderStars } from './starRating.js';
 import { renderReactionRow } from './reactions.js';
+import { playerControls, attachPlayers, tapVideo, paintSound } from './videoPlayer.js';
 import { AUDIENCES, styleClasses, mountComposer } from './composer.js';
 
 const { mediaUrl, updatePost, deletePost, reportContent, requestContact } = window;
@@ -23,8 +24,6 @@ function renderText(body) {
     .replace(/(^|[\s(>])#([\p{L}\p{N}_]{2,40})/gu, (m, pre, t) => `${pre}<a class="pc-tag" href="tag.html?t=${encodeURIComponent(t.toLowerCase())}">#${t}</a>`);
 }
 
-// sound off / on, drawn here (the icon set has no speaker)
-const SPK = (on) => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor"/>${on ? '<path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>' : '<path d="m22 9-6 6M16 9l6 6"/>'}</svg>`;
 // like Instagram: videos start muted; one tap turns sound on for every video after it (the nights' clips share it: window.heraeSoundOn)
 
 // Photos and videos like Instagram (founder 12-07): edge to edge, swipe between them, videos play muted as they scroll
@@ -35,7 +34,7 @@ function renderMedia(post) {
   // shortcut: sizes aren't stored, so a post that starts with a video (phone video) gets 4:5, photos a square; store w×h on upload to fit each exactly
   return `<div class="pc-media pc-ig${m[0].kind === 'video' ? ' is-tall' : ''}">
     <div class="pc-track">${m.map((x, i) => `<div class="pc-slide${x.kind === 'video' ? ' is-video' : ''}" data-post-photo="${i}" role="button" tabindex="0" aria-label="${x.kind === 'video' ? 'Video' : 'Photo'} ${i + 1} of ${m.length}">
-      ${x.kind === 'video' ? `<video src="${escapeHtml(mediaUrl(x.url))}" poster="${escapeHtml(mediaUrl(x.posterUrl || ''))}" muted loop playsinline preload="none"></video><span class="pc-mute">${SPK(false)}</span>`
+      ${x.kind === 'video' ? `<video src="${escapeHtml(mediaUrl(x.url))}" poster="${escapeHtml(mediaUrl(x.posterUrl || ''))}" muted loop playsinline preload="none"></video>${playerControls()}`
         : `<img src="${escapeHtml(mediaUrl(x.url))}" alt="" loading="lazy" decoding="async" draggable="false">`}
     </div>`).join('')}</div>
     ${m.length > 1 ? `<span class="pc-count">1/${m.length}</span><div class="pc-dots" aria-hidden="true">${m.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
@@ -48,18 +47,28 @@ const slideAt = (track) => Math.round(track.scrollLeft / (track.clientWidth || 1
 function playIn(ig) {
   const at = slideAt(ig.querySelector('.pc-track'));
   ig.querySelectorAll('.pc-slide').forEach((sl, k) => { const v = sl.querySelector('video'); if (!v) return;
-    if (ig._vis && k === at) { v.preload = 'auto'; v.muted = !window.heraeSoundOn; sl.querySelector('.pc-mute').innerHTML = SPK(!!window.heraeSoundOn); v.play().catch(() => {}); }
-    else { v.pause(); if (ig._vis && Math.abs(k - at) === 1) v.preload = 'auto'; } });   // the slides either side ready for a swipe
+    if (document.fullscreenElement === sl) return;
+    if (ig._vis && k === at) { if (sl._held || sl._scrub || (navigator.connection && navigator.connection.saveData)) return; v.preload = 'auto'; v.muted = !window.heraeSoundOn; paintSound(sl); v.play().catch(() => {}); }
+    else { v.pause(); sl._held = false; sl.classList.remove('is-held'); if (ig._vis && Math.abs(k - at) === 1) v.preload = 'auto'; } });   // the slides either side ready for a swipe
 }
 function mediaBehaviour(container) {
-  const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((en) => { en.target._vis = en.isIntersecting; playIn(en.target); }), { threshold: 0.5 }) : null;
+  // of the posts at least half on screen, the one nearest the middle plays: never two at once
+  const onScreen = new Set(); let front = null, due = 0;
+  const choose = () => { due = 0; let best = null, far = Infinity;
+    for (const ig of onScreen) { if (!ig.isConnected) { onScreen.delete(ig); continue; } if (!ig.querySelector('video')) continue; const r = ig.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - innerHeight / 2); if (d < far) { far = d; best = ig; } }
+    if (best === front) return; if (front) { front._vis = false; playIn(front); } front = best; if (best) { best._vis = true; playIn(best); } };
+  const soonChoose = () => { if (!due) due = requestAnimationFrame(choose); };
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { es.forEach((en) => { if (en.isIntersecting) onScreen.add(en.target); else onScreen.delete(en.target); }); soonChoose(); }, { threshold: 0.5 }) : null;
+  addEventListener('scroll', () => { if (onScreen.size > 1) soonChoose(); }, { passive: true });
+  document.addEventListener('visibilitychange', () => { if (front) { front._vis = !document.hidden; playIn(front); } });
+  attachPlayers(container);
   // a screen and a half ahead the first clip starts loading, so it plays the moment it's reached
   const near = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((en) => { if (!en.isIntersecting) return;
     const v = en.target.querySelector('video'); if (v && v.preload === 'none') v.preload = 'metadata'; near.unobserve(en.target); }), { rootMargin: '100% 0px' }) : null;   // its start only (see carousel.js)
   // the post takes its first picture's own shape, kept between Instagram's 4:5 (tall) and 1.91:1 (wide) — a wide shot
   // lost its sides in a square (founder 12-07: "should look like Instagram")
   const shape = (el) => { const m = el.querySelector('.pc-slide img, .pc-slide video'); if (!m) return;
-    const set = () => { const w = m.naturalWidth || m.videoWidth, h = m.naturalHeight || m.videoHeight; if (w && h) el.style.setProperty('--ig-ar', String(Math.min(1.91, Math.max(0.8, w / h)))); };
+    const set = () => { const w = m.naturalWidth || m.videoWidth, h = m.naturalHeight || m.videoHeight; if (w && h) el.style.setProperty('--ig-ar', String(Math.min(1.91, Math.max(m.tagName === 'VIDEO' ? 0.7 : 0.8, w / h)))); };
     if ((m.naturalWidth || m.videoWidth)) set(); else m.addEventListener(m.tagName === 'VIDEO' ? 'loadedmetadata' : 'load', set, { once: true }); };
   // half a screen before it arrives, the clip in front loads in full: it plays the moment it's reached (founder 12-07)
   const soon = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((en) => { if (!en.isIntersecting) return;
@@ -77,6 +86,27 @@ function mediaBehaviour(container) {
 function doubleTapLike(card) {
   const b = card.querySelector('.pc-burst'); if (b) { b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
   const like = card.querySelector('.like-btn'); if (like && !like.classList.contains('like-btn-active')) like.click();
+}
+
+// A linked YouTube video plays in the post (server/src/youtube.js). Only an id and whole seconds ever come from what a person
+// wrote; both are checked again here, the address is ours, and the frame is sandboxed: no pop-ups, no camera or microphone,
+// no moving this page. Nothing loads from YouTube's player until it is tapped.
+const YT_ID = /^[A-Za-z0-9_-]{11}$/;
+function renderYouTube(y) {
+  if (!y || !YT_ID.test(y.id)) return '';
+  return `<button type="button" class="pc-yt${y.short === true ? ' is-short' : ''}" data-yt="${y.id}" data-start="${Number.isInteger(y.start) && y.start > 0 ? y.start : 0}" aria-label="Play this YouTube video"><img src="https://i.ytimg.com/vi/${y.id}/hqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer"><span aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></span></button>`;
+}
+let ytOut = null;
+function playYouTube(btn) {
+  const id = btn.dataset.yt, start = Math.floor(Number(btn.dataset.start)) || 0; if (!YT_ID.test(id)) return;
+  const f = document.createElement('iframe');
+  f.className = btn.className; f.title = 'YouTube video'; f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
+  f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; f.referrerPolicy = 'strict-origin-when-cross-origin';   // YouTube needs to know the site; never the page
+  f.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0${start > 0 ? `&start=${start}` : ''}`;
+  btn.replaceWith(f);
+  if (!('IntersectionObserver' in window)) return;   // scrolled away: the picture again, so nothing keeps playing unseen
+  ytOut = ytOut || new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting || document.fullscreenElement) return; ytOut.unobserve(en.target); en.target.replaceWith(en.target._back); }));
+  f._back = btn; ytOut.observe(f);
 }
 
 function renderBody(post) {
@@ -143,6 +173,7 @@ export function renderPostCard(post) {
     </header>
     ${renderMedia(post)}
     ${renderBody(post)}
+    ${renderYouTube(post.youtube)}
     ${renderPoll(post.poll)}
     ${post.film ? `
       <a class="pc-film" href="${escapeHtml(filmHref(post.film))}">
@@ -190,6 +221,7 @@ export function attachPostCardHandlers(container, { onDeleted } = {}) {
   container.addEventListener('click', async (e) => {
     const card = e.target.closest('.post-card');
     if (!card) return;
+    const yt = e.target.closest('button[data-yt]'); if (yt) { playYouTube(yt); return; }
     const pf = e.target.closest('[data-page-follow]'); if (pf) { togglePageFollow(pf); return; }
     const menuBtn = e.target.closest('.pc-menu-btn');
     const menu = card.querySelector('.pc-menu');
@@ -200,7 +232,7 @@ export function attachPostCardHandlers(container, { onDeleted } = {}) {
       if (Date.now() - (photo._t || 0) < 300) { photo._t = 0; doubleTapLike(card); return; }
       photo._t = Date.now();
       photo._timer = setTimeout(() => {
-        if (photo.querySelector('video')) { window.heraeSoundOn = !window.heraeSoundOn; playIn(photo.closest('.pc-ig')); }
+        if (photo.querySelector('video')) { if (Date.now() - (photo._skipTap || 0) > 400) tapVideo(photo); }
         else openPhotos(JSON.parse(card.dataset.postJson).media, Number(photo.dataset.postPhoto));
       }, 300);
       return;

@@ -19,6 +19,7 @@ import { renderRecommendationCard } from '../components/recommendationCard.js';
 import { renderContactRow } from '../components/contactRow.js';
 import { renderMediaTile, attachMediaTileHandlers } from '../components/mediaTile.js';
 import { attachReactionHandlers } from '../components/reactions.js';
+import { renderPostCard, attachPostCardHandlers } from '../components/postCard.js';
 import { attachMomentCardHandlers } from '../components/momentCard.js';
 import { attachCarouselHandlers } from '../components/carousel.js';
 import { attachPostActionHandlers } from '../components/postActions.js';
@@ -41,13 +42,14 @@ const sentinelEl = document.getElementById('scrollSentinel');
 const emptyEl = document.getElementById('searchEmpty');
 
 const groups = {};
-for (const name of ['users', 'sessions', 'reviews', 'moments', 'movies']) {
+for (const name of ['users', 'posts', 'sessions', 'reviews', 'moments', 'movies']) {
   const el = document.getElementById(`group-${name}`);
   groups[name] = { el, items: el.querySelector('[data-items]'), count: el.querySelector('[data-count]'), n: 0 };
 }
 
 const state = {
   usersCursor: null,
+  postsCursor: null,
   moviesCursor: null, moviesDone: false, moviesLoading: false,
   ownCursor: undefined, ownDone: false,
   feedCursor: undefined, feedDone: false,
@@ -139,6 +141,7 @@ if (auth) {
   // Same delegated handlers as the feed, so the session cards found here
   // behave identically (reactions, carousels, edit/delete, media viewer).
   attachReactionHandlers(resultsEl);
+  attachPostCardHandlers(resultsEl);
   attachMomentCardHandlers(resultsEl);
   attachCarouselHandlers(resultsEl);
   attachPostActionHandlers(resultsEl);
@@ -155,6 +158,7 @@ if (auth) {
 // you scrolled, and People needed a button while everything else was automatic.
 function loadMoreForTab() {
   if (activeTab === 'movies') return loadMovies({ append: true });
+  if (activeTab === 'posts') return state.postsCursor ? loadPosts(state.postsCursor) : undefined;
   if (activeTab === 'users') {
     if (!state.usersCursor) return undefined;
     const cursor = state.usersCursor;
@@ -168,6 +172,7 @@ function loadMoreForTab() {
 
 function moreToLoadForTab() {
   if (activeTab === 'movies') return !state.moviesDone;
+  if (activeTab === 'posts') return !!state.postsCursor;
   if (activeTab === 'users') return !!state.usersCursor;
   return !(state.ownDone && state.feedDone);
 }
@@ -220,6 +225,7 @@ async function init() {
   }
 
   loadUsers();
+  loadPosts();
   observeSentinel();
   loadMoreFeed();
 }
@@ -234,6 +240,23 @@ async function loadPeopleOnHerae(offset = 0) {
     more.hidden = r.nextOffset == null;
     more.onclick = () => { more.hidden = true; loadPeopleOnHerae(r.nextOffset); };
   } catch (e) { /* movies still load */ }
+}
+
+// ── Posts and hashtags (founder 12-11): a film's own posts first, then its hashtag, then those that name it; the popular
+// ones first in each (server/src/post-search.js) ──
+async function loadPosts(cursor) {
+  state.postsCursor = null;   // claimed, so overlapping scrolls can't fetch it twice
+  const more = groups.posts.el.querySelector('.search-more-posts'); more.hidden = true;
+  try {
+    const r = await window.apiRequest(`/api/posts/search?q=${encodeURIComponent(q)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
+    for (const p of r.posts) addTo('posts', renderPostCard(p));
+    if (!cursor && r.tags.length) {
+      const el = document.getElementById('searchTags'); el.hidden = false;
+      el.innerHTML = r.tags.map((t) => `<a href="tag.html?t=${encodeURIComponent(t.tag)}">#${escapeHtml(t.tag)} <small>${t.posts}</small></a>`).join('');
+      emptyEl.hidden = true;
+    }
+    state.postsCursor = r.nextCursor; more.hidden = !r.nextCursor; more.onclick = () => loadPosts(state.postsCursor);
+  } catch (e) { /* the other results still load */ }
 }
 
 // ── People (cursor-paged server search) ────────────────────────────────
