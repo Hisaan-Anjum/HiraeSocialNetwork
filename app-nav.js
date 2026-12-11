@@ -656,7 +656,7 @@
     for (const n of hits) {
       const m = RE.exec(n.data.trimStart()); if (!m) continue;
       const t = document.createElement('span'); t.className = 'herae-tag'; t.textContent = 'Herae team'; t.title = 'This account is run by the Herae team';
-      t.style.cssText = 'display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;border:1px solid currentColor;font-size:11px;font-weight:700;line-height:1.5;vertical-align:middle;white-space:nowrap;opacity:.8';
+      t.style.cssText = 'display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;border:1px solid currentColor;font-size:10px;font-weight:600;line-height:1.5;vertical-align:1px;white-space:nowrap;opacity:.65';
       const rest = n.data.trimStart().slice(m[0].length); n.data = m[1]; n.after(t, ...(rest ? [document.createTextNode(rest)] : []));
     }
   };

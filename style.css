@@ -4305,3 +4305,10 @@ html, body { overflow-x: clip; }   /* the safety net; the rules below fix the ca
 .wl-more { height: 1px; }
 /* the crop dialog sits above whatever opened it (the important-date form, a settings sheet) */
 .crop-backdrop { z-index: 10050; }
+
+/* A Page's or group's post, like Facebook (founder 12-11): its logo with the person who posted on the corner */
+.pc-duo { position: relative; flex: none; width: 44px; height: 44px; margin-right: 4px; }
+.pc-duo .avatar-link { position: absolute; right: -7px; bottom: -6px; border-radius: 50%; box-shadow: 0 0 0 2px var(--surface-post, #fff); background: var(--surface-post, #fff); }
+.pc-duo .avatar { width: 24px; height: 24px; font-size: 10px; }
+.pc-sub .pc-by { color: var(--ink); font-weight: 600; text-decoration: none; }
+.pc-sub .pc-by:hover { text-decoration: underline; }

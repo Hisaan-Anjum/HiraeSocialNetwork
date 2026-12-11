@@ -100,15 +100,21 @@ export function renderPostCard(post) {
   const a = AUDIENCES[post.visibility] || AUDIENCES.public;
   const name = post.displayName || post.username;
   const pagePost = !!(post.group && post.group.kind === 'page');   // a Page's post: the Page is the author (founder 12-06)
+  // Like Facebook (founder 12-11): a Page's or group's post leads with its logo and name, the person who posted it small on
+  // the logo's corner and named underneath. Inside the group itself the person leads, as everyone there knows the group.
+  const g = post.group; const gHref = g ? `${pagePost ? 'pages' : 'groups'}.html?g=${encodeURIComponent(g.slug)}` : '';
+  const led = !!g && (pagePost || !(location.pathname.endsWith('/groups.html') && new URLSearchParams(location.search).get('g') === g.slug));
+  const person = { username: post.username, avatarUrl: post.avatarUrl };
   return `
   <article class="feed-card post-card" data-post-id="${post.id}" data-post-owner="${escapeHtml(post.username)}" data-post-json='${escapeHtml(JSON.stringify({ id: post.id, visibility: post.visibility, media: (post.media || []).map((x) => ({ u: x.url, k: x.kind, p: x.posterUrl || null })) }))}'>
     <header class="pc-head">
-      ${pagePost ? `<a class="pc-page-mark" href="pages.html?g=${encodeURIComponent(post.group.slug)}" aria-hidden="true" tabindex="-1">${post.group.logoUrl ? `<img src="${escapeHtml(post.group.logoUrl)}" alt="">` : escapeHtml(post.group.name.trim().charAt(0).toUpperCase())}</a>`
-        : renderAvatarLink({ username: post.username, avatarUrl: post.avatarUrl }, { size: 'md' })}
+      ${led ? `<div class="pc-duo"><a class="pc-page-mark" href="${gHref}" aria-hidden="true" tabindex="-1">${g.logoUrl ? `<img src="${escapeHtml(g.logoUrl)}" alt="">` : escapeHtml(g.name.trim().charAt(0).toUpperCase())}</a>${renderAvatarLink(person, { size: 'sm' })}</div>`
+        : renderAvatarLink(person, { size: 'md' })}
       <div class="pc-who">
-        <div class="pc-name">${pagePost ? `<a class="user-link" href="pages.html?g=${encodeURIComponent(post.group.slug)}">${escapeHtml(post.group.name)}</a> <span class="pc-handle">${escapeHtml(post.group.category || 'Page')}</span>${post.group.manages || post.isMine || typeof post.group.following !== 'boolean' ? '' : pageFollowBtn(post.group.slug, post.group.following)}` : `${renderUserLink(post.username, { label: name })}`}${post.supporter ? ` <span class="pc-supporter" title="Supports Herae with Together">${icon('heart', 12)}</span>` : ''}${!pagePost && post.displayName ? ` <span class="pc-handle">@${escapeHtml(post.username)}</span>` : ''}${pagePost ? '' : friendChip(post)}</div>
-        <div class="pc-sub"><time datetime="${escapeHtml(post.createdAt)}">${escapeHtml(formatRelative(post.createdAt))}</time>${post.editedAt ? ' · edited' : ''}
-          · ${pagePost ? `<span class="pc-aud">${icon('globe', 13)} Public</span>` : post.group ? `<a class="pc-aud pc-group" href="groups.html?g=${encodeURIComponent(post.group.slug)}" title="Posted in this group: its members see it">${icon('users', 13)} ${escapeHtml(post.group.name)}</a>`
+        <div class="pc-name">${led ? `<a class="user-link" href="${gHref}">${escapeHtml(g.name)}</a>${!pagePost || g.manages || post.isMine || typeof g.following !== 'boolean' ? '' : pageFollowBtn(g.slug, g.following)}`
+          : `${renderUserLink(post.username, { label: name })}${post.supporter ? ` <span class="pc-supporter" title="Supports Herae with Together">${icon('heart', 12)}</span>` : ''}${post.displayName ? ` <span class="pc-handle">@${escapeHtml(post.username)}</span>` : ''}${friendChip(post)}`}</div>
+        <div class="pc-sub">${led ? `${renderUserLink(post.username, { label: name, className: 'pc-by' })}${pagePost ? '' : friendChip(post)} · ` : ''}<time datetime="${escapeHtml(post.createdAt)}">${escapeHtml(formatRelative(post.createdAt))}</time>${post.editedAt ? ' · edited' : ''}
+          · ${pagePost ? `<span class="pc-aud">${icon('globe', 13)} Public</span>` : g ? `<span class="pc-aud" title="Posted in this group: its members see it">${icon('users', 13)} Group</span>`
             : post.isMine ? `<button type="button" class="pc-aud pc-aud-btn" data-post-act="audmenu" title="${escapeHtml(a.help)} · tap to change">${icon(a.icon, 13)} ${a.label}</button>`
             : `<span class="pc-aud" title="${escapeHtml(a.help)}">${icon(a.icon, 13)} ${a.label}</span>`}${post.rising ? ` · <span class="pc-rising">${icon('zap', 12)} Rising</span>` : ''}${post.hidden ? ' · <span class="pc-hidden">Hidden while it’s reviewed</span>' : ''}</div>
       </div>
