@@ -63,6 +63,7 @@ export function mountComposer(el, opts = {}) {
           <input class="cmp-filmq" type="search" placeholder="Search a film or show" aria-label="Search a film or show" autocomplete="off">
           <div class="cmp-filmres" role="listbox"></div>
         </div>
+        <div class="cmp-poll" hidden></div>
         <div class="cmp-style" hidden>
           <div class="cmp-style-row" role="radiogroup" aria-label="Colour card">
             <button type="button" class="cmp-swatch cmp-swatch-none" data-bg="" aria-label="No colour">${icon('x', 14)}</button>
@@ -84,6 +85,7 @@ export function mountComposer(el, opts = {}) {
           <div class="cmp-tools">
             <label class="cmp-tool" title="Add photos and videos">${icon('image', 20)}<span>Photo/video</span><input type="file" accept="image/*,video/mp4,video/webm" multiple hidden data-pick="media"></label>
             <button type="button" class="cmp-tool" data-act="film" title="A film or show (a review)">${icon('film', 20)}<span>Film</span></button>
+            ${ed ? '' : '<button type="button" class="cmp-tool cmp-tool-ico" data-act="poll" title="Poll" aria-label="Poll"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M4 12h16M4 18h7"/></svg></button>'}
             <button type="button" class="cmp-tool cmp-tool-ico" data-act="emoji" title="Emoji" aria-label="Emoji">${icon('smile', 20)}</button>
             <button type="button" class="cmp-tool cmp-tool-ico cmp-aa" data-act="style" title="Text style and colour" aria-label="Text style and colour"><span class="cmp-aa-t">Aa</span></button>
           </div>
@@ -129,7 +131,13 @@ export function mountComposer(el, opts = {}) {
     errEl.hidden = !msg;
     errEl.innerHTML = msg ? escapeHtml(msg) + (upgrade ? ' <a href="upgrade.html?from=post">See Together</a>' : '') : '';
   };
-  const ready = () => !s.busy && !s.media.some((m) => m.uploading) && (text.value.trim() || s.media.some((m) => m.id) || s.film);
+  const choices = () => (s.poll || []).map((x) => x.trim()).filter(Boolean);
+  const paintPoll = () => {
+    const box = $('.cmp-poll'); box.hidden = !s.poll; if (!s.poll) { box.innerHTML = ''; return; }
+    box.innerHTML = s.poll.map((x, i) => `<div class="cmp-poll-row"><input type="text" maxlength="60" data-pollopt="${i}" value="${escapeHtml(x)}" placeholder="Choice ${i + 1}" aria-label="Choice ${i + 1}">${s.poll.length > 2 ? `<button type="button" class="icon-btn" data-act="unpollopt" data-i="${i}" aria-label="Remove this choice">${icon('x', 16)}</button>` : ''}</div>`).join('')
+      + `<div class="cmp-poll-foot">${s.poll.length < 6 ? '<button type="button" class="btn btn-ghost" data-act="addpollopt">Add a choice</button>' : ''}<button type="button" class="btn btn-ghost" data-act="unpoll">Remove the poll</button></div>`;
+  };
+  const ready = () => !s.busy && !s.media.some((m) => m.uploading) && (!s.poll || (choices().length > 1 && (text.value.trim() || s.media.length))) && (text.value.trim() || s.media.some((m) => m.id) || s.film);
   const refresh = () => {
     postBtn.disabled = !ready();
     const n = text.value.length; const c = $('.cmp-count');
@@ -216,9 +224,9 @@ export function mountComposer(el, opts = {}) {
       }
       const { post } = await createPost({ body: text.value, visibility: s.visibility,
         titleId: s.film && s.film.id ? s.film.id : null, filmTitle: s.film && !s.film.id ? s.film.title : null,
-        rating: s.film && s.rating ? s.rating : null, media: s.media.map((m) => m.id).filter(Boolean), style, from: opts.from || null, ...(opts.group ? { group: opts.group.slug } : {}) });
+        rating: s.film && s.rating ? s.rating : null, media: s.media.map((m) => m.id).filter(Boolean), style, ...(s.poll ? { poll: { options: choices() } } : {}), from: opts.from || null, ...(opts.group ? { group: opts.group.slug } : {}) });
       store.set(POSTED_KEY, '1'); $('.cmp-firstnote')?.remove();
-      text.value = ''; s.media = []; s.film = opts.keepFilm ? s.film : null; s.rating = 0; s.style = {};
+      text.value = ''; s.media = []; s.film = opts.keepFilm ? s.film : null; s.rating = 0; s.style = {}; s.poll = null; paintPoll();
       $('.cmp-style').hidden = true; $('.cmp-emoji').hidden = true;
       paintMedia(); paintFilm(); text.style.height = '';
       if (opts.onPosted) opts.onPosted(post);
@@ -237,6 +245,7 @@ export function mountComposer(el, opts = {}) {
     text.focus(); text.setSelectionRange(a + str.length, a + str.length); grow(); refresh();
   };
   text.addEventListener('input', () => { grow(); refresh(); });
+  el.addEventListener('input', (e) => { const i = e.target.dataset && e.target.dataset.pollopt; if (i !== undefined && s.poll) { s.poll[Number(i)] = e.target.value; refresh(); } });
   text.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); } });
   postBtn.addEventListener('click', submit);
   el.addEventListener('change', (e) => {
@@ -262,6 +271,10 @@ export function mountComposer(el, opts = {}) {
     if (act === 'film') { if (toggle('.cmp-filmsearch')) $('.cmp-filmq').focus(); }
     else if (act === 'style') toggle('.cmp-style');
     else if (act === 'emoji') toggle('.cmp-emoji');
+    else if (act === 'poll') { s.poll = s.poll ? null : ['', '']; paintPoll(); refresh(); if (s.poll) $('[data-pollopt]').focus(); }
+    else if (act === 'unpoll') { s.poll = null; paintPoll(); refresh(); }
+    else if (act === 'addpollopt') { s.poll.push(''); paintPoll(); const l = el.querySelectorAll('[data-pollopt]'); l[l.length - 1].focus(); }
+    else if (act === 'unpollopt') { s.poll.splice(Number(t.dataset.i), 1); paintPoll(); refresh(); }
     else if (act === 'unfilm') { s.film = null; s.rating = 0; paintFilm(); refresh(); }
     else if (act === 'unmedia') {
       const i = Number(t.closest('.cmp-thumb').dataset.i); const [m] = s.media.splice(i, 1);

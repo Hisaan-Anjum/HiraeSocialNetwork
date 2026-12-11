@@ -96,6 +96,18 @@ function friendChip(post) {
   return ` <button type="button" class="pc-friend" data-post-act="addfriend">${icon('userPlus', 13)} Add friend</button>`;
 }
 
+// A poll, voted on right in the post (founder 12-11). The numbers show once you've voted; a tap on another choice moves
+// your vote. url: the same vote's public page, which is what Share sends (anyone can vote there without an account).
+function renderPoll(poll) {
+  if (!poll) return '';
+  const tot = Math.max(1, poll.total);
+  return `<div class="pc-poll${poll.shown ? ' is-shown' : ''}" role="group" aria-label="Poll">${poll.options.map((o, i) => {
+    const pct = poll.shown ? Math.round((100 * o.votes) / tot) : 0;
+    return `<button type="button" class="pc-opt${poll.mine === i ? ' is-mine' : ''}" data-post-act="vote" data-choice="${i}" aria-pressed="${poll.mine === i}">
+      ${poll.shown ? `<i style="width:${pct}%"></i>` : ''}<span>${escapeHtml(o.text)}${poll.mine === i ? ` ${icon('check', 15)}` : ''}</span>${poll.shown ? `<b>${pct}%</b>` : ''}</button>`;
+  }).join('')}<div class="pc-poll-n">${poll.total === 1 ? '1 vote' : `${poll.total} votes`}${poll.shown ? '' : ' · vote to see the result'}</div></div>`;
+}
+
 export function renderPostCard(post) {
   const a = AUDIENCES[post.visibility] || AUDIENCES.public;
   const name = post.displayName || post.username;
@@ -106,7 +118,7 @@ export function renderPostCard(post) {
   const led = !!g && (pagePost || !(location.pathname.endsWith('/groups.html') && new URLSearchParams(location.search).get('g') === g.slug));
   const person = { username: post.username, avatarUrl: post.avatarUrl };
   return `
-  <article class="feed-card post-card" data-post-id="${post.id}" data-post-owner="${escapeHtml(post.username)}" data-post-json='${escapeHtml(JSON.stringify({ id: post.id, visibility: post.visibility, media: (post.media || []).map((x) => ({ u: x.url, k: x.kind, p: x.posterUrl || null })) }))}'>
+  <article class="feed-card post-card" data-post-id="${post.id}" data-post-owner="${escapeHtml(post.username)}"${post.poll && post.poll.url ? ` data-poll-url="${escapeHtml(post.poll.url)}${post.poll.mine == null ? '' : `/${post.poll.mine}`}"` : ''} data-post-json='${escapeHtml(JSON.stringify({ id: post.id, visibility: post.visibility, media: (post.media || []).map((x) => ({ u: x.url, k: x.kind, p: x.posterUrl || null })) }))}'>
     <header class="pc-head">
       ${led ? `<div class="pc-duo"><a class="pc-page-mark" href="${gHref}" aria-hidden="true" tabindex="-1">${g.logoUrl ? `<img src="${escapeHtml(g.logoUrl)}" alt="">` : escapeHtml(g.name.trim().charAt(0).toUpperCase())}</a>${renderAvatarLink(person, { size: 'sm' })}</div>`
         : renderAvatarLink(person, { size: 'md' })}
@@ -131,6 +143,7 @@ export function renderPostCard(post) {
     </header>
     ${renderMedia(post)}
     ${renderBody(post)}
+    ${renderPoll(post.poll)}
     ${post.film ? `
       <a class="pc-film" href="${escapeHtml(filmHref(post.film))}">
         ${post.film.posterUrl ? `<img src="${escapeHtml(mediaUrl(post.film.posterUrl))}" alt="" loading="lazy">` : `<span class="pc-film-ico">${icon('film', 22)}</span>`}
@@ -198,7 +211,16 @@ export function attachPostCardHandlers(container, { onDeleted } = {}) {
     if (act.dataset.postAct === 'audmenu') {   // the audience chip on your own post opens the same menu, already at "who sees it"
       container.querySelectorAll('.pc-menu').forEach((m) => { if (m !== menu) m.hidden = true; }); menu.hidden = !menu.hidden; return;
     }
-    if (act.dataset.postAct === 'share') { sharePost(id, act); return; }
+    if (act.dataset.postAct === 'vote') {
+      const box = act.closest('.pc-poll'); if (box.dataset.busy) return; box.dataset.busy = '1';
+      try {
+        const { poll } = await window.apiRequest(`/api/posts/${encodeURIComponent(id)}/vote`, { method: 'POST', body: JSON.stringify({ choice: Number(act.dataset.choice) }) });
+        if (poll.url) card.dataset.pollUrl = `${poll.url}/${poll.mine}`;
+        box.outerHTML = renderPoll(poll);
+      } catch (err) { delete box.dataset.busy; window.alert(err.message); }
+      return;
+    }
+    if (act.dataset.postAct === 'share') { sharePost(id, act, card.dataset.pollUrl); return; }
     if (act.dataset.postAct === 'addfriend') {
       act.disabled = true;
       try {
@@ -248,9 +270,10 @@ export function attachPostCardHandlers(container, { onDeleted } = {}) {
 }
 
 // Share: the phone's own share sheet where there is one, else the link is copied. The link opens the post for anyone
-// signed in (a public post is never on the open web, except a film review's words on the film's page).
-async function sharePost(id, btn) {
-  const url = `${location.origin}/post.html?type=post&id=${encodeURIComponent(id)}`;
+// signed in (a public post is never on the open web, except a film review's words on the film's page); a Herae poll's link
+// is its public vote page.
+async function sharePost(id, btn, pollUrl) {
+  const url = pollUrl || `${location.origin}/post.html?type=post&id=${encodeURIComponent(id)}`;
   try {
     if (navigator.share) { await navigator.share({ title: 'A post on Herae', url }); return; }
     await navigator.clipboard.writeText(url);

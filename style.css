@@ -4312,3 +4312,18 @@ html, body { overflow-x: clip; }   /* the safety net; the rules below fix the ca
 .pc-duo .avatar { width: 24px; height: 24px; font-size: 10px; }
 .pc-sub .pc-by { color: var(--ink); font-weight: 600; text-decoration: none; }
 .pc-sub .pc-by:hover { text-decoration: underline; }
+
+/* A poll in a post (founder 12-11) */
+.pc-poll { display: grid; gap: 8px; margin: 4px 0 12px; }
+.pc-opt { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 46px; padding: 10px 14px; border: 1.5px solid var(--brand-primary); border-radius: 12px; background: transparent; color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
+.pc-opt:hover { background: rgba(214, 31, 105, .07); }
+.pc-poll.is-shown .pc-opt { border-color: var(--border); }
+.pc-poll.is-shown .pc-opt.is-mine { border-color: var(--brand-primary); }
+.pc-opt i { position: absolute; inset: 0 auto 0 0; background: rgba(214, 31, 105, .14); border-radius: 10px 0 0 10px; }
+.pc-opt span { position: relative; display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; } .pc-opt b { position: relative; flex: none; }
+.pc-poll-n { font-size: 12.5px; color: var(--ink-faint); }
+.cmp-poll { display: grid; gap: 8px; margin-top: 10px; }
+.cmp-poll[hidden] { display: none; }
+.cmp-poll-row { display: flex; gap: 6px; align-items: center; }
+.cmp-poll input { flex: 1; min-width: 0; height: 42px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: transparent; color: var(--ink); font: inherit; font-size: 15px; }
+.cmp-poll-foot { display: flex; gap: 8px; }
