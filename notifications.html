@@ -54,7 +54,9 @@
   <script>
   requireAuth();
   (async () => {
-    const ICON = { match: 'heart', yes: 'eye', message: 'chat', friend: 'userPlus', proposal: 'film', party_request: 'users', party_in: 'users', like: 'heart', comment: 'chat', nudge: 'bell', suggest: 'users', group_invite: 'users' };   // line icons (app-nav.js hIcon)
+    const ICON = { match: 'heart', yes: 'eye', message: 'chat', friend: 'userPlus', proposal: 'film', party_request: 'users', party_in: 'users', like: 'heart', comment: 'chat', nudge: 'bell', suggest: 'users', group_invite: 'users',
+      post_like: 'heart', comment_like: 'heart', post_comment: 'chat', comment_reply: 'chat', mention: 'at', friend_post: 'film', post_milestone: 'star', top_creator: 'star',
+      group_request: 'userPlus', mod_queue: 'flag', new_person: 'sparkle', party_suggest: 'users', invite: 'play', news: 'sparkle', comp_ending: 'calendar' };   // line icons (app-nav.js hIcon)
     const ago = (t) => { const s = Math.max(0, (Date.now() - Date.parse(String(t).replace(' ', 'T') + 'Z')) / 1000);
       return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} d ago`; };
     const body = document.getElementById('ntBody');

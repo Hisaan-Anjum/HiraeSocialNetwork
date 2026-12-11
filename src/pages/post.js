@@ -289,6 +289,8 @@ async function load() {
       // ?share=1 — "Share" on a fresh photo-booth strip in the extension opens this page with the share sheet
       // already up (Send to my phone, Instagram, TikTok…), so sharing is one tap from the moment it was taken.
       if (moment.isMine && new URLSearchParams(location.search).get('share') === '1') openShareSheet(moment);
+      const focus = new URLSearchParams(location.search).get('comment');   // the bell's "commented on your moment" points at that comment
+      if (focus) { contentEl.querySelector('.comment-toggle-btn')?.click(); setTimeout(() => { const f = contentEl.querySelector(`.comment-line[data-comment-id="${CSS.escape(focus)}"]`); if (f) { f.classList.add('is-focus'); keepInView(f); } }, 300); }
     }
   } catch (err) {
     contentEl.innerHTML = renderErrorState(escapeHtml(err.message));
