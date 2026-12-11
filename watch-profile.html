@@ -157,11 +157,13 @@
         <small>People who love the same films, to watch with. Three quick steps, about a minute.</small><span class="wp-fork-go">Start →</span></button>
     </div>
     <div class="wp-meter" id="meter" hidden><div class="wp-meter-bar"><i id="meterFill"></i></div><span id="meterText"></span></div>
-    <ol class="wp-steps" id="steps" hidden><li data-s="1">You</li><li data-s="2">Your taste</li><li data-s="3">Meet people</li></ol>
+    <ol class="wp-steps" id="steps" hidden><li data-s="1">Your taste</li><li data-s="2">You</li><li data-s="3">Meet people</li></ol>
     <div id="loading" class="h-skeleton" style="height:240px" aria-hidden="true"></div>
 
     <form id="form" hidden novalidate>
-      <section class="h-section wp-step" data-step="1" aria-labelledby="s-you">
+      <!-- 12-12: taste first, you second. 23 people saw "You" (name, line, photos) as their first screen in 14 days and 7
+           went on: a dating-style ask before they had any reason to care. Tapping a few genres is the smallest first step. -->
+      <section class="h-section wp-step" data-step="2" aria-labelledby="s-you">
         <h2 id="s-you">You</h2>
         <!-- Name first, photos after and plainly optional (founder 10-25 emergency: oros_deorde chose "meet someone
              new" and left 19 s after this screen opened on six empty photo boxes; a photo was never required).
@@ -177,9 +179,9 @@
         <p class="h-help" id="photoHelp">Add it now or before step 3. Up to 6; the first is your main one — drag to reorder, tap one to replace it. Choose who sees them in step 3.</p>
       </section>
 
-      <section class="h-section wp-step" data-step="2" aria-labelledby="s-taste">
+      <section class="h-section wp-step" data-step="1" aria-labelledby="s-taste">
         <h2 id="s-taste">Your taste</h2>
-        <p class="h-help" id="draftNote" hidden>We filled this from what you’ve watched on Herae. Fix anything, then Finish.</p>
+        <p class="h-help" id="draftNote" hidden>We filled this from what you’ve watched on Herae. Fix anything, then go on.</p>
         <fieldset><legend>Genres <span class="faint">(tap a few)</span></legend><div class="h-chips" id="genres"></div></fieldset>
         <fieldset><legend>Films and series you love</legend>
           <div class="h-chips" id="titles"></div>
@@ -246,7 +248,7 @@
           <label><input type="radio" name="scope" value="men"> <span>Men</span></label>
           <label><input type="radio" name="scope" value="women"> <span>Women</span></label>
         </fieldset>
-        <fieldset class="wp-radios" id="photoVisSet"><legend>Who can see my photos <span class="faint">(you can also set each photo in step 1)</span></legend>
+        <fieldset class="wp-radios" id="photoVisSet"><legend>Who can see my photos <span class="faint">(you can also set each photo in step 2)</span></legend>
           <label><input type="radio" name="pvis" value="public"> <span>Everyone meeting people on Herae<br><span class="faint">Recommended. Signed-in adults who are also looking, never the open web. Your card needs one photo people can see.</span></span></label>
           <label><input type="radio" name="pvis" value="matches"> <span>Only people I match with<br><span class="faint">Your card shows no photo, so it won’t appear in People. You can still set one photo to everyone in step 1.</span></span></label>
           <label><input type="radio" name="pvis" value="matches_friends"> <span>My matches and my friends</span></label>
@@ -504,8 +506,8 @@
       if (!state.gender) { if (!quiet) { say('Choose “I am” — it’s how “show me” works for everyone.'); $('genderChips').querySelector('button')?.focus(); } return false; }
       if (!state.genres.length && !state.favorite_titles.length && !(state.watchlist || []).length && !(state.music || []).length) { if (!quiet) say('First pick at least one genre, or add a film, series or music you love, so people can see your taste.'); return false; }
       // founder 12-10: a card needs a line and a photo (the server asks the same when People is turned on)
-      if (!(state.tagline || '').trim()) { if (!quiet) { say('Write your line first. It’s the first thing people see on your card.'); showStep(1); $('tagline').focus(); } return false; }
-      if (!photos.length) { if (!quiet) { say('Add a photo first. Cards without one almost never get a yes.'); showStep(1); } return false; }
+      if (!(state.tagline || '').trim()) { if (!quiet) { say('Write your line first. It’s the first thing people see on your card.'); showStep(2); $('tagline').focus(); } return false; }
+      if (!photos.length) { if (!quiet) { say('Add a photo first. Cards without one almost never get a yes.'); showStep(2); } return false; }
       return true;
     };
     $('discoverable').onchange = () => {
@@ -591,12 +593,12 @@
       // forkMeet's own showStep(1) above is the honest one.
       showStep(on && !fork ? 1 : 0);
       // from "Your page is …% ready" (founder 12-07): straight to the films or the genres
-      if (!fork && (location.hash === '#favorites' || location.hash === '#genres')) { if ($('form').classList.contains('wizard')) showStep(2);
+      if (!fork && (location.hash === '#favorites' || location.hash === '#genres')) { if ($('form').classList.contains('wizard')) showStep(1);
         setTimeout(() => { const el = location.hash === '#favorites' ? $('titleIn') : $('genres'); el.scrollIntoView({ block: 'center' }); if (el.focus) el.focus(); }, 350); }
     }
     function showStep(n) {
       step = n; const wiz = $('form').classList.contains('wizard');
-      if (wiz && n >= 1 && n <= 3) trackEvent('profile_step', { step: n, action: 'shown' });
+      if (wiz && n >= 1 && n <= 3) trackEvent('profile_step', { step: n, action: 'shown', screen: ['', 'taste', 'you', 'meet'][n] });   // 12-12: step 1 is taste now
       document.querySelectorAll('.wp-step').forEach((sec) => sec.classList.toggle('cur', +sec.dataset.step === n));
       document.querySelectorAll('#steps li').forEach((li) => { li.classList.toggle('on', +li.dataset.s === n); li.classList.toggle('done', +li.dataset.s < n); });
       $('back').hidden = !wiz || n <= 1; $('next').hidden = !wiz || n >= 3; $('save').hidden = wiz && n < 3;
