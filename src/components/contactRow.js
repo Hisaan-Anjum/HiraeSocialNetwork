@@ -24,7 +24,7 @@ export function renderContactRow(c, opts = {}) {
   const inner = `
     ${renderAvatar(c, { size: 'md', className: 'contact-avatar' })}
     <div class="contact-info">
-      <div class="contact-name">${opts.actions ? renderUserLink(c.username) : escapeHtml(c.username)}</div>
+      <div class="contact-name">${opts.actions ? renderUserLink(c.username) : escapeHtml(c.username)}${c.official ? ' <span class="herae-tag">Herae team</span>' : ''}</div>
       <div class="contact-status ${statusCls}">${escapeHtml(status)}</div>
     </div>
     ${opts.actions || `<div class="contact-arrow">${icon('chevronRight', 18)}</div>`}`;

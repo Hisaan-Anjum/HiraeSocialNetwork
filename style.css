@@ -4327,3 +4327,4 @@ html, body { overflow-x: clip; }   /* the safety net; the rules below fix the ca
 .cmp-poll-row { display: flex; gap: 6px; align-items: center; }
 .cmp-poll input { flex: 1; min-width: 0; height: 42px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: transparent; color: var(--ink); font: inherit; font-size: 15px; }
 .cmp-poll-foot { display: flex; gap: 8px; }
+.herae-tag { display: inline-block; margin-left: 5px; padding: 1px 7px; border: 1px solid currentColor; border-radius: 999px; font-size: 10px; font-weight: 600; line-height: 1.5; vertical-align: 1px; white-space: nowrap; opacity: .65; }

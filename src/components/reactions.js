@@ -33,7 +33,7 @@ export function renderCommentLine(c) {
     <div class="comment-line" data-comment-id="${c.id}">
       ${renderAvatarLink({ username: c.username, avatarUrl: c.avatarUrl }, { size: 'sm' })}
       <div class="comment-body">
-        <span class="comment-author">${renderUserLink(c.username)}</span>
+        <span class="comment-author">${renderUserLink(c.username)}${c.official ? ' <span class="herae-tag">Herae team</span>' : ''}</span>
         <span class="comment-text">${escapeHtml(c.text)}</span>
       </div>
       ${c.canEdit || c.canRemove ? `
