@@ -177,6 +177,8 @@ const FILES = [
   'app-nav.js',
   'local-price.js',
   'ru-pay.js',
+  // The public fan votes' pictures (server/src/vote-pages.js)
+  ...['kdrama-1988', 'romcom-cards', 'bolly-versus', 'classics-wonderful', 'vote-harry-sally', 'vote-final-girl', 'anime-first', 'vote-asleep'].map((n) => `img/vote/${n}.jpg`),
   'film-pick.js',
   'favicon.svg', 'favicon-16.png', 'favicon-32.png', 'favicon-48.png', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png',
   'herae-symbol.svg', 'herae-symbol-white.svg', 'herae-logo.svg', 'herae-logo-on-dark.svg', 'herae-wordmark.svg', 'herae-wordmark-white.svg',
