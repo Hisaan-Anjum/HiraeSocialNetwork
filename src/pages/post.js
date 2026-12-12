@@ -134,14 +134,10 @@ function renderPublic(pub) {
 }
 
 function renderPostSignedOut() {
-  for (const sel of ['.nav-links', '.topbar-right', '[data-back]']) { const node = document.querySelector(sel); if (node) node.style.display = 'none'; }
-  sessionStorage.setItem('moments_return_to', location.pathname + location.search);
-  document.getElementById('content').innerHTML = `
-    <div class="post-detail-card"><div class="moment-body">
-      <div style="font-weight:800;font-size:18px;margin-bottom:6px">Log in to see this post</div>
-      <div style="color:var(--ink-dim);font-size:14px;line-height:1.55">Posts on Herae are for people on Herae. If it was shared only with certain people, only they can open it.</div>
-    </div></div>
-    ${visitorCta('Meet people who love the same films')}`;
+  // a public post has its own page, readable signed out (/p/<id>, 12-12); ?in=1 is that page's "Reply / Log in": sign in, then back here
+  const q = new URLSearchParams(location.search);
+  if (q.get('in') !== '1') { location.replace(`/p/${encodeURIComponent(q.get('id'))}`); return; }
+  q.delete('in'); sessionStorage.setItem('moments_return_to', `${location.pathname}?${q}`); location.href = '/login.html';
 }
 
 function renderPrivate() {
