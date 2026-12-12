@@ -119,11 +119,13 @@ function renderBody(post) {
 function filmHref(film) { return film.id ? `movie.html?id=${film.id}` : `movie.html?title=${encodeURIComponent(film.title)}`; }
 
 // a post is where people meet (COMMUNITY-PLAN: connect): one tap to ask its author to be friends
+// A round icon (founder 12-12, phone: the worded chip cut names to "Kai…" and "Public" in two); its name stays for screen readers.
+const SENT = `<span class="pc-friend is-sent" role="img" aria-label="Friend request sent" title="Friend request sent">${icon('check', 15)}</span>`;
 function friendChip(post) {
   if (post.isMine || !post.contact || post.contact === 'friends') return '';
-  if (post.contact === 'requested') return ' <span class="pc-friend is-sent">Requested</span>';
-  if (post.contact === 'asked_you') return ` <a class="pc-friend" href="contacts.html">${icon('userPlus', 13)} Accept</a>`;
-  return ` <button type="button" class="pc-friend" data-post-act="addfriend">${icon('userPlus', 13)} Add friend</button>`;
+  if (post.contact === 'requested') return ` ${SENT}`;
+  if (post.contact === 'asked_you') return ` <a class="pc-friend is-ask" href="contacts.html" aria-label="Accept friend request" title="Accept friend request">${icon('userPlus', 15)}</a>`;
+  return ` <button type="button" class="pc-friend" data-post-act="addfriend" aria-label="Add friend" title="Add friend">${icon('userPlus', 15)}</button>`;
 }
 
 // A poll, voted on right in the post (founder 12-11). The numbers show once you've voted; a tap on another choice moves
@@ -167,12 +169,12 @@ export function renderPostCard(post, opts) {   // opts.focus: a comment's id, sh
       <div class="pc-who">
         <div class="pc-name">${led ? `<a class="user-link" href="${gHref}">${escapeHtml(g.name)}</a>${!pagePost || g.manages || post.isMine || typeof g.following !== 'boolean' ? '' : pageFollowBtn(g.slug, g.following)}`
           : `${renderUserLink(post.username, { label: name })}${post.supporter ? ` <span class="pc-supporter" title="Supports Herae with Together">${icon('heart', 12)}</span>` : ''}${post.displayName ? ` <span class="pc-handle">@${escapeHtml(post.username)}</span>` : ''}`}</div>
-        <div class="pc-sub">${led ? `${renderUserLink(post.username, { label: name, className: 'pc-by' })}${ROLE_TAG[post.role] && !pagePost ? ` <span class="herae-tag role-tag">${ROLE_TAG[post.role]}</span>` : ''}${pagePost ? '' : friendChip(post)} · ` : ''}<time datetime="${escapeHtml(post.createdAt)}">${escapeHtml(formatRelative(post.createdAt))}</time>${post.editedAt ? ' · edited' : ''}
+        <div class="pc-sub">${led ? `${renderUserLink(post.username, { label: name, className: 'pc-by' })}${ROLE_TAG[post.role] && !pagePost ? ` <span class="herae-tag role-tag">${ROLE_TAG[post.role]}</span>` : ''} · ` : ''}<time datetime="${escapeHtml(post.createdAt)}">${escapeHtml(formatRelative(post.createdAt))}</time>${post.editedAt ? ' · edited' : ''}
           · ${pagePost ? `<span class="pc-aud">${icon('globe', 13)} Public</span>` : g ? `<span class="pc-aud" title="Posted in this group: its members see it">${icon('users', 13)} Group</span>`
             : post.isMine ? `<button type="button" class="pc-aud pc-aud-btn" data-post-act="audmenu" title="${escapeHtml(a.help)} · tap to change">${icon(a.icon, 13)} ${a.label}</button>`
             : `<span class="pc-aud" title="${escapeHtml(a.help)}">${icon(a.icon, 13)} ${a.label}</span>`}${post.rising ? ` · <span class="pc-rising">${icon('zap', 12)} Rising</span>` : ''}${post.hidden ? ' · <span class="pc-hidden">Hidden while it’s reviewed</span>' : ''}</div>
       </div>
-      ${led ? '' : friendChip(post)}
+      ${pagePost ? '' : friendChip(post)}
       <div class="pc-menu-wrap">
         <button type="button" class="icon-btn pc-menu-btn" aria-label="More" aria-haspopup="menu">${icon('more', 18)}</button>
         <div class="pc-menu" role="menu" hidden>
@@ -304,7 +306,7 @@ export function attachPostCardHandlers(container, { onDeleted } = {}) {
       try {
         await requestContact(card.dataset.postOwner);
         container.querySelectorAll(`.post-card[data-post-owner="${CSS.escape(card.dataset.postOwner)}"] [data-post-act="addfriend"]`)
-          .forEach((b) => { b.outerHTML = '<span class="pc-friend is-sent">Requested</span>'; });
+          .forEach((b) => { b.outerHTML = SENT; });
       } catch (err) { act.disabled = false; window.alert(err.message); }
       return;
     }

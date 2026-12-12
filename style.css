@@ -4421,3 +4421,7 @@ html, body { overflow-x: clip; }   /* the safety net; the rules below fix the ca
 
 /* 12-12 (founder screenshot): on its own at the right of the header, so a phone never cuts the name to "Rohan…" */
 .pc-head > .pc-friend { flex: none; margin-left: 0; }
+/* 12-12 phone: the friend chip is a round icon, and the audience never splits across lines ("P / ublic") */
+.post-card .pc-friend { width: 32px; height: 32px !important; padding: 0; gap: 0; justify-content: center; flex: none; }
+.post-card .pc-friend.is-ask { background: var(--accent, #d61f69); color: #fff; border-color: transparent; }
+.pc-aud, .pc-sub time, .pc-rising { white-space: nowrap; }
