@@ -4418,3 +4418,6 @@ html, body { overflow-x: clip; }   /* the safety net; the rules below fix the ca
 .mt-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 13.5px; } .mt-log time { display: block; color: var(--ink-faint); font-size: 12px; }
 .mt-rules fieldset { border: 0; padding: 0; margin: 0 0 10px; display: grid; gap: 6px; } .mt-rules legend { font-size: 12px; font-weight: 700; color: var(--ink-faint); } .mt-rules input, .mt-rules textarea { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: transparent; color: var(--ink); font: inherit; }
 .pg-mention-sel { margin-left: auto; padding: 6px 10px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: 13px; }
+
+/* 12-12 (founder screenshot): on its own at the right of the header, so a phone never cuts the name to "Rohan…" */
+.pc-head > .pc-friend { flex: none; margin-left: 0; }

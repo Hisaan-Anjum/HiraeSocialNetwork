@@ -166,12 +166,13 @@ export function renderPostCard(post, opts) {   // opts.focus: a comment's id, sh
         : renderAvatarLink(person, { size: 'md' })}
       <div class="pc-who">
         <div class="pc-name">${led ? `<a class="user-link" href="${gHref}">${escapeHtml(g.name)}</a>${!pagePost || g.manages || post.isMine || typeof g.following !== 'boolean' ? '' : pageFollowBtn(g.slug, g.following)}`
-          : `${renderUserLink(post.username, { label: name })}${post.supporter ? ` <span class="pc-supporter" title="Supports Herae with Together">${icon('heart', 12)}</span>` : ''}${post.displayName ? ` <span class="pc-handle">@${escapeHtml(post.username)}</span>` : ''}${friendChip(post)}`}</div>
+          : `${renderUserLink(post.username, { label: name })}${post.supporter ? ` <span class="pc-supporter" title="Supports Herae with Together">${icon('heart', 12)}</span>` : ''}${post.displayName ? ` <span class="pc-handle">@${escapeHtml(post.username)}</span>` : ''}`}</div>
         <div class="pc-sub">${led ? `${renderUserLink(post.username, { label: name, className: 'pc-by' })}${ROLE_TAG[post.role] && !pagePost ? ` <span class="herae-tag role-tag">${ROLE_TAG[post.role]}</span>` : ''}${pagePost ? '' : friendChip(post)} · ` : ''}<time datetime="${escapeHtml(post.createdAt)}">${escapeHtml(formatRelative(post.createdAt))}</time>${post.editedAt ? ' · edited' : ''}
           · ${pagePost ? `<span class="pc-aud">${icon('globe', 13)} Public</span>` : g ? `<span class="pc-aud" title="Posted in this group: its members see it">${icon('users', 13)} Group</span>`
             : post.isMine ? `<button type="button" class="pc-aud pc-aud-btn" data-post-act="audmenu" title="${escapeHtml(a.help)} · tap to change">${icon(a.icon, 13)} ${a.label}</button>`
             : `<span class="pc-aud" title="${escapeHtml(a.help)}">${icon(a.icon, 13)} ${a.label}</span>`}${post.rising ? ` · <span class="pc-rising">${icon('zap', 12)} Rising</span>` : ''}${post.hidden ? ' · <span class="pc-hidden">Hidden while it’s reviewed</span>' : ''}</div>
       </div>
+      ${led ? '' : friendChip(post)}
       <div class="pc-menu-wrap">
         <button type="button" class="icon-btn pc-menu-btn" aria-label="More" aria-haspopup="menu">${icon('more', 18)}</button>
         <div class="pc-menu" role="menu" hidden>
