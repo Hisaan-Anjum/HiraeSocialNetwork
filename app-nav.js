@@ -661,7 +661,9 @@
       const m = RE.exec(n.data.trimStart()); if (!m) continue;
       const t = document.createElement('span'); t.className = 'herae-tag'; t.textContent = 'Herae team'; t.title = 'This account is run by the Herae team';
       t.style.cssText = 'display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;border:1px solid currentColor;font-size:10px;font-weight:600;line-height:1.5;vertical-align:1px;white-space:nowrap;opacity:.65';
-      const rest = n.data.trimStart().slice(m[0].length); n.data = m[1]; n.after(t, ...(rest ? [document.createTextNode(rest)] : []));
+      const rest = n.data.trimStart().slice(m[0].length); n.data = m[1];
+      // a name link clips what overflows (12-12 phone: "Annie…" with the tag cut off inside it): the tag goes after the link
+      const a = !rest && n.parentElement.closest('a'); if (a && a.textContent.trim() === m[1]) a.after(t); else n.after(t, ...(rest ? [document.createTextNode(rest)] : []));
     }
   };
   const start = () => { tag(document.body); new MutationObserver((ms) => { for (const m of ms) { if (m.type === 'characterData') tag(m.target); else for (const a of m.addedNodes) if (a.nodeType === 1 || a.nodeType === 3) tag(a); } }).observe(document.body, { childList: true, subtree: true, characterData: true }); };
