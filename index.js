@@ -80,7 +80,16 @@ document.querySelectorAll('[data-copy]').forEach((btn) => {
   const ref = app || (document.referrer.match(/instagram|tiktok|facebook|youtube|reddit|google/i) || [])[0];
   const src = (params.get('utm_source') || params.get('src') || (ref ? ref.toLowerCase() : 'site')).replace(/[^a-z0-9_.-]/gi, '').slice(0, 40) || 'site';
   const share = 'https://herae.app/?utm_source=handoff_share&utm_campaign=' + encodeURIComponent(src);
+  // founder 12-14 (Play testers emergency): on Android the app is the way in now, not a laptop handoff
+  const droid = /Android/i.test(ua);
   const box = () => {
+    if (droid) {
+      const el = document.createElement('div'); el.className = 'handoff';
+      el.innerHTML = '<p class="handoff-title">On Android? Get the Herae app.</p>'
+        + '<p class="handoff-sub">The film plays on both phones at the same second, with your call and chat over it. It’s free in early access: be one of the first testers.</p>'
+        + '<a class="btn btn-gold" href="/android?utm_source=landing_' + encodeURIComponent(src) + '">Get the Android app</a>';
+      return el;
+    }
     const el = document.createElement('div');
     el.className = 'handoff';
     el.innerHTML =
