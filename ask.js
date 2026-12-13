@@ -9,6 +9,7 @@
     back: ['What kept you two away from movie nights?', ['We just haven’t had the time', 'Something didn’t work last time', 'The free time ran out', 'We use something else now']],
     waiting: ['Your partner hasn’t joined yet. What’s in the way?', ['They haven’t seen the link', 'They’re on a phone', 'Setting it up is confusing', 'We haven’t picked a time']],
     device: ['Where will you two watch?', ['On laptops', 'On Android phones', 'On iPhones']],
+    plus_back: ['What’s kept you two from watching lately?', ['We’ve just been busy', 'Something didn’t work last time', 'We forgot Herae was there', 'We’re thinking of cancelling']],
   };
   var auth = null; try { auth = JSON.parse(localStorage.getItem('moments_auth') || 'null'); } catch (e) { /* no storage */ }
   if (!auth || !auth.token) return;
@@ -24,6 +25,7 @@
     var p = r.partner ? esc(r.partner) : '';
     if (q === 'paywall') return (p ? 'You and ' + p + ' used this month’s free time. ' : 'You’ve used this month’s free time. ') + 'What’s stopping you from upgrading?';
     if (q === 'back') return (p ? 'You and ' + p : 'You') + ' haven’t had a movie night since ' + esc(when(r.since)) + '. What kept you away?';
+    if (q === 'plus_back') return (p ? 'You and ' + p : 'You') + ' have Plus, but your last night was ' + esc(when(r.since)) + '. What’s kept you from watching?';
     if (q === 'waiting') return 'You sent your invite on ' + esc(when(r.since)) + ' and nobody has joined yet. What’s in the way?';
     if (q === 'device') return 'You signed up on your phone. Where will you two watch?';
     return esc(Q[q][0]);
