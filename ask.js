@@ -1,0 +1,56 @@
+// ask.js — one in-product question, answered with one tap (founder 12-13: feedback emails get ~1% answered).
+// The server picks the question that's true for this person (server/src/ask.js, GET /api/ask/next); the pricing pages
+// ask "paywall" directly with data-ask="paywall" on this script tag. One tap records the answer (ask_answer), then an
+// optional sentence. "Not now" hides it for 3 days on this browser. Answer numbers must match server ASKS (analytics.js).
+(function () {
+  if (window.__heraeAsk) return; window.__heraeAsk = 1;
+  var Q = {
+    paywall: ['What’s stopping you from upgrading?', ['The price is too high for us', 'I can’t pay from my country or with my card', 'We’re just trying Herae out', 'Something else']],
+    back: ['What kept you two away from movie nights?', ['We just haven’t had the time', 'Something didn’t work last time', 'The free time ran out', 'We use something else now']],
+    waiting: ['Your partner hasn’t joined yet. What’s in the way?', ['They haven’t seen the link', 'They’re on a phone', 'Setting it up is confusing', 'We haven’t picked a time']],
+    device: ['Where will you two watch?', ['On laptops', 'On Android phones', 'On iPhones']],
+  };
+  var auth = null; try { auth = JSON.parse(localStorage.getItem('moments_auth') || 'null'); } catch (e) { /* no storage */ }
+  if (!auth || !auth.token) return;
+  var api = function (path, opt) {
+    opt = opt || {}; opt.headers = Object.assign({ 'Content-Type': 'application/json', Authorization: 'Bearer ' + auth.token }, opt.headers || {});
+    return fetch(path, opt).then(function (r) { return r.ok ? r.json() : null; });
+  };
+  var snoozed = function (q) { try { return Date.now() - Number(localStorage.getItem('herae_ask_' + q) || 0) < 3 * 864e5; } catch (e) { return false; } };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  function show(q) {
+    var d = Q[q]; if (!d || snoozed(q) || document.getElementById('heraeAsk')) return;
+    var css = document.createElement('style');
+    css.textContent = '.hask{position:fixed;left:12px;right:12px;bottom:84px;z-index:9998;max-width:460px;margin:0 auto;background:#fff;color:#1a1020;border-radius:18px;'
+      + 'box-shadow:0 12px 40px rgba(20,10,30,.28);padding:16px;font-family:"DM Sans",system-ui,sans-serif}.hask h3{margin:0 28px 10px 0;font-size:16px;line-height:1.35}'
+      + '.hask button{display:block;width:100%;text-align:left;margin:6px 0 0;padding:11px 14px;border-radius:12px;border:1px solid rgba(214,31,105,.35);background:#fff;color:#1a1020;font:inherit;font-size:15px;cursor:pointer}'
+      + '.hask button:hover{background:#fdeef4}.hask .hx{position:absolute;top:10px;right:10px;width:32px;height:32px;padding:0;border:0;text-align:center;font-size:20px;color:#6b5f73;margin:0}'
+      + '.hask textarea{width:100%;box-sizing:border-box;margin-top:8px;border-radius:12px;border:1px solid #d8d0de;padding:10px;font:inherit;font-size:15px;min-height:64px}'
+      + '.hask .hs{background:#D61F69;color:#fff;border-color:#D61F69;text-align:center;font-weight:700}.hask p{margin:0;font-size:14px;color:#6b5f73}';
+    document.head.appendChild(css);
+    var box = document.createElement('div'); box.className = 'hask'; box.id = 'heraeAsk'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'A quick question');
+    box.innerHTML = '<button type="button" class="hx" aria-label="Not now">×</button><h3>' + esc(d[0]) + '</h3>'
+      + d[1].map(function (a, i) { return '<button type="button" data-a="' + (i + 1) + '">' + esc(a) + '</button>'; }).join('');
+    document.body.appendChild(box);
+    box.querySelector('.hx').onclick = function () { try { localStorage.setItem('herae_ask_' + q, String(Date.now())); } catch (e) { /* fine */ } box.remove(); };
+    box.querySelectorAll('[data-a]').forEach(function (b) {
+      b.onclick = function () {
+        var a = Number(b.getAttribute('data-a'));
+        api('/api/analytics/event', { method: 'POST', body: JSON.stringify({ name: 'ask_answer', props: { q: q, a: a } }) });
+        box.innerHTML = '<button type="button" class="hx" aria-label="Close">×</button><h3>Thank you. Anything to add? (optional)</h3>'
+          + '<textarea maxlength="400" aria-label="Anything to add"></textarea><button type="button" class="hs">Send</button><p>We read every one.</p>';
+        box.querySelector('.hx').onclick = function () { box.remove(); };
+        box.querySelector('.hs').onclick = function () {
+          var note = box.querySelector('textarea').value.trim();
+          if (note) api('/api/analytics/event', { method: 'POST', body: JSON.stringify({ name: 'ask_answer', props: { q: q, a: a, note: note } }) });
+          box.innerHTML = '<h3 style="margin:0">Thanks. That really helps.</h3>'; setTimeout(function () { box.remove(); }, 2200);
+        };
+      };
+    });
+  }
+  var me = document.currentScript && document.currentScript.getAttribute('data-ask');
+  // the server decides (it knows who hit the limit and who already pays); a pricing page waits while they read the prices
+  var go = function () { api('/api/ask/next').then(function (r) { if (r && r.q && (!me || r.q === me)) show(r.q); }).catch(function () {}); };
+  var wait = me ? 8000 : 1500;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(go, wait); }); else setTimeout(go, wait);
+})();

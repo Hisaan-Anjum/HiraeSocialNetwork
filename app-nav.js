@@ -573,6 +573,8 @@
   window.heraePushBar = async (text) => { try { pushBanner(await apiRequest('/api/profile/watch/connect-state'), text); } catch (e) { /* signed out or offline */ } };
   // "Connect fast" (founder 2026-10-22): until someone has a person to watch with, every app page shows the ONE next
   // step for where they are. Dismissing hides it for an hour; it is always there for everyone (founder 10-22: persistent).
+  // the in-product one-tap question (ask.js; founder 12-13: feedback emails get ~1% answered), on every app page
+  if (!document.querySelector('script[src*="ask.js"]')) { const sc = document.createElement('script'); sc.src = '/ask.js'; sc.defer = true; document.head.appendChild(sc); }
   async function connectBanner() {
     let st; try { st = await apiRequest('/api/profile/watch/connect-state'); } catch (e) { return; }
     // ?push=1: the extension's popup sent them here because Chrome blocks its notifications (alerts plan A2). The same bar
