@@ -955,6 +955,9 @@ function getAnalyticsUsers({ limit = 50, offset = 0, q = '' } = {}) {
 // action it measures, so this swallows every error and returns nothing.
 // `keepalive` lets an event sent as the page goes away (pagehide) still arrive.
 function trackEvent(name, props = {}, { keepalive = false } = {}) {
+  // signed out: the server answers 401 and apiRequest's expiry path then sent the visitor to the home page mid-task
+  // (12-13: /android steps bounced people to index.html); events need an account anyway
+  if (!getAuth()?.token) return;
   try {
     apiRequest('/api/analytics/event', {
       method: 'POST',
