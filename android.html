@@ -80,9 +80,11 @@
       if (!st.asked) return ask(st);
       if (!st.added) {
         body.innerHTML = `<div class="an-card"><h2>You’re on the way</h2>
-          <p>We’re adding <strong>${esc(st.gmail)}</strong> to the app’s test on Google Play. It usually takes a few hours. We’ll email you the install link, and it will be right here too.</p>
+          <p>We’re adding <strong>${esc(st.gmail)}</strong> to the app’s test on Google Play. It takes about five minutes. We’ll email you the install link, and it will be right here too.</p>
           <button class="an-change" id="anChange" type="button">Use a different Google account</button></div>`;
         document.getElementById('anChange').addEventListener('click', () => (auth ? ask(st) : go('/login.html')));
+        // the link appears here by itself the moment they're added (founder 12-13: "should be instant")
+        if (auth) setTimeout(() => apiRequest('/api/android/access').then((n) => { if (document.getElementById('anChange') && !document.getElementById('anGmail')) show(n); }).catch(() => {}), 20000);
         return;
       }
       body.innerHTML = `<div class="an-card"><h2>Your Android app is ready</h2>
