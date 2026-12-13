@@ -1097,7 +1097,7 @@ a.search-result.contact-row { display: flex; padding: 8px 10px; border: none; ba
 .movie-gallery-carousel { margin-bottom: 34px; }
 .movie-gallery-img { height: 220px; border-radius: 14px; display: block; }
 .movie-similar-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, calc(50% - 9px)), 1fr)); gap: 18px;   /* never fewer than two on a phone (12-13) */
 }
 /* A <button> in the modal: no browser button chrome (it drew a pale bar with grey text under each poster — founder 10-24). */
 .movie-similar-card { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
