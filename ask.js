@@ -44,6 +44,8 @@
     box.innerHTML = '<button type="button" class="hx" aria-label="Not now">×</button><h3>' + title(q, r || {}) + '</h3>'
       + d[1].map(function (a, i) { return '<button type="button" data-a="' + (i + 1) + '">' + esc(a) + '</button>'; }).join('');
     document.body.appendChild(box);
+    // once per tab session: the answer rate needs who saw it (PROBLEMS.md 11, pass = 15%+ answer)
+    try { if (!sessionStorage.getItem('herae_ask_seen_' + q) && typeof trackEvent === 'function') { sessionStorage.setItem('herae_ask_seen_' + q, '1'); trackEvent('ask_shown', { q: q }); } } catch (e) { /* fine */ }
     box.querySelector('.hx').onclick = function () { try { localStorage.setItem('herae_ask_' + q, String(Date.now())); } catch (e) { /* fine */ } box.remove(); };
     box.querySelectorAll('[data-a]').forEach(function (b) {
       b.onclick = function () {
