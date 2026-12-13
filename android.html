@@ -70,8 +70,8 @@
            fine: 'Already says “Leave group”? You’re already in. Press Back.', btn: 'Open the testers page', href: GROUP, ev: 'android_group' },
       2: { title: 'Say yes to testing', lines: ['Tap the pink button. A Google Play page opens.', 'Tap <strong>Become a tester</strong>. (If it already says “You are a tester”, that’s fine.)', 'Press your phone’s <strong>Back</strong> button to come back here.'],
            fine: 'It says the app isn’t available? Google is still adding you. Wait 10 minutes and tap the pink button again.', btn: 'Become a tester', href: OPTIN, ev: 'android_optin' },
-      3: { title: 'Install Herae', lines: ['Tap the pink button. Google Play opens.', 'Tap <strong>Install</strong>.', 'When it’s done, tap <strong>Open</strong>, then sign in or make a free account.'],
-           fine: 'Play says “Item not found”? Google is still adding you. Wait 10 minutes and tap the pink button again. Play may call the app “app.herae.android” for now. That’s Herae.', btn: 'Install Herae', href: STORE, ev: 'android_install' },
+      3: { title: 'Install Herae', lines: ['Tap the pink button. Google Play opens.', 'Tap <strong>Install</strong>.', 'When it’s done, tap <strong>Open</strong>. Sign in, or make a free account. That’s it.'],
+           fine: 'Play says “Item not found”? Google is still adding you. Wait 10 minutes and tap the pink button again.', btn: 'Install Herae', href: STORE, ev: 'android_install' },
     };
     const card = (head, html) => { body.innerHTML = `<div class="an-card an-step">${head ? `<p class="an-count">${head}</p>` : ''}${html}</div>`; };
     const back = (n) => { const b = document.getElementById('anBack'); if (b) b.onclick = () => { save(n); render(); }; };
