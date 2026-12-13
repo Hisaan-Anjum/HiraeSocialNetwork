@@ -9,6 +9,7 @@
     back: ['What kept you two away from movie nights?', ['We just haven’t had the time', 'Something didn’t work last time', 'The free time ran out', 'We use something else now']],
     waiting: ['Your partner hasn’t joined yet. What’s in the way?', ['They haven’t seen the link', 'They’re on a phone', 'Setting it up is confusing', 'We haven’t picked a time']],
     device: ['Where will you two watch?', ['On laptops', 'On Android phones', 'On iPhones']],
+    tester: ['Have an Android phone?', ['Yes, I’ll help', 'I have an iPhone', 'Not right now']],
     plus_back: ['What’s kept you two from watching lately?', ['We’ve just been busy', 'Something didn’t work last time', 'We forgot Herae was there', 'We’re thinking of cancelling']],
   };
   var auth = null; try { auth = JSON.parse(localStorage.getItem('moments_auth') || 'null'); } catch (e) { /* no storage */ }
@@ -28,6 +29,7 @@
     if (q === 'plus_back') return (p ? 'You and ' + p : 'You') + ' have Plus, but your last night was ' + esc(when(r.since)) + '. What’s kept you from watching?';
     if (q === 'waiting') return 'You sent your invite on ' + esc(when(r.since)) + ' and nobody has joined yet. What’s in the way?';
     if (q === 'device') return 'You signed up on your phone. Where will you two watch?';
+    if (q === 'tester') return 'Google won’t put Herae’s Android app on Play for everyone until a few people have tested it for two weeks. Have an Android phone? It takes two minutes.';
     return esc(Q[q][0]);
   }
   function show(q, r) {
@@ -51,6 +53,7 @@
       b.onclick = function () {
         var a = Number(b.getAttribute('data-a'));
         api('/api/analytics/event', { method: 'POST', body: JSON.stringify({ name: 'ask_answer', props: { q: q, a: a } }) });
+        if (q === 'tester' && a === 1) { setTimeout(function () { location.href = '/android?utm_source=ask'; }, 300); return; }   // straight to the steps
         box.innerHTML = '<button type="button" class="hx" aria-label="Close">×</button><h3>Thank you. Anything to add? (optional)</h3>'
           + '<textarea maxlength="400" aria-label="Anything to add"></textarea><button type="button" class="hs">Send</button><p>We read every one.</p>';
         box.querySelector('.hx').onclick = function () { box.remove(); };
@@ -64,7 +67,7 @@
   }
   var me = document.currentScript && document.currentScript.getAttribute('data-ask');
   // the server decides (it knows who hit the limit and who already pays); a pricing page waits while they read the prices
-  var go = function () { api('/api/ask/next').then(function (r) { if (r && r.q && (!me || r.q === me)) show(r.q, r); }).catch(function () {}); };
+  var go = function () { api('/api/ask/next').then(function (r) { if (r && r.q && (!me || r.q === me) && !(r.q === 'tester' && /^\/android/.test(location.pathname))) show(r.q, r); }).catch(function () {}); };
   var wait = me ? 8000 : 1500;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(go, wait); }); else setTimeout(go, wait);
 })();
