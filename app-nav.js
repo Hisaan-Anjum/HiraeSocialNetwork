@@ -578,7 +578,10 @@
     const onDiscover = page === 'social.html';
     // Your own profile holds Download my data, Sign out everywhere and Delete account: those are never behind a question.
     const ownProfile = page === 'user.html' && new URLSearchParams(location.search).get('u') === (getAuth() || {}).username;
-    if (st.setupFirst && !skipped && !partyLink && !filmPage && !ownProfile && !pushAsk && page !== 'watch-profile.html' && !(st.chosen === 'meet' && st.step === 'discovery_off' && onDiscover)) {
+    // Paying, the app and help are never behind the question (12-13: a Russian test account opening pricing.html from the
+    // paywall landed on the choice screen instead of the ruble price)
+    const neverGated = ['pricing.html', 'upgrade.html', 'billing.html', 'android.html', 'help.html'].includes(page);
+    if (st.setupFirst && !skipped && !partyLink && !filmPage && !ownProfile && !pushAsk && !neverGated && page !== 'watch-profile.html' && !(st.chosen === 'meet' && st.step === 'discovery_off' && onDiscover)) {
       location.replace(st.chosen === 'meet' ? (st.step === 'discovery_off' ? 'social.html#discover' : 'watch-profile.html?start=public&meet=1') : 'watch-profile.html?start=public&gate=1');
       return;
     }
