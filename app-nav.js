@@ -516,21 +516,6 @@
     go.onclick = () => { if (typeof trackEvent === 'function') trackEvent('connect_nudge', { step: 'android', action: 'open' }); location.href = '/android?utm_source=topbar'; };
     bar.querySelector('.an-push-acts').append(go);
     document.body.prepend(bar); keepTop(bar);
-    // One tap (founder 12-13 "aggressively"; 24 Android sign-ups in 30 d, 1 asked): the Google account they signed up with
-    // is shown, and only a tap sends it to Play's tester list. Asked already → the bar says where they are, or installs.
-    const st = await apiRequest('/api/android/access').catch(() => null);
-    const txt = bar.querySelector('.an-push-txt span');
-    if (st && st.added && st.link) { go.textContent = 'Install'; go.onclick = () => { location.href = st.link; }; txt.textContent = 'You’re in. Install Herae from Google Play.'; }
-    else if (st && st.asked) { go.textContent = 'See status'; txt.textContent = 'Adding you to the app now. It takes about five minutes.'; }
-    else if (st && st.suggest) {
-      txt.textContent = `One tap: we add ${st.suggest} to the app on Google Play.`;
-      go.onclick = async () => {
-        if (typeof trackEvent === 'function') trackEvent('connect_nudge', { step: 'android', action: 'open' });
-        go.disabled = true; go.textContent = 'Adding…';
-        try { await apiRequest('/api/android/access', { method: 'POST', body: JSON.stringify({ gmail: st.suggest }) }); location.href = '/android?utm_source=onetap'; }
-        catch (e) { location.href = '/android?utm_source=topbar'; }
-      };
-    }
     const browse = document.querySelector('.an-connect[data-step="browse"]'); if (browse) browse.remove();   // one bar, not two
     if (typeof trackEvent === 'function') trackEvent('connect_nudge', { step: 'android', action: 'shown' });
   }
