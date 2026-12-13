@@ -20,7 +20,12 @@
   .an-card { background: var(--surface-post, var(--h-surface)); border: 1px solid var(--card-line, var(--h-line)); border-radius: 20px; padding: 18px; margin: 0 0 14px; }
   .an-card h2 { margin: 0 0 8px; font-size: 17px; }
   .an-card p { margin: 0 0 10px; font-size: 15px; line-height: 1.5; }
-  .an-devices { font-size: 14.5px; line-height: 1.5; }
+  .an-count { margin: 0 0 4px !important; font-size: 13px !important; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #D61F69; }
+  .an-step h2 { font-size: 22px !important; margin: 0 0 12px !important; }
+  .an-step ol { font-size: 16.5px; line-height: 1.6; margin-bottom: 16px; }
+  .an-back { display: block; margin: 6px auto 0; background: none; border: 0; color: var(--h-text-3); font-size: 14px; text-decoration: underline; cursor: pointer; padding: 8px; }
+  .an-qr { width: 200px; margin: 8px auto 4px; background: #fff; border-radius: 12px; padding: 6px; }
+  .an-qr svg { display: block; width: 100%; height: auto; }
   .an-fine { font-size: 13px; color: var(--h-text-3); margin: 8px 0 12px; line-height: 1.45; }
   .an-btn { display: inline-flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box; padding: 13px 16px; border-radius: 999px; border: 0;
     background: #D61F69; color: #fff; font-size: 16px; font-weight: 700; text-decoration: none; cursor: pointer; }
@@ -36,7 +41,6 @@
     <section class="an" aria-labelledby="anTitle">
       <h1 id="anTitle">Herae for Android</h1>
       <p class="an-lead">The film plays on both phones at the same second, with your call and chat floating over it, in Netflix, YouTube and the other apps you already use.</p>
-      <div class="an-card an-devices" id="anDevices">You and your partner can each watch on an Android phone or on a laptop in Chrome, so a phone and a laptop work together too. <strong>Herae for iPhone is coming soon</strong>; until then, someone with an iPhone can join from a laptop.</div>
       <div id="anBody"><div class="h-skeleton" style="height:200px" aria-hidden="true"></div></div>
     </section>
   </main>
@@ -48,27 +52,81 @@
     const body = document.getElementById('anBody');
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-    // Founder 12-13: Play's closed test opens to the Google Group, so anyone can let themselves in — no asking, no wait.
+    // Founder 12-13: one step at a time, only the one needed now, for people who aren't technical. Play's closed test
+    // is open to a Google Group anyone can join. Google doesn't tell us who joined, so a step counts as done when it's
+    // tapped (remembered on this phone); "Go back a step" is always there. Signed in with the app → straight to the partner.
     const GROUP = 'https://groups.google.com/g/herae-android-testers', OPTIN = 'https://play.google.com/apps/testing/app.herae.android';
+    const STORE = 'https://play.google.com/store/apps/details?id=app.herae.android', PAGE = 'https://herae.app/android';
+    const android = /Android/i.test(navigator.userAgent);
+    const KEY = 'herae_droid_step';
+    const saved = () => { try { return Number(localStorage.getItem(KEY)) || 1; } catch (e) { return 1; } };
+    const save = (n) => { try { localStorage.setItem(KEY, String(n)); } catch (e) { /* stays on this step */ } };
     const tap = (step) => { try { trackEvent('connect_nudge', { step, action: 'open' }); } catch (e) { /* page still works */ } };
-    const show = (st) => {
-      if (st && st.public) {   // the app is public on Play (server/src/android-access.js checks): no steps, for anyone
-        body.innerHTML = `<div class="an-card"><h2>Get Herae for Android</h2><p>It’s on Google Play. Install it, open it and sign in with your Herae account (or make one in the app).</p>
-          <a class="an-btn" href="${esc(st.link)}" target="_blank" rel="noopener">Get it on Google Play</a></div>`;
+    const STEPS = {
+      1: { title: 'Join the Herae testers', lines: ['Tap the pink button. A Google page opens.', 'On it, tap the blue <strong>Join group</strong> button. If it asks for a name, just tap <strong>Join group</strong> again.', 'Then come back to this page.'],
+           fine: 'If Google asks you to sign in, use the same Google account as the Play Store on this phone.', btn: 'Open the testers page', href: GROUP, ev: 'android_group' },
+      2: { title: 'Say yes to testing', lines: ['Tap the pink button.', 'On the page that opens, tap <strong>Become a tester</strong>.', 'Then come back to this page.'],
+           fine: 'If it says the app isn’t available, wait one minute and tap the pink button again.', btn: 'Become a tester', href: OPTIN, ev: 'android_optin' },
+      3: { title: 'Install Herae', lines: ['Tap the pink button. Google Play opens.', 'Tap <strong>Install</strong>.', 'When it’s done, open Herae and sign in, or make a free account.'],
+           fine: 'Play may show the name “app.herae.android” for now. That’s Herae.', btn: 'Install Herae', href: STORE, ev: 'android_install' },
+    };
+    const card = (head, html) => { body.innerHTML = `<div class="an-card an-step">${head ? `<p class="an-count">${head}</p>` : ''}${html}</div>`; };
+    const back = (n) => { const b = document.getElementById('anBack'); if (b) b.onclick = () => { save(n); render(); }; };
+    const partner = () => {
+      card('Last step', `<h2>Now your partner</h2><p>They need Herae on their phone too. Send them this page: it shows them the same steps, one at a time.</p>
+        <button class="an-btn" id="anShare" type="button">Send it to my partner</button>
+        <p class="an-fine" id="anShared" role="status"></p>
+        <p class="an-fine">Partner on an iPhone? They can join from a laptop in Chrome instead.</p>
+        <button class="an-back" id="anBack" type="button">Go back a step</button>`);
+      back(3);
+      document.getElementById('anShare').onclick = async () => {
+        tap('android_partner');
+        const url = PAGE + '?utm_source=partner', text = 'Get Herae on your phone so we can watch together. It takes two minutes:';
+        try { if (navigator.share) { await navigator.share({ title: 'Herae', text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+        try { await navigator.clipboard.writeText(`${text} ${url}`); document.getElementById('anShared').textContent = 'Link copied. Paste it in your chat with them.'; }
+        catch (e) { document.getElementById('anShared').textContent = `Send them this link: ${url}`; }
+      };
+    };
+    const render = (st) => {
+      if (st && st.public) {   // the app is public on Play (server/src/android-access.js checks): one step, for anyone
+        card('', `<h2>Get Herae for Android</h2><p>Tap the button, then tap <strong>Install</strong>. Open Herae and sign in, or make a free account.</p>
+          <a class="an-btn" href="${esc(st.link)}" target="_blank" rel="noopener">Install Herae</a>`);
         return;
       }
-      body.innerHTML = `<div class="an-card"><h2>Get early access</h2>
-        ${apple ? '<p>You’re on an iPhone: the app is for Android phones. Do these on your Android phone.</p>' : '<p>Three taps on your Android phone, with the Google account you use on Google Play:</p>'}
-        <ol><li>Join the testers group: tap <strong>Join group</strong>. Nobody posts there and nobody sees who’s in it.</li>
-        <li>Tap <strong>Become a tester</strong>.</li>
-        <li>Install it from Google Play, then sign in with your Herae account (or make one in the app). Until Google’s review finishes, Play may show it as “app.herae.android”; that’s Herae.</li></ol>
-        <a class="an-btn" id="anGroup" href="${GROUP}" target="_blank" rel="noopener">1. Join the testers group</a>
-        <a class="an-btn" id="anOptin" href="${OPTIN}" target="_blank" rel="noopener" style="margin-top:10px">2. Become a tester and install</a>
-        <p class="an-fine">If step 2 says the app isn’t available to you, wait a minute after joining the group and open it again.</p></div>`;
-      document.getElementById('anGroup').addEventListener('click', () => tap('android_group'));
-      document.getElementById('anOptin').addEventListener('click', () => tap('android_install'));
+      if (apple) {
+        card('', `<h2>Herae isn’t on iPhone yet</h2><p>It’s coming soon. Until then you can join from a laptop in Chrome at herae.app, and your partner can use an Android phone or a laptop.</p>
+          <p>If your partner has an Android phone, send them this page.</p><button class="an-btn" id="anShare" type="button">Send it to my partner</button><p class="an-fine" id="anShared" role="status"></p>`);
+        document.getElementById('anShare').onclick = async () => { tap('android_partner'); const url = PAGE + '?utm_source=partner';
+          try { if (navigator.share) return void await navigator.share({ title: 'Herae', url }); } catch (e) { return; }
+          try { await navigator.clipboard.writeText(url); document.getElementById('anShared').textContent = 'Link copied. Paste it in your chat with them.'; } catch (e) { document.getElementById('anShared').textContent = url; } };
+        return;
+      }
+      if (!android) {   // a laptop: the app goes on the phone, so the first step is getting this page there
+        card('', `<h2>Open this on your Android phone</h2><p>Point your phone’s camera at this code and tap the link that appears.</p>
+          <div id="anQr" class="an-qr" aria-label="QR code for herae.app/android"></div><p class="an-fine">Or type <strong>herae.app/android</strong> into your phone’s browser.</p>`);
+        const s = document.createElement('script'); s.src = '/qrcode-generator.js';
+        s.onload = () => { const q = window.qrcode(0, 'M'); q.addData(PAGE + '?utm_source=qr'); q.make(); document.getElementById('anQr').innerHTML = q.createSvgTag({ cellSize: 5, margin: 2, scalable: true }); };
+        document.head.appendChild(s);
+        return;
+      }
+      const n = saved();
+      if (n > 3) return partner();
+      const d = STEPS[n];
+      card(`Step ${n} of 3`, `<h2>${d.title}</h2><ol>${d.lines.map((l) => `<li>${l}</li>`).join('')}</ol>
+        <a class="an-btn" id="anGo" href="${d.href}" target="_blank" rel="noopener">${d.btn}</a>
+        <p class="an-fine">${d.fine}</p>
+        ${n > 1 ? '<button class="an-back" id="anBack" type="button">Go back a step</button>' : ''}`);
+      back(n - 1);
+      // tapped = done; the next step is waiting when they come back from Google's page
+      document.getElementById('anGo').addEventListener('click', () => { tap(d.ev); save(n + 1); setTimeout(render, 1500); });
     };
-    show(await apiRequest('/api/android/public').catch(() => null));
+    const auth = getAuth();
+    const pub = await apiRequest('/api/android/public').catch(() => null);
+    if (!(pub && pub.public) && auth && android) {
+      const app = await apiRequest('/api/push/app-installed').catch(() => null);
+      if (app && app.installed) save(4);   // signed in on the app already: only the partner is left
+    }
+    render(pub);
   })();
   </script>
 </body>
