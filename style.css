@@ -4425,3 +4425,8 @@ html, body { overflow-x: clip; }   /* the safety net; the rules below fix the ca
 .post-card .pc-friend { width: 32px; height: 32px !important; padding: 0; gap: 0; justify-content: center; flex: none; }
 .post-card .pc-friend.is-ask { background: var(--accent, #d61f69); color: #fff; border-color: transparent; }
 .pc-aud, .pc-sub time, .pc-rising { white-space: nowrap; }
+/* 12-13 (founder: "fix the name once and for all"): the @handle lives on the second line with the time, so the name keeps
+   its room on the first; the name shrinks last, tags and buttons never squeeze it to "Mi…" */
+.pc-name > .user-link { flex: 1 1 auto; min-width: 3.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-name > .herae-tag, .pc-name > .pc-supporter { flex: none; }
+.pc-sub .pc-handle { font-size: inherit; }
