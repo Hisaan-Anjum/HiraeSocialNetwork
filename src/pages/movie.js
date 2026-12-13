@@ -10,7 +10,7 @@ import { renderErrorState } from '../components/skeleton.js';
 import { attachCarouselHandlers } from '../components/carousel.js';
 // The hero/body markup lives in components/movieDetail.js so this page and the
 // watchlist's movie modal render the identical view from one definition.
-import { renderMovieDetail } from '../components/movieDetail.js';
+import { renderMovieDetail, renderSimilarGrid } from '../components/movieDetail.js';
 import { initSearch } from '../components/search.js';
 import { mountComposer } from '../components/composer.js';
 import { renderPostCard, attachPostCardHandlers } from '../components/postCard.js';
@@ -55,7 +55,7 @@ async function mountReviews(film) {
     placeholder: `What did you think of ${film.title}?`, onPosted: (post) => { list.querySelector('.frs-empty')?.remove(); list.insertAdjacentHTML('afterbegin', renderPostCard(post)); } });
   const page = async (first) => {
     more.hidden = true;
-    const r = await window.getFilmPosts(film, first ? null : cursor);
+    const r = await window.getFilmPosts(film, first ? null : cursor, first ? 5 : 10);   // the top 5 first (founder 12-13), then 10 at a time
     cursor = r.nextCursor;
     if (first && r.summary) {
       sec.querySelector('.frs-sum').innerHTML = r.summary.rated ? `${renderStars(Math.round(r.summary.avg), { size: 'sm' })} <b>${escapeHtml(r.summary.avg)}</b> · ${r.summary.rated} rating${r.summary.rated === 1 ? '' : 's'}` : '';
@@ -73,6 +73,26 @@ async function mountReviews(film) {
   if (location.hash === '#reviews') sec.scrollIntoView({ block: 'start' });
 }
 
+// "You might also watch together" after the reviews: ranked for this person by the server, 12 at a time as they scroll.
+function mountSimilar(id, first, next) {
+  if (!first || !first.length) return;
+  const sec = document.createElement('section'); sec.className = 'movie-similar';
+  sec.innerHTML = renderSimilarGrid(first) + '<div class="sim-more" aria-hidden="true"></div>';
+  contentEl.appendChild(sec);
+  const grid = sec.querySelector('.movie-similar-grid'), end = sec.querySelector('.sim-more');
+  let busy = false;
+  const more = async () => {
+    if (busy || next == null) return; busy = true;
+    try {
+      const r = await apiRequest(`/api/recommendations/${encodeURIComponent(id)}/similar?offset=${next}`);
+      const tmp = document.createElement('div'); tmp.innerHTML = renderSimilarGrid(r.similar || []);
+      tmp.querySelectorAll('.movie-similar-card').forEach((c) => grid.appendChild(c));
+      next = r.next;
+    } catch (e) { next = null; } finally { busy = false; }
+  };
+  if ('IntersectionObserver' in window) new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) more(); }, { rootMargin: '600px 0px' }).observe(end);
+}
+
 async function load() {
   const id = getId();
   const byTitle = (new URLSearchParams(window.location.search).get('title') || '').trim().slice(0, 120);
@@ -87,7 +107,8 @@ async function load() {
     return;
   }
   try {
-    const { recommendation: rec, similar } = await getRecommendationById(id);
+    const res = await getRecommendationById(id);
+    const { recommendation: rec, similar } = res;
     document.title = `${rec.title} — Herae Memories`;
     // A watchlist belongs to a relationship, so from here — a page that isn't
     // about any one contact — adding has to ask who it's for.
@@ -97,7 +118,7 @@ async function load() {
         ${(rec.watchLinks || []).length ? `<button class="btn btn-ghost" id="movieFindOn">${icon('play', 16)} Find it on…</button>` : ''}
         <span class="movie-modal-msg" id="movieActionMsg"></span>
       </div>`;
-    contentEl.innerHTML = renderMovieDetail(rec, { similar, actionsHtml });
+    contentEl.innerHTML = renderMovieDetail(rec, { similar: [], actionsHtml });   // reviews come first, then the recommendations (founder 12-13)
     if ((rec.watchLinks || []).length) import('../watchlist/providers.js').then((m) => m.refreshAvailability(rec, contentEl)).catch(() => {});
 
     // "Add to…" (founder 10-23): a shared watchlist, a suggestion in a chat, or my own watchlist.
@@ -113,6 +134,7 @@ async function load() {
       openWatchPicker(rec, { onPick: (link) => window.open(link.url, '_blank', 'noopener') });
     });
     mountReviews({ id: rec.id, title: rec.title, year: rec.releaseYear || null, posterUrl: rec.posterUrl || null }).catch(() => {});
+    mountSimilar(rec.id, similar, res.similarNext);
   } catch (err) {
     contentEl.innerHTML = renderErrorState(escapeHtml(err.message));
   }
