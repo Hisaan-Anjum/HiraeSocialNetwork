@@ -4430,3 +4430,15 @@ html, body { overflow-x: clip; }   /* the safety net; the rules below fix the ca
 .pc-name > .user-link { flex: 1 1 auto; min-width: 3.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pc-name > .herae-tag, .pc-name > .pc-supporter { flex: none; }
 .pc-sub .pc-handle { font-size: inherit; }
+/* Film page "Recommendations" (founder 12-13): fixed height, scrolls inside, a scroll bar always on the right, side margins */
+.movie-recs { max-width: 900px; margin: 28px auto 8px; padding: 0 16px; }
+.movie-recs .recs-title { font-size: 20px; margin: 0 0 12px; }
+.movie-recs .recs-box { max-height: min(70vh, 640px); overflow-y: scroll; padding: 4px 12px 4px 4px; border-radius: 16px; border: 1px solid var(--line, rgba(148,163,184,.25));
+  scrollbar-width: thin; scrollbar-color: #D61F69 rgba(148,163,184,.18); overscroll-behavior: contain; }
+.movie-recs .recs-box::-webkit-scrollbar { width: 6px; }
+.movie-recs .recs-box::-webkit-scrollbar-track { background: rgba(148,163,184,.18); border-radius: 6px; }
+.movie-recs .recs-box::-webkit-scrollbar-thumb { background: #D61F69; border-radius: 6px; }
+.movie-recs .movie-similar-grid { padding: 8px; }
+.reviews-jump { position: fixed; right: 16px; bottom: 92px; z-index: 50; display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border: 0; border-radius: 999px;
+  background: #D61F69; color: #fff; font: 700 14px/1 "DM Sans", system-ui, sans-serif; box-shadow: 0 8px 24px rgba(214,31,105,.35); cursor: pointer; }
+.reviews-jump[hidden] { display: none; }

@@ -73,13 +73,16 @@ async function mountReviews(film) {
   if (location.hash === '#reviews') sec.scrollIntoView({ block: 'start' });
 }
 
-// "You might also watch together" after the reviews: ranked for this person by the server, 12 at a time as they scroll.
+// "Recommendations" (founder 12-13): a fixed-height box with side margins that scrolls by itself, a scroll bar always
+// shown on the right, ranked for this person by the server and loading 12 more as they near the end of the box. The
+// reviews come after it; a floating "Reviews" button takes them straight there.
 function mountSimilar(id, first, next) {
   if (!first || !first.length) return;
-  const sec = document.createElement('section'); sec.className = 'movie-similar';
-  sec.innerHTML = renderSimilarGrid(first) + '<div class="sim-more" aria-hidden="true"></div>';
+  const sec = document.createElement('section'); sec.className = 'movie-recs';
+  sec.innerHTML = '<h2 class="recs-title">Recommendations</h2><div class="recs-box" tabindex="0" aria-label="Recommended films, scrolls">'
+    + renderSimilarGrid(first).replace(/<div class="movie-similar-title">[\s\S]*?<\/div>/, '') + '<div class="sim-more" aria-hidden="true"></div></div>';
   contentEl.appendChild(sec);
-  const grid = sec.querySelector('.movie-similar-grid'), end = sec.querySelector('.sim-more');
+  const box = sec.querySelector('.recs-box'), grid = sec.querySelector('.movie-similar-grid'), end = sec.querySelector('.sim-more');
   let busy = false;
   const more = async () => {
     if (busy || next == null) return; busy = true;
@@ -90,7 +93,17 @@ function mountSimilar(id, first, next) {
       next = r.next;
     } catch (e) { next = null; } finally { busy = false; }
   };
-  if ('IntersectionObserver' in window) new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) more(); }, { rootMargin: '600px 0px' }).observe(end);
+  if ('IntersectionObserver' in window) new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) more(); }, { root: box, rootMargin: '0px 0px 400px 0px' }).observe(end);
+}
+
+// The floating "Reviews ↓" button: shown until the reviews are on screen, one tap scrolls to them.
+function mountReviewsJump() {
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'reviews-jump'; btn.innerHTML = `${icon('star', 16)} Reviews <span aria-hidden="true">↓</span>`;
+  btn.addEventListener('click', () => document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  document.body.appendChild(btn);
+  const watch = () => { const r = document.getElementById('reviews'); if (!r) return setTimeout(watch, 300);
+    if ('IntersectionObserver' in window) new IntersectionObserver((es) => { btn.hidden = es.some((e) => e.isIntersecting); }).observe(r); };
+  watch();
 }
 
 async function load() {
@@ -118,7 +131,7 @@ async function load() {
         ${(rec.watchLinks || []).length ? `<button class="btn btn-ghost" id="movieFindOn">${icon('play', 16)} Find it on…</button>` : ''}
         <span class="movie-modal-msg" id="movieActionMsg"></span>
       </div>`;
-    contentEl.innerHTML = renderMovieDetail(rec, { similar: [], actionsHtml });   // reviews come first, then the recommendations (founder 12-13)
+    contentEl.innerHTML = renderMovieDetail(rec, { similar: [], actionsHtml });   // recommendations and reviews are mounted below
     if ((rec.watchLinks || []).length) import('../watchlist/providers.js').then((m) => m.refreshAvailability(rec, contentEl)).catch(() => {});
 
     // "Add to…" (founder 10-23): a shared watchlist, a suggestion in a chat, or my own watchlist.
@@ -133,8 +146,9 @@ async function load() {
       const { openWatchPicker } = await import('../watchlist/providers.js');
       openWatchPicker(rec, { onPick: (link) => window.open(link.url, '_blank', 'noopener') });
     });
+    mountSimilar(rec.id, similar, res.similarNext);   // recommendations first, then the reviews (founder 12-13)
     mountReviews({ id: rec.id, title: rec.title, year: rec.releaseYear || null, posterUrl: rec.posterUrl || null }).catch(() => {});
-    mountSimilar(rec.id, similar, res.similarNext);
+    mountReviewsJump();
   } catch (err) {
     contentEl.innerHTML = renderErrorState(escapeHtml(err.message));
   }
