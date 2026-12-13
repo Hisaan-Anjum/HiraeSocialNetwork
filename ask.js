@@ -18,7 +18,17 @@
   };
   var snoozed = function (q) { try { return Date.now() - Number(localStorage.getItem('herae_ask_' + q) || 0) < 3 * 864e5; } catch (e) { return false; } };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  function show(q) {
+  // worded with this person's own details from the server (founder 12-13: "specific to each user")
+  var when = function (iso) { try { return new Date(iso + 'T12:00:00Z').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); } catch (e) { return iso; } };
+  function title(q, r) {
+    var p = r.partner ? esc(r.partner) : '';
+    if (q === 'paywall') return (p ? 'You and ' + p + ' used this month’s free time. ' : 'You’ve used this month’s free time. ') + 'What’s stopping you from upgrading?';
+    if (q === 'back') return (p ? 'You and ' + p : 'You') + ' haven’t had a movie night since ' + esc(when(r.since)) + '. What kept you away?';
+    if (q === 'waiting') return 'You sent your invite on ' + esc(when(r.since)) + ' and nobody has joined yet. What’s in the way?';
+    if (q === 'device') return 'You signed up on your phone. Where will you two watch?';
+    return esc(Q[q][0]);
+  }
+  function show(q, r) {
     var d = Q[q]; if (!d || snoozed(q) || document.getElementById('heraeAsk')) return;
     var css = document.createElement('style');
     css.textContent = '.hask{position:fixed;left:12px;right:12px;bottom:84px;z-index:9998;max-width:460px;margin:0 auto;background:#fff;color:#1a1020;border-radius:18px;'
@@ -29,7 +39,7 @@
       + '.hask .hs{background:#D61F69;color:#fff;border-color:#D61F69;text-align:center;font-weight:700}.hask p{margin:0;font-size:14px;color:#6b5f73}';
     document.head.appendChild(css);
     var box = document.createElement('div'); box.className = 'hask'; box.id = 'heraeAsk'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'A quick question');
-    box.innerHTML = '<button type="button" class="hx" aria-label="Not now">×</button><h3>' + esc(d[0]) + '</h3>'
+    box.innerHTML = '<button type="button" class="hx" aria-label="Not now">×</button><h3>' + title(q, r || {}) + '</h3>'
       + d[1].map(function (a, i) { return '<button type="button" data-a="' + (i + 1) + '">' + esc(a) + '</button>'; }).join('');
     document.body.appendChild(box);
     box.querySelector('.hx').onclick = function () { try { localStorage.setItem('herae_ask_' + q, String(Date.now())); } catch (e) { /* fine */ } box.remove(); };
@@ -50,7 +60,7 @@
   }
   var me = document.currentScript && document.currentScript.getAttribute('data-ask');
   // the server decides (it knows who hit the limit and who already pays); a pricing page waits while they read the prices
-  var go = function () { api('/api/ask/next').then(function (r) { if (r && r.q && (!me || r.q === me)) show(r.q); }).catch(function () {}); };
+  var go = function () { api('/api/ask/next').then(function (r) { if (r && r.q && (!me || r.q === me)) show(r.q, r); }).catch(function () {}); };
   var wait = me ? 8000 : 1500;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(go, wait); }); else setTimeout(go, wait);
 })();
