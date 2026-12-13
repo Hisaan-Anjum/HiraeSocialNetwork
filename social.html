@@ -981,9 +981,12 @@
         const p = await apiRequest(`/api/chats/${id}/messages?before=${oldest}`); addPage(p.messages, true); older.hidden = !p.hasMore; } }, 'Show older messages');
       v.classList.add('c-view');
       const granted = (await photosOf(other)).grantedByMe;
+      const openWho = () => { location.href = `user.html?u=${encodeURIComponent(other)}`; };   // their page decides what this viewer may see
       const head = el('div', { class: 'c-head' },
-        el('a', { class: 'hb hb-quiet c-back', href: '#chats', 'aria-label': 'Back to chats' }, ic('arrowLeft', 22)), (() => { const a = photoAvatar(other, { name: otherName, avatarUrl: page.withAvatar }); a.style.cursor = 'pointer'; a.onclick = () => showPhotos(other, otherName); return a; })(),
-        el('div', { class: 'c-who' }, el('h1', { class: 'sr-only' }, `Chat with ${otherName}`), el('b', { 'aria-hidden': 'true' }, otherName), el('span', {}, page.relation === 'match' ? 'Match' : page.relation === 'friends' ? 'Friend' : page.request ? 'Message request' : '')),
+        el('a', { class: 'hb hb-quiet c-back', href: '#chats', 'aria-label': 'Back to chats' }, ic('arrowLeft', 22)), // founder 12-13: the picture opens their photos, the name opens their Herae page
+        (() => { const a = photoAvatar(other, { name: otherName, avatarUrl: page.withAvatar }); a.style.cursor = 'pointer'; a.onclick = () => showPhotos(other, otherName); return a; })(),
+        (() => { const w = el('div', { class: 'c-who', role: 'link', tabindex: '0', 'aria-label': `${otherName}: open their page`, style: 'cursor:pointer' }, el('h1', { class: 'sr-only' }, `Chat with ${otherName}`), el('b', { 'aria-hidden': 'true' }, otherName), el('span', {}, page.relation === 'match' ? 'Match' : page.relation === 'friends' ? 'Friend' : page.request ? 'Message request' : ''));
+          w.onclick = openWho; w.onkeydown = (e) => { if (e.key === 'Enter') openWho(); }; return w; })(),
         moreMenu([['See their photos', () => showPhotos(other, otherName)],
           ...(page.withPage ? [['See their Herae page', () => { location.href = `user.html?u=${encodeURIComponent(other)}`; }]] : []),
           [granted ? 'Stop showing my photos' : 'Show my photos', async () => {
