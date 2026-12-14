@@ -88,7 +88,7 @@ addEventListener('message', (m) => {
 });
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 class HeraeEmbed extends HTMLElement {
-  constructor() { super(); this._paused = true; this._muted = true; this._t = 0; this._d = NaN; this._frac = 0; this._rate = 1; this._ready = false; this._want = 'pause'; this._preload = 'none'; this._meta = false; }
+  constructor() { super(); this._paused = true; this._muted = true; this._t = 0; this._d = NaN; this._frac = 0; this._rate = 1; this._ready = false; this._want = 'pause'; this._preload = 'none'; this._meta = false; this._sentMute = true; }   // the frame starts muted (mute=1)
   connectedCallback() {
     const e = { p: this.dataset.p, id: this.dataset.id, start: Math.floor(num(this.dataset.start)), tall: this.dataset.tall === '1' };
     if (!DRIVEN.has(e.p) || !CHECK[e.p].test(e.id || '')) return;
@@ -104,7 +104,8 @@ class HeraeEmbed extends HTMLElement {
   get paused() { return this._paused; }
   get muted() { return this._muted; }
   set muted(v) {
-    this._muted = !!v; this._cmd(v ? 'mute' : 'unmute');
+    this._muted = !!v; if (!this._ready || this._sentMute === this._muted) return;   // not ready: sent once it is; no change: no command (each one shows YouTube's controls on a phone)
+    this._sentMute = this._muted; this._cmd(v ? 'mute' : 'unmute');
     // unmuting a playing video: the browser may pause it (the tap was ours, not the frame's): play it again, with sound
     if (!v && this._want === 'play') { this._unmutedAt = Date.now(); this._cmd('play'); }
   }
@@ -120,7 +121,7 @@ class HeraeEmbed extends HTMLElement {
   get videoHeight() { return this._e && this._e.tall ? 16 : 9; }
   play() { this._want = 'play'; this._mount(); this._apply(); return Promise.resolve(); }
   pause() { this._want = 'pause'; this._apply(); }
-  load() { if (this._f) { byWindow.delete(this._f.contentWindow); this._f.remove(); this._f = null; } this._ready = false; this._mount(); }
+  load() { if (this._f) { byWindow.delete(this._f.contentWindow); this._f.remove(); this._f = null; } this._ready = false; this._sentMute = true; this._mount(); }
 
   _fire(n) { if (n === 'error' && this._e) UNAVAILABLE.add(`${this._e.p}:${this._e.id}`); this.dispatchEvent(new Event(n)); }
   _mount() {
@@ -147,17 +148,28 @@ class HeraeEmbed extends HTMLElement {
     }
   }
   _apply() {
-    if (!this._ready) return; this._cmd(this._muted ? 'mute' : 'unmute'); this._cmd(this._want);
+    if (!this._ready) return; if (this._sentMute !== this._muted) { this._sentMute = this._muted; this._cmd(this._muted ? 'mute' : 'unmute'); }
+    if (this._want !== this._sentWant) { this._sentWant = this._want; this._cmd(this._want); }   // only a change is sent (each command shows a phone player's controls)
     // a browser won't start a video WITH sound unless it was tapped: then it starts muted, as Instagram does (one tap for sound)
-    clearTimeout(this._mt); if (this._want === 'play' && !this._muted) this._mt = setTimeout(() => {
-      if (this._want === 'play' && this._paused) { this._muted = true; this._cmd('mute'); this._cmd('play'); this._fire('volumechange'); } }, 1500);
+    // (still loading — buffering — is not a refusal: it waits, up to ~6 s)
+    clearTimeout(this._mt); if (this._want === 'play' && !this._muted) { let tries = 0; const check = () => {
+      if (this._want !== 'play' || !this._paused || this._muted) return;
+      if (this._lastState === 3 && tries++ < 3) { this._mt = setTimeout(check, 1500); return; }
+      this._muted = true; this._sentMute = true; this._cmd('mute'); this._cmd('play'); this._fire('volumechange'); };
+      this._mt = setTimeout(check, 1500); }
   }
   _state(s) {   // -1 not started, 0 ended, 1 playing, 2 paused, 3 loading, 5 ready
-    if (s === 1) { const was = this._paused; this._paused = false; this.classList.add('is-live'); if (was) this._fire('play'); this._fire('playing'); }
-    else if (s === 2) {
+    // founder 12-14: nothing but the video and Herae's controls. A platform player shows its own controls for its first seconds of
+    // playing and while paused: the video's picture (and Herae's loader) covers those moments; the live video shows once they're gone.
+    this._lastState = s;
+    if (s === 1 || s === 2 || s === 0) this._sentWant = s === 1 ? 'play' : 'pause';   // what the player really does now
+    if (s === 1) { const was = this._paused; this._paused = false; if (was) this._fire('play'); this._fire('playing');
+      if (was || !this._liveT) { clearTimeout(this._liveT); this.classList.add('is-covering');
+        this._liveT = setTimeout(() => { this.classList.remove('is-covering'); if (!this._paused) this.classList.add('is-live'); }, this._e.p === 'youtube' ? 3200 : 1200); } }
+    else if (s === 2) { clearTimeout(this._liveT); this._liveT = 0; this.classList.remove('is-live', 'is-covering');
       if (this._want === 'play' && Date.now() - (this._unmutedAt || 0) < 1500) {   // paused by the unmute: once more, and if it won't, muted
         if (!this._retried) { this._retried = true; this._cmd('play'); return; }
-        this._muted = true; this._cmd('mute'); this._cmd('play'); this._fire('volumechange'); this._unmutedAt = 0; return;
+        this._muted = true; this._sentMute = true; this._cmd('mute'); this._cmd('play'); this._fire('volumechange'); this._unmutedAt = 0; return;
       }
       this._retried = false; if (!this._paused) { this._paused = true; this._fire('pause'); } }
     else if (s === 3) this._fire('waiting');
@@ -171,7 +183,7 @@ class HeraeEmbed extends HTMLElement {
   _on(d) {
     if (this._e.p === 'youtube') {
       if (d.event === 'onReady' || (d.event === 'initialDelivery' && !this._ready)) {
-        if (!this._ready) { this._ready = true; for (const ev of ['onStateChange', 'onError']) this._post({ event: 'command', func: 'addEventListener', args: [ev], id: 1, channel: 'widget' }); this._fire('canplay'); this._apply(); }
+        if (!this._ready) { this._ready = true; this._sentWant = null; for (const ev of ['onStateChange', 'onError']) this._post({ event: 'command', func: 'addEventListener', args: [ev], id: 1, channel: 'widget' }); this._fire('canplay'); this._apply(); }
       }
       const i = d.info && typeof d.info === 'object' ? d.info : null;
       if (d.event === 'onStateChange') this._state(num(d.info, -9));
@@ -185,7 +197,7 @@ class HeraeEmbed extends HTMLElement {
       return;
     }
     if (d['x-tiktok-player'] !== true) return;
-    if (d.type === 'onPlayerReady') { this._ready = true; this._fire('canplay'); this._apply(); }
+    if (d.type === 'onPlayerReady') { this._ready = true; this._sentWant = null; this._fire('canplay'); this._apply(); }
     else if (d.type === 'onStateChange') this._state(num(d.value, -9));
     else if (d.type === 'onCurrentTime' && d.value && typeof d.value === 'object') { const dur = num(d.value.duration, NaN); this._time(num(d.value.currentTime, NaN), dur); this._frac = 1; }
     else if (d.type === 'onMute') this._muted = !!d.value;
