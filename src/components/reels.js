@@ -67,6 +67,11 @@ const filmHtml = (post) => { const f = post.film; if (!f || !f.title) return '';
 const seenQ = new Set(); let seenT = 0;
 const markSeen = (id) => { if (!id || !window.apiRequest) return; seenQ.add(id); clearTimeout(seenT); seenT = setTimeout(() => { const ids = [...seenQ]; seenQ.clear();
   window.apiRequest('/api/posts/seen', { method: 'POST', body: JSON.stringify({ ids }), keepalive: true }).catch(() => {}); }, 3000); };
+// how much of each reel was watched (the ranking's strongest signal, founder 12-15): the furthest point and the length, sent
+// when the reel is left, in a batch
+const watchQ = []; let watchT = 0;
+const reportWatch = (w) => { if (!w || !w.id || !window.apiRequest || w.max < 300) return; watchQ.push({ id: w.id, ms: Math.round(w.max), dur: Math.round(w.dur || 0) }); clearTimeout(watchT);
+  watchT = setTimeout(() => { const items = watchQ.splice(0, 30); window.apiRequest('/api/posts/watched', { method: 'POST', body: JSON.stringify({ items }), keepalive: true }).catch(() => {}); }, 2000); };
 
 /** Open Reels at this post's video (key: the media url or "platform:id" of the one tapped), or at the top of the ranking. */
 export function openReels(start = null, key = null, { list: only = null } = {}) {   // only: a playlist's posts, in order (Play all)
@@ -89,7 +94,7 @@ export function openReels(start = null, key = null, { list: only = null } = {}) 
   document.body.appendChild(el); document.body.classList.add('rl-open');
   const list = el.querySelector('.rl-list'); attachPlayers(list);
   const release = lockScroll(() => close());
-  function close() { list.querySelectorAll('video').forEach((v) => { v.pause(); v.removeAttribute('src'); v.load(); }); el.remove(); release(); document.body.classList.remove('rl-open');
+  function close() { clearInterval(watchTick); reportWatch(watching); watching = null; list.querySelectorAll('video').forEach((v) => { v.pause(); v.removeAttribute('src'); v.load(); }); el.remove(); release(); document.body.classList.remove('rl-open');
     document.removeEventListener('keydown', keys); if (location.hash === '#reels') history.replaceState(history.state, '', location.pathname + location.search); }
   el.querySelector('.rl-close').onclick = close;
 
@@ -146,8 +151,13 @@ export function openReels(start = null, key = null, { list: only = null } = {}) 
       const v = sl.querySelector('video, herae-embed'); if (!v) return;
       if (on && j === k) { v.muted = !window.heraeSoundOn; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); } else { v.pause(); if (v.currentTime) v.currentTime = 0; } });
     const c = d.querySelector('.rl-count'); if (c) c.textContent = `${k + 1}/${vids.length}`; d.querySelectorAll('.rl-dots i').forEach((x, j) => x.classList.toggle('on', j === k)); };
-  let seenTimer = 0;
+  let seenTimer = 0; let watching = null;
+  const watchTick = setInterval(() => { if (!watching) return; const v = watching.d.querySelector('.rl-slide video, .rl-slide herae-embed'); if (!v) return;
+    const t = (v.currentTime || 0) * 1000, dur = (Number.isFinite(v.duration) ? v.duration : 0) * 1000; if (dur) watching.dur = dur;
+    if (t + 600 < watching.last && watching.last > watching.dur * 0.8) watching.max = watching.dur;   // it came round again: watched to the end
+    watching.max = Math.max(watching.max, t); watching.last = t; }, 500);
   const focus = (i) => {
+    { const d0 = list.children[i]; if (!watching || watching.d !== d0) { reportWatch(watching); watching = d0 && d0._u.post ? { id: d0._u.post.id, d: d0, max: 0, dur: 0, last: 0 } : null; } }
     at = i; [...list.children].forEach((d, k) => { if (Math.abs(k - i) <= 1) { if (k === i) playIn(d, true); else { const sl = d.querySelector('.rl-slide'); mount(sl, vidsOf(d)[0]); const v = sl.querySelector('video, herae-embed'); if (v) v.pause(); d.querySelectorAll('.rl-slide:not(:first-child)').forEach(unmount); } }
       else d.querySelectorAll('.rl-slide').forEach(unmount); });
     clearTimeout(seenTimer); const d = list.children[i]; if (d && d._u.post) seenTimer = setTimeout(() => markSeen(d._u.post.id), 1500);
