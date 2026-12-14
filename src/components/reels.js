@@ -1,26 +1,29 @@
 // reels.js — Reels (founder 12-14: "a section for scrolling reels/videos that only has videos… just like TikTok or Instagram"):
-// every video in the feed — posted clips and linked YouTube / TikTok videos — one at a time, fitted to the screen, scroll or
-// swipe for the next. It starts at the video tapped (or the feed's first), plays with sound, moves on by itself when one ends,
-// and loads more as you go. Everything a post holds is here: its words (links as their names), its poll, its film; comments
-// open in a sheet, as on TikTok. The bottom bar stays; Back closes the sheet, then Reels.
-// Light: only the one in view and its two neighbours hold a player; the rest are pictures.
+// posted clips, linked YouTube / TikTok videos and the moments of your nights, one at a time, fitted to the screen; swipe up for
+// the next post, sideways between a post's own videos. The order is the For-you ranking (server: GET /api/posts/reels — people,
+// taste, engagement, freshness; what you've seen steps back; no one person twice in a row). It starts at the video tapped, plays
+// with sound, moves on by itself when one ends, and loads more as you go. The caption is short ("… more"); "more" and the
+// comments button open one sheet: the whole post (words, poll, film) and its comments. Polls and the film stay on the reel too.
+// The bottom bar stays; Back closes a sheet, then Reels. Light: only the reel in view and its two neighbours hold players.
 'use strict';
 
 import { icon } from '../lib/icons.js';
-import { escapeHtml, formatRelative } from '../lib/util.js';
+import { escapeHtml, formatRelative, sessionDisplayTitle } from '../lib/util.js';
 import { lockScroll } from '../lib/scrollLock.js';
 import { playerControls, attachPlayers, tapVideo } from './videoPlayer.js';
 import { embedsOf, labelOf, UNAVAILABLE } from './embedPlayer.js';
 import { postById, renderPoll } from './postCard.js';
 import { openLinkMenu } from './linkMenu.js';
+import { openSendSheet } from './sendSheet.js';
 
 const DRIVEN = new Set(['youtube', 'tiktok']);
+const CAPTION = 90;   // characters on the reel itself; the rest is one tap away
 const keyOf = (m) => (m.p ? `${m.p}:${m.id}` : m.url);
 const count = (n) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : n ? String(n) : '');
-/** A post's videos as reels: its own clips, then the YouTube / TikTok videos it links (Instagram and Facebook keep their own
- *  player and touches, which a swipe can't pass, so they stay in the post). */
-const reelsOf = (post) => [...(post.media || []).filter((m) => m.kind === 'video'),
-  ...embedsOf(post).filter((e) => DRIVEN.has(e.p) && !UNAVAILABLE.has(`${e.p}:${e.id}`))].map((m) => ({ post, m }));
+/** A post's videos: its own clips, then the YouTube / TikTok videos it links (Instagram and Facebook keep their own player and
+ *  touches, which a swipe can't pass, so they stay in the post). */
+const videosOf = (post) => [...(post.media || []).filter((m) => m.kind === 'video'),
+  ...embedsOf(post).filter((e) => DRIVEN.has(e.p) && !UNAVAILABLE.has(`${e.p}:${e.id}`))];
 
 function player(m) {
   if (m.p) return `<herae-embed data-p="${m.p}" data-id="${m.id}" data-start="${m.start || 0}"${m.tall ? ' data-tall="1"' : ''}></herae-embed>`;
@@ -32,28 +35,51 @@ function poster(m) {
 }
 const avatar = (p, cls = '') => (p.avatarUrl ? `<img class="rl-av ${cls}" src="${escapeHtml(window.mediaUrl(p.avatarUrl))}" alt="">`
   : `<span class="rl-av ${cls}">${escapeHtml((p.displayName || p.username || '?')[0].toUpperCase())}</span>`);
-// the post's words: escaped, each linked video as its coloured name (never the address), #tags as links
-function textHtml(post) {
-  let out = escapeHtml((post.body || '').trim());
-  for (const e of embedsOf(post).filter((x) => x.link)) out = out.split(escapeHtml(e.link)).join(`<span class="pc-vlink pc-vlink-${e.p}" role="button" tabindex="0" data-emb-key="${e.p}:${e.id}">${icon('play', 11)}<b>${escapeHtml(labelOf(e))}</b></span>`);
-  return out.replace(/(^|[\s(>])#([\p{L}\p{N}_]{2,40})/gu, (m, pre, t) => `${pre}<a class="rl-tag" href="tag.html?t=${encodeURIComponent(t.toLowerCase())}">#${t}</a>`).replace(/\n+/g, '<br>');
+const chip = (e) => `<span class="pc-vlink pc-vlink-${e.p}" role="button" tabindex="0" data-emb-key="${e.p}:${e.id}">${icon('play', 11)}<b>${escapeHtml(labelOf(e))}</b></span>`;
+const tags = (h) => h.replace(/(^|[\s(>])#([\p{L}\p{N}_]{2,40})/gu, (m, pre, t) => `${pre}<a class="rl-tag" href="tag.html?t=${encodeURIComponent(t.toLowerCase())}">#${t}</a>`);
+// the post's words as pieces: text, and each linked video as its name (never the address)
+function pieces(post) {
+  const body = (post.body || '').trim(); const es = embedsOf(post).filter((x) => x.link); const out = []; let at = 0;
+  const found = es.map((e) => ({ e, i: body.indexOf(e.link) })).filter((x) => x.i >= 0).sort((a, b) => a.i - b.i);
+  for (const { e, i } of found) { if (i < at) continue; if (i > at) out.push({ s: body.slice(at, i) }); out.push({ e }); at = i + e.link.length; }
+  if (at < body.length) out.push({ s: body.slice(at) });
+  return out;
+}
+const html = (ps) => ps.map((x) => (x.e ? chip(x.e) : tags(escapeHtml(x.s)).replace(/\n+/g, '<br>'))).join('');
+/** The caption on the reel: the first CAPTION characters (a link counts as its name), cut at a word, then "… more". */
+function caption(post) {
+  const ps = pieces(post); let left = CAPTION; const keep = []; let cut = false;
+  for (const x of ps) {
+    const len = x.e ? labelOf(x.e).length : x.s.length;
+    if (len <= left) { keep.push(x); left -= len; continue; }
+    cut = true; if (!x.e && left > 12) { const s = x.s.slice(0, left); keep.push({ s: s.slice(0, Math.max(s.lastIndexOf(' '), left - 12)).replace(/\s+$/, '') }); }
+    break;
+  }
+  return { html: html(keep).replace(/(<br>)+$/, ''), cut };
 }
 const filmHtml = (post) => { const f = post.film; if (!f || !f.title) return '';
   const href = f.id ? `movie.html?id=${f.id}` : `movie.html?title=${encodeURIComponent(f.title)}`;
   return `<a class="rl-film" href="${escapeHtml(href)}">${f.posterUrl ? `<img src="${escapeHtml(window.mediaUrl(f.posterUrl))}" alt="">` : `<span class="rl-film-ph">${icon('film', 18)}</span>`}
     <span class="rl-film-t"><b>${escapeHtml(f.title)}</b>${post.rating ? `<small class="rl-stars" aria-label="${post.rating} out of 5">${'★'.repeat(post.rating)}${'☆'.repeat(5 - post.rating)}</small>` : f.year ? `<small>${escapeHtml(String(f.year))}</small>` : ''}</span>${icon('chevronRight', 16)}</a>`; };
 
-/** Open Reels at this post's video (key: the media url or "platform:id" of the one tapped), or at the feed's first. */
+// what the reels have been shown: told to the server in a batch (the ranking moves on to what's new, as on the feed)
+const seenQ = new Set(); let seenT = 0;
+const markSeen = (id) => { if (!id || !window.apiRequest) return; seenQ.add(id); clearTimeout(seenT); seenT = setTimeout(() => { const ids = [...seenQ]; seenQ.clear();
+  window.apiRequest('/api/posts/seen', { method: 'POST', body: JSON.stringify({ ids }), keepalive: true }).catch(() => {}); }, 3000); };
+
+/** Open Reels at this post's video (key: the media url or "platform:id" of the one tapped), or at the top of the ranking. */
 export function openReels(start = null, key = null) {
   if (document.querySelector('.rl')) return;
   window.heraeSoundOn = true;   // reels play with sound, as TikTok does (opening them was a tap)
-  const items = [], seen = new Set();
-  const add = (post) => { if (!post || seen.has(post.id)) return; seen.add(post.id); for (const r of reelsOf(post)) items.push(r); };
-  if (start) { seen.add(start.id); const all = reelsOf(start); const k = Math.max(0, all.findIndex((r) => keyOf(r.m) === key)); items.push(...all.slice(k)); }
+  const units = [], seen = new Set();   // a unit: a post (one or more videos) or a night's moment
+  const addPost = (post, from = null) => { if (!post || seen.has(post.id)) return; seen.add(post.id); let v = videosOf(post);
+    if (from) { const k = v.findIndex((m) => keyOf(m) === from); if (k > 0) v = [...v.slice(k), ...v.slice(0, k)]; }
+    if (v.length) units.push({ post, videos: v }); };
+  if (start) addPost(start, key);
   const cards = [...document.querySelectorAll('.post-card[data-post-id]')];
   const from = start ? cards.findIndex((c) => Number(c.dataset.postId) === start.id) : -1;
-  for (const c of cards.slice(from + 1)) add(postById(c.dataset.postId));   // the posts already on the page after it, then the feed's pages
-  let cursor = null, more = true, loading = false, at = 0;
+  if (start) for (const c of cards.slice(from + 1, from + 4)) addPost(postById(c.dataset.postId));   // what was just below it on the page, then the ranking
+  let cursor = null, more = true, loading = false, at = 0, moments = null;
 
   const el = document.createElement('div'); el.className = 'rl'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Reels');
   el.innerHTML = `<div class="rl-list"></div>
@@ -66,105 +92,136 @@ export function openReels(start = null, key = null) {
     document.removeEventListener('keydown', keys); if (location.hash === '#reels') history.replaceState(history.state, '', location.pathname + location.search); }
   el.querySelector('.rl-close').onclick = close;
 
-  const shell = (r, i) => {
-    const p = r.post, likes = (p.likes && p.likes.count) || 0, mine = !!(p.likes && p.likes.likedByMe), tall = r.m.tall;
-    const d = document.createElement('section'); d.className = `rl-item${tall ? ' is-tall' : ''}`; d.dataset.i = String(i);
-    d.innerHTML = `<div class="pc-slide is-video rl-slide" role="button" tabindex="0" aria-label="Video ${i + 1}, tap to pause">${poster(r.m)}</div>
-      <div class="rl-shade" aria-hidden="true"></div>
+  const shell = (u, i) => {
+    const d = document.createElement('section'); d.className = 'rl-item'; d.dataset.i = String(i); d._u = u;
+    const vids = u.post ? u.videos : [u.m];
+    const track = `<div class="rl-track">${vids.map((m, k) => `<div class="pc-slide is-video rl-slide" data-k="${k}" role="button" tabindex="0" aria-label="Video ${k + 1} of ${vids.length}, tap to pause">${poster(m)}</div>`).join('')}</div>
+      ${vids.length > 1 ? `<span class="rl-count">1/${vids.length}</span><div class="rl-dots" aria-hidden="true">${vids.map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
+      <div class="rl-shade" aria-hidden="true"></div>`;
+    if (!u.post) {   // a moment of a night: who, which night, and the way to it
+      const s = u.session;
+      d.innerHTML = `${track}<div class="rl-info"><span class="rl-moment">${icon('film', 14)} A moment from your night</span>
+        <p class="rl-text">${escapeHtml(sessionDisplayTitle(s))}</p><a class="rl-film" href="session.html?session=${encodeURIComponent(s.clientSessionId)}"><span class="rl-film-ph">${icon('play', 16)}</span><span class="rl-film-t"><b>Open the night</b></span>${icon('chevronRight', 16)}</a></div>`;
+      return d;
+    }
+    const p = u.post, likes = (p.likes && p.likes.count) || 0, mine = !!(p.likes && p.likes.likedByMe), cap = caption(p);
+    d.innerHTML = `${track}
       <div class="rl-info">
         <a class="rl-who" href="user.html?u=${encodeURIComponent(p.username)}">${avatar(p)}<span>${escapeHtml(p.displayName || p.username)}</span></a>
-        ${p.body && p.body.trim() ? `<p class="rl-text">${textHtml(p)}</p><button type="button" class="rl-more" hidden>more</button>` : ''}
+        ${cap.html ? `<p class="rl-text">${cap.html}${cap.cut ? '<button type="button" class="rl-more">… more</button>' : ''}</p>` : ''}
         <div class="rl-poll">${renderPoll(p.poll)}</div>${filmHtml(p)}
       </div>
       <div class="rl-rail">
         <button type="button" class="rl-act rl-like${mine ? ' is-on' : ''}" aria-pressed="${mine}" aria-label="Like"><span class="rl-ico">${icon('heart', 26)}</span><span class="rl-n">${count(likes)}</span></button>
         <button type="button" class="rl-act rl-cmt" aria-label="Comments"><span class="rl-ico">${icon('chat', 25)}</span><span class="rl-n">${count(p.commentCount || 0)}</span></button>
-        <button type="button" class="rl-act rl-share" aria-label="Share"><span class="rl-ico">${icon('share', 24)}</span><span class="rl-n">Share</span></button>
+        <button type="button" class="rl-act rl-send" aria-label="Send or share"><span class="rl-ico">${icon('send', 24)}</span><span class="rl-n">Send</span></button>
       </div>`;
-    d._r = r; return d;
+    return d;
   };
-  const paint = () => { const have = list.children.length; items.slice(have).forEach((r, k) => list.appendChild(shell(r, have + k)));
-    const e = el.querySelector('.rl-empty'); e.hidden = items.length > 0; if (!more && !items.length) e.innerHTML = '<p>No videos yet. Post one and it shows here.</p>'; };
+  const paint = () => { const have = list.children.length; units.slice(have).forEach((u, k) => list.appendChild(shell(u, have + k)));
+    const e = el.querySelector('.rl-empty'); e.hidden = units.length > 0; if (!more && !units.length) e.innerHTML = '<p>No videos yet. Post one and it shows here.</p>'; };
   async function load() {
-    if (loading || !more || !window.getPostFeed) return; loading = true;
-    try { const r = await window.getPostFeed(cursor); (r.posts || []).forEach(add); cursor = r.nextCursor; more = !!cursor; } catch (e) { more = false; }
-    loading = false; paint(); if (items.length - at < 4 && more) load();
+    if (loading || !more || !window.apiRequest) return; loading = true;
+    try {
+      const r = await window.apiRequest(`/api/posts/reels${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`); cursor = r.nextCursor; more = !!cursor;
+      if (moments === null) { moments = []; try { const f = window.getFeed ? await window.getFeed() : null;   // the moments of your nights (only what you may see), every fourth reel
+        for (const s of (f && (f.sessions || f.items)) || []) for (const m of s.moments || []) if (m.mediaType === 'video' && m.videoUrl) moments.push({ session: s, m: { url: m.videoUrl, posterUrl: m.url } }); } catch (x) { /* none */ } }
+      for (const p of r.posts || []) { addPost(p); if (units.length % 4 === 3 && moments.length) units.push(moments.shift()); }
+    } catch (e) { more = false; }
+    loading = false; paint(); if (units.length - at < 4 && more) load();
   }
 
-  // the one in view plays; its neighbours are ready; everything further has no player at all
-  const mount = (d) => { const sl = d.querySelector('.rl-slide'); if (sl.querySelector('video, herae-embed')) return; sl.insertAdjacentHTML('beforeend', player(d._r.m)); sl.insertAdjacentHTML('beforeend', playerControls()); };
-  const unmount = (d) => { const sl = d.querySelector('.rl-slide'); const v = sl.querySelector('video'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); }
+  // the reel in view plays its video in view; its neighbours are ready; everything further has no player at all
+  const slideIn = (d) => { const t = d.querySelector('.rl-track'); return t ? Math.round(t.scrollLeft / (t.clientWidth || 1)) : 0; };
+  const mount = (sl, m) => { if (sl.querySelector('video, herae-embed')) return; sl.insertAdjacentHTML('beforeend', player(m)); sl.insertAdjacentHTML('beforeend', playerControls()); };
+  const unmount = (sl) => { const v = sl.querySelector('video'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); }
     sl.querySelectorAll('video, herae-embed, .vp').forEach((x) => x.remove()); sl.classList.remove('is-loading', 'is-held'); };
-  const cutCheck = (d) => { const t = d.querySelector('.rl-text'), m = d.querySelector('.rl-more'); if (t && m && !t.classList.contains('is-open')) m.hidden = t.scrollHeight <= t.clientHeight + 2; };
+  const vidsOf = (d) => (d._u.post ? d._u.videos : [d._u.m]);
+  const playIn = (d, on) => { const k = slideIn(d), vids = vidsOf(d);
+    d.querySelectorAll('.rl-slide').forEach((sl, j) => { if (on && Math.abs(j - k) <= 1) mount(sl, vids[j]); else if (!on || Math.abs(j - k) > 1) unmount(sl);
+      const v = sl.querySelector('video, herae-embed'); if (!v) return;
+      if (on && j === k) { v.muted = !window.heraeSoundOn; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); } else { v.pause(); if (v.currentTime) v.currentTime = 0; } });
+    const c = d.querySelector('.rl-count'); if (c) c.textContent = `${k + 1}/${vids.length}`; d.querySelectorAll('.rl-dots i').forEach((x, j) => x.classList.toggle('on', j === k)); };
+  let seenTimer = 0;
   const focus = (i) => {
-    at = i; [...list.children].forEach((d, k) => {
-      if (Math.abs(k - i) <= 1) mount(d); else unmount(d);
-      const v = d.querySelector('video, herae-embed'); if (!v) return;
-      if (k === i) { cutCheck(d); v.muted = !window.heraeSoundOn; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); } else { v.pause(); if (v.currentTime) v.currentTime = 0; }
-    });
-    if (items.length - i < 4) load();
+    at = i; [...list.children].forEach((d, k) => { if (Math.abs(k - i) <= 1) { if (k === i) playIn(d, true); else { const sl = d.querySelector('.rl-slide'); mount(sl, vidsOf(d)[0]); const v = sl.querySelector('video, herae-embed'); if (v) v.pause(); d.querySelectorAll('.rl-slide:not(:first-child)').forEach(unmount); } }
+      else d.querySelectorAll('.rl-slide').forEach(unmount); });
+    clearTimeout(seenTimer); const d = list.children[i]; if (d && d._u.post) seenTimer = setTimeout(() => markSeen(d._u.post.id), 1500);
+    if (units.length - i < 4) load();
   };
   const io = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) focus(Number(en.target.dataset.i)); }), { root: list, threshold: 0.6 });
   new MutationObserver(() => list.querySelectorAll('.rl-item:not([data-io])').forEach((d) => { d.dataset.io = '1'; io.observe(d); })).observe(list, { childList: true });
-  const go = (d) => { const n = list.children[at + d]; if (n) n.scrollIntoView({ behavior: 'smooth' }); };
-  list.addEventListener('ended', () => go(1), true);   // finished: the next one (founder 12-14)
-  list.addEventListener('error', (e) => { if (e.target.tagName === 'HERAE-EMBED') go(1); }, true);   // a video its platform won't play: straight on
+  list.addEventListener('scroll', (e) => { const t = e.target; if (t.classList && t.classList.contains('rl-track')) { const d = t.closest('.rl-item'); if (Number(d.dataset.i) === at) playIn(d, true); } }, true);
+  const go = (n) => { const x = list.children[at + n]; if (x) x.scrollIntoView({ behavior: 'smooth' }); };
+  const next = () => { const d = list.children[at]; const t = d && d.querySelector('.rl-track'); const k = d ? slideIn(d) : 0;   // a post's next video, then the next reel
+    if (t && k + 1 < t.children.length) t.scrollTo({ left: (k + 1) * t.clientWidth, behavior: 'smooth' }); else go(1); };
+  list.addEventListener('ended', next, true);   // finished: what's next (founder 12-14)
+  list.addEventListener('error', (e) => { if (e.target.tagName === 'HERAE-EMBED') next(); }, true);   // a video its platform won't play: straight on
 
   list.addEventListener('click', async (e) => {
-    const d = e.target.closest('.rl-item'); if (!d) return; const p = d._r.post;
-    const moreBtn = e.target.closest('.rl-more');
-    if (moreBtn) { const open = d.querySelector('.rl-text').classList.toggle('is-open'); d.classList.toggle('is-open', open); moreBtn.textContent = open ? 'less' : 'more'; return; }
+    const d = e.target.closest('.rl-item'); if (!d) return; const p = d._u.post;
+    if (p && e.target.closest('.rl-more, .rl-cmt')) { openSheet(d); return; }
     const vl = e.target.closest('.pc-vlink');
-    if (vl) { const em = embedsOf(p).find((x) => `${x.p}:${x.id}` === vl.dataset.embKey); if (em) openLinkMenu(em, {}); return; }
+    if (vl && p) { const em = embedsOf(p).find((x) => `${x.p}:${x.id}` === vl.dataset.embKey); if (em) openLinkMenu(em, {}); return; }
     const vote = e.target.closest('[data-post-act="vote"]');
-    if (vote) { const box = vote.closest('.pc-poll'); if (box.dataset.busy) return; box.dataset.busy = '1';
-      try { const { poll } = await window.apiRequest(`/api/posts/${p.id}/vote`, { method: 'POST', body: JSON.stringify({ choice: Number(vote.dataset.choice) }) }); p.poll = poll; box.outerHTML = renderPoll(poll); }
-      catch (x) { delete box.dataset.busy; } return; }
+    if (vote && p) { vote3(p, vote); return; }
     const like = e.target.closest('.rl-like');
-    if (like) { const on = !like.classList.contains('is-on'); like.classList.toggle('is-on', on); like.classList.remove('pop'); void like.offsetWidth; if (on) like.classList.add('pop');
+    if (like && p) { const on = !like.classList.contains('is-on'); like.classList.toggle('is-on', on); like.classList.remove('pop'); void like.offsetWidth; if (on) like.classList.add('pop');
       like.setAttribute('aria-pressed', String(on)); p.likes = p.likes || { count: 0 }; p.likes.count = Math.max(0, (p.likes.count || 0) + (on ? 1 : -1)); p.likes.likedByMe = on;
       like.querySelector('.rl-n').textContent = count(p.likes.count);
       try { await window.apiRequest(`/api/posts/${p.id}/like`, { method: 'POST' }); } catch (x) { like.classList.toggle('is-on', !on); } return; }
-    if (e.target.closest('.rl-cmt')) { openComments(d); return; }
-    const share = e.target.closest('.rl-share');
-    if (share) { const u = `${location.origin}/post.html?type=post&id=${p.id}`; try { if (navigator.share) await navigator.share({ url: u }); else { await navigator.clipboard.writeText(u); share.querySelector('.rl-n').textContent = 'Copied'; } } catch (x) { /* closed */ } return; }
+    if (e.target.closest('.rl-send') && p) { openSendSheet(p, { over: true }); return; }
     const sl = e.target.closest('.rl-slide'); if (sl && !e.target.closest('[data-vp], .vp-seek')) tapVideo(sl);
   });
-  list.addEventListener('dblclick', (e) => { const d = e.target.closest('.rl-item'); if (!d || !e.target.closest('.rl-slide')) return; const l = d.querySelector('.rl-like'); if (!l.classList.contains('is-on')) l.click(); });
+  async function vote3(p, vote) { const box = vote.closest('.pc-poll'); if (box.dataset.busy) return; box.dataset.busy = '1';
+    try { const { poll } = await window.apiRequest(`/api/posts/${p.id}/vote`, { method: 'POST', body: JSON.stringify({ choice: Number(vote.dataset.choice) }) }); p.poll = poll;
+      el.querySelectorAll(`.rl-item`).forEach((d) => { if (d._u.post === p) d.querySelector('.rl-poll').innerHTML = renderPoll(poll); });
+      const sb = el.querySelector('.rl-sheet .rl-poll'); if (sb) sb.innerHTML = renderPoll(poll); }
+    catch (x) { delete box.dataset.busy; } }
+  list.addEventListener('dblclick', (e) => { const d = e.target.closest('.rl-item'); if (!d || !d._u.post || !e.target.closest('.rl-slide')) return; const l = d.querySelector('.rl-like'); if (!l.classList.contains('is-on')) l.click(); });
 
-  // comments, as on TikTok: a sheet over the video (it keeps playing); Back or a tap above it closes it
-  function openComments(d) {
-    const p = d._r.post; if (el.querySelector('.rl-sheet-wrap')) return;
+  // "… more" or the comments button: one sheet over the video (it keeps playing) — the whole post, then its comments, as on
+  // TikTok. Back or a tap above it closes it.
+  function openSheet(d) {
+    const p = d._u.post; if (el.querySelector('.rl-sheet-wrap')) return;
     const sh = document.createElement('div'); sh.className = 'rl-sheet-wrap';
-    sh.innerHTML = `<div class="rl-sheet" role="dialog" aria-label="Comments"><div class="rl-grab" aria-hidden="true"></div>
-      <div class="rl-sh-head"><b class="rl-sh-n">Comments</b><button type="button" class="rl-sh-x" aria-label="Close comments">${icon('x', 20)}</button></div>
-      <div class="rl-sh-list"><span class="rl-spin dark" aria-hidden="true"></span></div>
+    sh.innerHTML = `<div class="rl-sheet" role="dialog" aria-label="The post and its comments"><div class="rl-grab" aria-hidden="true"></div>
+      <div class="rl-sh-head"><b class="rl-sh-n">Comments</b><button type="button" class="rl-sh-x" aria-label="Close">${icon('x', 20)}</button></div>
+      <div class="rl-sh-list">
+        <div class="rl-sh-post"><a class="rl-who dark" href="user.html?u=${encodeURIComponent(p.username)}">${avatar(p, 'sm')}<span>${escapeHtml(p.displayName || p.username)}</span></a>
+          ${p.createdAt ? `<span class="rl-c-t">${escapeHtml(formatRelative(p.createdAt))}</span>` : ''}
+          ${(p.body || '').trim() ? `<p class="rl-sh-body">${html(pieces(p))}</p>` : ''}<div class="rl-poll">${renderPoll(p.poll)}</div>${filmHtml(p).replace('class="rl-film"', 'class="rl-film light"')}</div>
+        <div class="rl-sh-cmts"><span class="rl-spin dark" aria-hidden="true"></span></div></div>
       ${p.locked ? '<p class="rl-sh-off">Comments are turned off.</p>' : `<form class="rl-sh-form"><input type="text" maxlength="1000" placeholder="Add a comment…" aria-label="Add a comment"><button type="submit" aria-label="Post comment">${icon('send', 18)}</button></form>`}</div>`;
     el.appendChild(sh); requestAnimationFrame(() => sh.classList.add('is-in'));
     const rel = lockScroll(() => shut());
     function shut() { sh.classList.remove('is-in'); setTimeout(() => sh.remove(), 220); rel(); }
-    sh.addEventListener('click', (x) => { if (x.target === sh || x.target.closest('.rl-sh-x')) shut(); });
-    const listEl = sh.querySelector('.rl-sh-list');
-    const line = (c) => `<div class="rl-c${c.parentId ? ' is-reply' : ''}">${avatar(c, 'sm')}<div><b>${escapeHtml(c.displayName || c.username || '')}</b> <span class="rl-c-t">${escapeHtml(c.createdAt ? formatRelative(c.createdAt) : '')}</span><p>${escapeHtml(c.text || '')}</p></div></div>`;
+    sh.addEventListener('click', (x) => {
+      if (x.target === sh || x.target.closest('.rl-sh-x')) { shut(); return; }
+      const vl = x.target.closest('.pc-vlink'); if (vl) { const em = embedsOf(p).find((y) => `${y.p}:${y.id}` === vl.dataset.embKey); if (em) openLinkMenu(em, {}); return; }
+      const vote = x.target.closest('[data-post-act="vote"]'); if (vote) vote3(p, vote);
+    });
+    const cm = sh.querySelector('.rl-sh-cmts');
+    const line = (c) => `<div class="rl-c${c.parentId ? ' is-reply' : ''}">${avatar(c, 'sm')}<div><b>${escapeHtml(c.displayName || c.username || '')}</b> <span class="rl-c-t">${escapeHtml(c.createdAt ? formatRelative(c.createdAt) : 'now')}</span><p>${escapeHtml(c.text || '')}</p></div></div>`;
     (async () => {
       try { const r = await window.apiRequest(`/api/posts/${p.id}/comments?sort=top`);
         sh.querySelector('.rl-sh-n').textContent = r.total ? `${r.total} comment${r.total === 1 ? '' : 's'}` : 'Comments';
-        listEl.innerHTML = (r.comments || []).length ? r.comments.map(line).join('') : '<p class="rl-sh-none">No comments yet. Say something.</p>'; }
-      catch (x) { listEl.innerHTML = '<p class="rl-sh-none">Comments didn’t load. Try again.</p>'; }
+        cm.innerHTML = (r.comments || []).length ? r.comments.map(line).join('') : '<p class="rl-sh-none">No comments yet. Say something.</p>'; }
+      catch (x) { cm.innerHTML = '<p class="rl-sh-none">Comments didn’t load. Try again.</p>'; }
     })();
     const form = sh.querySelector('.rl-sh-form');
     if (form) form.addEventListener('submit', async (x) => { x.preventDefault(); const inp = form.querySelector('input'); const text = inp.value.trim(); if (!text) return; inp.disabled = true;
       try { await window.apiRequest(`/api/posts/${p.id}/comments`, { method: 'POST', body: JSON.stringify({ text }) });
-        const me = (window.getAuth && window.getAuth()) || {}; listEl.querySelector('.rl-sh-none')?.remove();
-        listEl.insertAdjacentHTML('afterbegin', line({ username: me.username, text, createdAt: new Date().toISOString() })); inp.value = '';
+        const me = (window.getAuth && window.getAuth()) || {}; cm.querySelector('.rl-sh-none')?.remove();
+        cm.insertAdjacentHTML('afterbegin', line({ username: me.username, text })); inp.value = '';
         p.commentCount = (p.commentCount || 0) + 1; d.querySelector('.rl-cmt .rl-n').textContent = count(p.commentCount); }
       catch (y) { window.alert(y.message || 'Could not post that.'); } inp.disabled = false; inp.focus(); });
   }
 
-  const keys = (e) => { if (el.querySelector('.rl-sheet-wrap') || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
-    if (e.key === 'Escape') close(); else if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); go(1); } else if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); go(-1); } };
+  const keys = (e) => { if (el.querySelector('.rl-sheet-wrap') || document.querySelector('.ss2-wrap, .lm-overlay') || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    if (e.key === 'Escape') close(); else if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); go(1); } else if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); go(-1); }
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const t = list.children[at] && list.children[at].querySelector('.rl-track'); if (t) t.scrollBy({ left: (e.key === 'ArrowRight' ? 1 : -1) * t.clientWidth, behavior: 'smooth' }); } };
   document.addEventListener('keydown', keys);
-  new MutationObserver(() => list.querySelectorAll('.rl-item:not([data-cut])').forEach((d) => { d.dataset.cut = '1'; requestAnimationFrame(() => cutCheck(d)); })).observe(list, { childList: true });
-  paint(); if (items.length < 4) load();
-  el.querySelector('.rl-close').focus();
+  paint(); load();
+  if (matchMedia('(pointer: fine)').matches) el.querySelector('.rl-close').focus();   // a keyboard starts inside; a phone shows no ring
 }

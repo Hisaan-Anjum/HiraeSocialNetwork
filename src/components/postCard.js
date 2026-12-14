@@ -14,6 +14,7 @@ import { AUDIENCES, styleClasses, mountComposer } from './composer.js';
 import { embedsOf, embedSlide, embedShape, navButtons, mountStatic, labelOf } from './embedPlayer.js';
 import { openLinkMenu } from './linkMenu.js';
 import { openReels } from './reels.js';
+import { openSendSheet } from './sendSheet.js';
 
 const { mediaUrl, updatePost, deletePost, reportContent, requestContact } = window;
 const REASONS = [['inappropriate', 'Nudity or something inappropriate'], ['harassment', 'Harassment or hate'], ['spam', 'Spam'],
@@ -303,7 +304,7 @@ export function attachPostCardHandlers(container, { onDeleted } = {}) {
       } catch (err) { delete box.dataset.busy; window.alert(err.message); }
       return;
     }
-    if (act.dataset.postAct === 'share') { sharePost(id, act, card.dataset.pollUrl, card.dataset.linkNote); return; }
+    if (act.dataset.postAct === 'share') { const p = postById(id); if (p) openSendSheet(p, { note: card.dataset.linkNote }); else sharePost(id, act, card.dataset.pollUrl, card.dataset.linkNote); return; }   // send it to someone in messages, or copy / other apps (founder 12-14)
     if (['pin', 'lock', 'modrm'].includes(act.dataset.postAct)) {   // moderators (and, for comments off, the author)
       menu.hidden = true; const slugG = card.dataset.group; const enc = encodeURIComponent(id);
       try {
