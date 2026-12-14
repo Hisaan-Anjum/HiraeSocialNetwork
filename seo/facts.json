@@ -21,9 +21,9 @@
     "Watch parties: public parties searchable by film (some open, some approve who joins) and private parties joined by invite link"
   ],
   "audience": "Long-distance couples first; also friends and family who watch together from different places, and people looking for someone who loves the same films to watch with",
-  "platforms": "Google Chrome on desktop and laptop computers (Windows, macOS, Linux, ChromeOS)",
+  "platforms": "Google Chrome on desktop and laptop computers (Windows, macOS, Linux, ChromeOS), and an Android app in early access on Google Play (https://herae.app/android)",
   "limitations": [
-    "Watching together needs Chrome on a desktop or laptop computer; on phones the Herae website installs as an app for meeting film friends, chats, watch parties and notifications, but it does not sync video on phones, tablets or smart TVs",
+    "On a computer, watching together needs Chrome on a desktop or laptop. On Android phones the Herae app syncs the film in Netflix, YouTube and other apps, with the call and chat floating over it; the Android app is in early access on Google Play and anyone can join at https://herae.app/android. There is no iPhone app yet, and Herae does not sync video on smart TVs",
     "Each person needs their own access to the streaming service; Herae does not provide, host or stream any video",
     "Herae cannot make a title available in a country where the streaming service does not offer it"
   ],
