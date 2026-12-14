@@ -15,6 +15,7 @@ import { embedsOf, embedSlide, embedShape, navButtons, mountStatic, labelOf } fr
 import { openLinkMenu } from './linkMenu.js';
 import { openReels } from './reels.js';
 import { openSendSheet, openWatchSheet } from './sendSheet.js';
+import { openSaveSheet } from './playlists.js';
 
 const { mediaUrl, updatePost, deletePost, reportContent, requestContact } = window;
 const REASONS = [['inappropriate', 'Nudity or something inappropriate'], ['harassment', 'Harassment or hate'], ['spam', 'Spam'],
@@ -208,7 +209,7 @@ export function renderPostCard(post, opts) {   // opts.focus: a comment's id, sh
       <div class="pc-menu-wrap">
         <button type="button" class="icon-btn pc-menu-btn" aria-label="More" aria-haspopup="menu">${icon('more', 18)}</button>
         <div class="pc-menu" role="menu" hidden>
-          <button type="button" role="menuitem" data-post-act="save">${icon('bookmark', 16)} <span>${post.saved ? 'Saved · remove' : 'Save post'}</span></button>
+          <button type="button" role="menuitem" data-post-act="saveto">${icon('bookmark', 16)} <span>Save to playlist…</span></button>
           ${post.likes.count ? `<button type="button" role="menuitem" data-post-act="likes">${icon('heart', 16)} Who liked it</button>` : ''}
           <button type="button" role="menuitem" data-post-act="copy">${icon('link', 16)} <span>Copy link</span></button>
           ${g && g.manages ? `<button type="button" role="menuitem" data-post-act="pin">${icon('tack', 16)} ${post.pinned ? 'Unpin' : 'Pin to the top'}</button>` : ''}
@@ -297,6 +298,7 @@ export function attachPostCardHandlers(container, { onDeleted } = {}) {
     if (!act) return;
     const id = card.dataset.postId;
     // the film's Watch together: who with, then add to your list together / suggest in chat / watch now (founder 12-15)
+    if (act.dataset.postAct === 'saveto') { const p = postById(id); if (p) { act.closest('.pc-menu').hidden = true; openSaveSheet(p); } return; }   // Saved or a playlist (founder 12-15)
     if (act.dataset.postAct === 'watch') { e.preventDefault(); const p = postById(id); if (p && p.film) openWatchSheet({ film: p.film }); return; }
     if (act.dataset.postAct === 'audmenu') {   // the audience chip on your own post opens the same menu, already at "who sees it"
       container.querySelectorAll('.pc-menu').forEach((m) => { if (m !== menu) m.hidden = true; }); menu.hidden = !menu.hidden; return;

@@ -15,6 +15,7 @@ import { embedsOf, labelOf, UNAVAILABLE } from './embedPlayer.js';
 import { postById, renderPoll, renderFilm } from './postCard.js';
 import { openLinkMenu } from './linkMenu.js';
 import { openSendSheet, openWatchSheet } from './sendSheet.js';
+import { openSaveSheet } from './playlists.js';
 
 const DRIVEN = new Set(['youtube', 'tiktok']);
 const CAPTION = 90;   // characters on the reel itself; the rest is one tap away
@@ -68,7 +69,7 @@ const markSeen = (id) => { if (!id || !window.apiRequest) return; seenQ.add(id);
   window.apiRequest('/api/posts/seen', { method: 'POST', body: JSON.stringify({ ids }), keepalive: true }).catch(() => {}); }, 3000); };
 
 /** Open Reels at this post's video (key: the media url or "platform:id" of the one tapped), or at the top of the ranking. */
-export function openReels(start = null, key = null) {
+export function openReels(start = null, key = null, { list: only = null } = {}) {   // only: a playlist's posts, in order (Play all)
   if (document.querySelector('.rl')) return;
   window.heraeSoundOn = true;   // reels play with sound, as TikTok does (opening them was a tap)
   const units = [], seen = new Set();   // a unit: a post (one or more videos) or a night's moment
@@ -116,12 +117,14 @@ export function openReels(start = null, key = null) {
         <button type="button" class="rl-act rl-like${mine ? ' is-on' : ''}" aria-pressed="${mine}" aria-label="Like"><span class="rl-ico">${icon('heart', 26)}</span><span class="rl-n">${count(likes)}</span></button>
         <button type="button" class="rl-act rl-cmt" aria-label="Comments"><span class="rl-ico">${icon('chat', 25)}</span><span class="rl-n">${count(p.commentCount || 0)}</span></button>
         <button type="button" class="rl-act rl-send" aria-label="Send or share"><span class="rl-ico">${icon('send', 24)}</span><span class="rl-n">Send</span></button>
+        <button type="button" class="rl-act rl-save" aria-label="Save to a playlist"><span class="rl-ico">${icon('bookmark', 24)}</span><span class="rl-n">Save</span></button>
       </div>`;
     return d;
   };
   const paint = () => { const have = list.children.length; units.slice(have).forEach((u, k) => list.appendChild(shell(u, have + k)));
     const e = el.querySelector('.rl-empty'); e.hidden = units.length > 0; if (!more && !units.length) e.innerHTML = '<p>No videos yet. Post one and it shows here.</p>'; };
   async function load() {
+    if (only) { more = false; only.forEach((p) => addPost(p)); only = null; paint(); return; }   // a playlist: just its reels, nothing ranked after
     if (loading || !more || !window.apiRequest) return; loading = true;
     try {
       const r = await window.apiRequest(`/api/posts/reels${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`); cursor = r.nextCursor; more = !!cursor;
@@ -173,6 +176,7 @@ export function openReels(start = null, key = null) {
       like.querySelector('.rl-n').textContent = count(p.likes.count);
       try { await window.apiRequest(`/api/posts/${p.id}/like`, { method: 'POST' }); } catch (x) { like.classList.toggle('is-on', !on); } return; }
     if (e.target.closest('.rl-send') && p) { openSendSheet(p, { over: true }); return; }
+    if (e.target.closest('.rl-save') && p) { openSaveSheet(p, { over: true }); return; }   // Save to… a playlist (founder 12-15)
     const sl = e.target.closest('.rl-slide'); if (sl && !e.target.closest('[data-vp], .vp-seek')) tapVideo(sl);
   });
   async function vote3(p, vote) { const box = vote.closest('.pc-poll'); if (box.dataset.busy) return; box.dataset.busy = '1';
