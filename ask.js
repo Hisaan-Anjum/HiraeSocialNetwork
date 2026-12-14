@@ -29,7 +29,7 @@
     if (q === 'plus_back') return (p ? 'You and ' + p : 'You') + ' have Plus, but your last night was ' + esc(when(r.since)) + '. What’s kept you from watching?';
     if (q === 'waiting') return 'You sent your invite on ' + esc(when(r.since)) + ' and nobody has joined yet. What’s in the way?';
     if (q === 'device') return 'You signed up on your phone. Where will you two watch?';
-    if (q === 'tester') return 'Google won’t put Herae’s Android app on Play for everyone until a few people have tested it for two weeks. Have an Android phone? It takes two minutes.';
+    if (q === 'tester') return 'Google won’t put Herae’s Android app on Play for everyone until a few people have tested it for two weeks. Have an Android phone? It takes two minutes, and testers get 10 days of unlimited movie nights.';
     return esc(Q[q][0]);
   }
   function show(q, r) {
