@@ -8,7 +8,7 @@ const SPK = (on) => svg(`<path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor"/>${o
 const FULL = svg('<path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/>', 16);
 const PLAY = svg('<path d="M7 4v16l13-8z" fill="currentColor"/>', 30), PAUSE = svg('<path d="M8 5v14M16 5v14" stroke-width="4"/>', 30);
 const clock = (s) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '');
-const videoOf = (el) => el.querySelector('video');
+const videoOf = (el) => el.querySelector('video, herae-embed');   // a linked YouTube / TikTok answers like a video (embedPlayer.js)
 const box = (el) => el.closest('.pc-slide');
 
 export const playerControls = () => `<div class="vp"><span class="vp-big" aria-hidden="true"></span><span class="vp-spin" aria-hidden="true"></span><span class="vp-speed" aria-hidden="true">2× speed</span>
@@ -16,8 +16,8 @@ export const playerControls = () => `<div class="vp"><span class="vp-big" aria-h
   <div class="vp-seek" role="slider" tabindex="0" aria-label="Where you are in the video" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="vp-buf"></i><i class="vp-now"></i><span class="vp-tip"></span></div></div>`;
 
 export function paintSound(slide) {
-  const b = slide.querySelector('[data-vp="mute"]'); if (!b) return;
-  b.innerHTML = SPK(!!window.heraeSoundOn); b.setAttribute('aria-label', window.heraeSoundOn ? 'Mute' : 'Sound on');
+  const b = slide.querySelector('[data-vp="mute"]'); if (!b) return; const v = videoOf(slide), on = v ? !v.muted : !!window.heraeSoundOn;   // a linked video may have had to start muted
+  b.innerHTML = SPK(on); b.setAttribute('aria-label', on ? 'Mute' : 'Sound on');
 }
 function sound(on) {   // one choice for every video on the page (the nights' clips share it: window.heraeSoundOn)
   window.heraeSoundOn = on;
@@ -33,7 +33,7 @@ function toggle(slide) {
 export function tapVideo(slide) {
   const v = videoOf(slide); if (!v) return;
   if (slide.classList.contains('is-broken')) { slide.classList.remove('is-broken'); v.load(); v.play().catch(() => {}); return; }
-  if (!v.paused && !window.heraeSoundOn) { sound(true); flash(slide, SPK(true)); } else toggle(slide);
+  if (!v.paused && v.muted) { sound(true); flash(slide, SPK(true)); } else toggle(slide);
 }
 function full(slide) {
   const v = videoOf(slide);
@@ -51,15 +51,15 @@ function paint(slide) {
 
 export function attachPlayers(container) {
   // a video's own events don't bubble: caught on the way down
-  const on = (name, f) => container.addEventListener(name, (e) => { if (e.target.tagName !== 'VIDEO') return; const sl = box(e.target); if (sl && sl.querySelector('.vp')) f(sl, e.target); }, true);
+  const on = (name, f) => container.addEventListener(name, (e) => { if (e.target.tagName !== 'VIDEO' && e.target.tagName !== 'HERAE-EMBED') return; const sl = box(e.target); if (sl && sl.querySelector('.vp')) f(sl, e.target); }, true);
   on('timeupdate', (sl) => { if (!sl._scrub) paint(sl); }); on('loadedmetadata', paint); on('progress', paint); on('seeked', paint);
-  on('waiting', (sl) => sl.classList.add('is-loading')); on('playing', (sl) => { sl.classList.remove('is-loading', 'is-broken'); paintSound(sl); }); on('canplay', (sl) => sl.classList.remove('is-loading')); on('pause', (sl) => sl.classList.remove('is-loading'));
+  on('waiting', (sl) => sl.classList.add('is-loading')); on('volumechange', paintSound); on('playing', (sl) => { sl.classList.remove('is-loading', 'is-broken'); paintSound(sl); }); on('canplay', (sl) => sl.classList.remove('is-loading')); on('pause', (sl) => sl.classList.remove('is-loading'));
   on('error', (sl) => { sl.classList.remove('is-loading'); sl.classList.add('is-broken'); });
 
   container.addEventListener('click', (e) => {
     const b = e.target.closest('[data-vp]'); if (!b && !e.target.closest('.vp-seek')) return;
     e.stopImmediatePropagation();   // a control, not a tap on the post
-    if (b) { if (b.dataset.vp === 'mute') sound(!window.heraeSoundOn); else full(box(b)); }
+    if (b) { if (b.dataset.vp === 'mute') { const v = videoOf(box(b)); sound(v ? v.muted : !window.heraeSoundOn); } else full(box(b)); }
   }, true);
 
   // the line: press or drag to any moment
@@ -86,7 +86,7 @@ export function attachPlayers(container) {
 
   container.addEventListener('keydown', (e) => {
     const sl = e.target.closest('.pc-slide.is-video'); if (!sl || e.target.closest('button')) return; const v = videoOf(sl); const k = e.key.toLowerCase();
-    if (k === ' ' || k === 'k' || k === 'enter') toggle(sl); else if (k === 'm') sound(!window.heraeSoundOn); else if (k === 'f') full(sl);
+    if (k === ' ' || k === 'k' || k === 'enter') toggle(sl); else if (k === 'm') sound(v.muted); else if (k === 'f') full(sl);
     else if ((k === 'arrowleft' || k === 'arrowright') && v.duration) { v.currentTime = Math.min(v.duration - 0.1, Math.max(0, v.currentTime + (k === 'arrowright' ? 5 : -5))); paint(sl); } else return;
     e.preventDefault(); e.stopPropagation();
   });

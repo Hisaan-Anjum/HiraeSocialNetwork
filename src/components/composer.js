@@ -10,6 +10,8 @@ import { renderAvatar } from './avatar.js';
 import { attachMentions } from './mentions.js';
 import { renderStarPicker } from './starRating.js';
 import { fileToPostDataUrl, fileToPostVideo } from '../lib/imageResize.js';
+import { renderEmbeds, mountStatic, labelOf, checked } from './embedPlayer.js';
+import { attachPlayers, tapVideo } from './videoPlayer.js';
 
 const { uploadPostMedia, dropPostMedia, createPost, updatePost, getRecommendations, mediaUrl } = window;
 
@@ -58,6 +60,7 @@ export function mountComposer(el, opts = {}) {
           <textarea class="cmp-text" rows="2" maxlength="${MAX}" aria-label="Write a post"${(opts.group || (ed && ed.group)) ? ` data-group="${escapeHtml((opts.group || ed.group).slug)}"` : ''}
             placeholder="${escapeHtml(opts.placeholder || 'What are you watching? Say something…')}"></textarea>
         </div>
+        <div class="cmp-vprev" hidden></div>
         <div class="cmp-film" hidden></div>
         <div class="cmp-media" hidden></div>
         <div class="cmp-filmsearch" hidden>
@@ -107,6 +110,66 @@ export function mountComposer(el, opts = {}) {
   const $ = (q) => el.querySelector(q);
   attachMentions(el);   // @ offers people (mentions.js)
   const text = $('.cmp-text'), postBtn = $('.cmp-post'), errEl = $('.cmp-error'), canvas = $('.cmp-canvas');
+
+  // Video links (founder 12-14): after a space (or pasted) each folds into its platform's name in bold letters, with the
+  // videos playing below exactly as the post will show them (a carousel when there are several); Backspace into a name brings
+  // its link back. The names are only on screen: what's sent has the links.
+  const prevBox = $('.cmp-vprev'); attachPlayers(prevBox);
+  prevBox.addEventListener('click', (e) => {
+    const nav = e.target.closest('[data-nav]'); if (nav) { const t = prevBox.querySelector('.pc-track'); t.scrollBy({ left: Number(nav.dataset.nav) * t.clientWidth, behavior: 'smooth' }); return; }
+    if (e.target.closest('[data-act]')) return; const sl = e.target.closest('.pc-slide.is-video'); if (sl) tapVideo(sl); });
+  const BOLD = (t) => [...t].map((c) => { const o = c.codePointAt(0); return String.fromCodePoint(o >= 65 && o <= 90 ? 0x1D5D4 + o - 65 : o >= 97 && o <= 122 ? 0x1D5EE + o - 97 : o); }).join('');
+  let vls = [], prevText = '', asking = 0;   // vls: [{ at, len, url, e }] — where each name sits in the text, in order
+  const outText = () => vls.reduceRight((t, v) => t.slice(0, v.at) + v.url + t.slice(v.at + v.len), text.value);
+  const slideIn = () => { const t = prevBox.querySelector('.pc-track'); return t ? Math.round(t.scrollLeft / (t.clientWidth || 1)) : 0; };
+  const paintPreview = () => {
+    prevBox.hidden = !vls.length; if (!vls.length) { prevBox.innerHTML = ''; prevBox.dataset.k = ''; return; }
+    const k = vls.map((v) => v.e.p + v.e.id).join(','); if (prevBox.dataset.k === k) return; prevBox.dataset.k = k;
+    prevBox.innerHTML = `${renderEmbeds(vls.map((v) => v.e))}<button type="button" class="cmp-vprev-x" data-act="unvideo" aria-label="Remove this video">${icon('x', 16)}</button>`;
+    mountStatic(prevBox); playPreview();
+    const t = prevBox.querySelector('.pc-track'); if (t) t.addEventListener('scroll', () => { const c = prevBox.querySelector('.pc-count'); if (c) c.textContent = `${slideIn() + 1}/${vls.length}`; playPreview(); }, { passive: true });
+  };
+  const playPreview = () => prevBox.querySelectorAll('.pc-slide').forEach((sl, i) => { const v = sl.querySelector('herae-embed'); if (!v) return;
+    if (i === slideIn()) { v.muted = !window.heraeSoundOn; v.play(); } else v.pause(); });
+  const fold = (at, url, e) => {   // the link at `at` becomes the name (only if it's still there, untouched, and not already a name)
+    if (text.value.slice(at, at + url.length) !== url || vls.some((v) => at < v.at + v.len && v.at < at + url.length) || vls.length >= 10) return;
+    const name = `▶ ${BOLD(labelOf(e))}`, d = name.length - url.length, caret = text.selectionStart;
+    text.value = text.value.slice(0, at) + name + text.value.slice(at + url.length);
+    vls.forEach((v) => { if (v.at > at) v.at += d; }); vls.push({ at, len: name.length, url, e }); vls.sort((x, y) => x.at - y.at);
+    prevText = text.value; const c = caret >= at + url.length ? caret + d : caret; text.setSelectionRange(c, c); grow(); refresh(); paintPreview();
+  };
+  const ask = async (at, url) => {
+    const n = ++asking;
+    try { const r = await window.apiRequest('/api/posts/embed', { method: 'POST', body: JSON.stringify({ text: url }) }); if (r && r.embed && n === asking) fold(at, url, { ...r.embed, link: url }); }
+    catch (err) { /* stays a plain link */ }
+  };
+  const onText = (pasted) => {
+    const now = text.value, was = prevText; prevText = now;
+    if (vls.length && now !== was) {   // where did the edit happen, compared with before?
+      let a = 0; while (a < was.length && a < now.length && was[a] === now[a]) a++;
+      let b = 0; while (b < was.length - a && b < now.length - a && was[was.length - 1 - b] === now[now.length - 1 - b]) b++;
+      const wasEnd = was.length - b, delta = now.length - was.length; let open = null; const keep = [];
+      for (const v of vls) {
+        if (v.at + v.len <= a) keep.push(v);   // before the edit: stays
+        else if (v.at >= wasEnd) { v.at += delta; keep.push(v); }   // after it: moves
+        else if (a <= v.at && wasEnd >= v.at + v.len) { /* the whole name went: so did its video */ }
+        else if (!open) open = v;   // Backspace (or any edit) inside a name: its link comes back, whole
+      }
+      vls = keep;
+      if (open) {
+        const end = Math.max(open.at, open.at + open.len + delta), shift = open.url.length - (end - open.at);
+        text.value = now.slice(0, open.at) + open.url + now.slice(end); prevText = text.value;
+        vls.forEach((v) => { if (v.at > open.at) v.at += shift; });
+        text.setSelectionRange(open.at + open.url.length, open.at + open.url.length); paintPreview(); grow(); refresh(); return;
+      }
+      paintPreview();
+    }
+    // a link just ended (a space or a new line after it), or one was pasted: does it hold a video?
+    const caret = text.selectionStart ?? now.length, before = now.slice(0, caret);
+    const m = (pasted ? /(https?:\/\/[^\s<>"']{6,300})\s*$/ : /(https?:\/\/[^\s<>"']{6,300})\s$/).exec(before);
+    if (m) ask(m.index, m[1]);
+  };
+  text.addEventListener('paste', () => setTimeout(() => onText(true), 0));
 
   const canBg = () => !s.media.length && text.value.trim().length <= BG_MAX;
   const paintStyle = () => {
@@ -219,17 +282,17 @@ export function mountComposer(el, opts = {}) {
     try {
       const style = { ...s.style }; if (!canBg()) delete style.bg;
       if (ed) {
-        const { post } = await updatePost(ed.id, { body: text.value, ...(ed.group ? {} : { visibility: s.visibility }),
+        const { post } = await updatePost(ed.id, { body: outText(), ...(ed.group ? {} : { visibility: s.visibility }),
           titleId: s.film && s.film.id ? s.film.id : null, filmTitle: s.film && !s.film.id ? s.film.title : null,
           rating: s.film && s.rating ? s.rating : null, media: s.media.map((m) => m.id).filter(Boolean), style });
         if (opts.onSaved) opts.onSaved(post);
         return;
       }
-      const { post } = await createPost({ body: text.value, visibility: s.visibility,
+      const { post } = await createPost({ body: outText(), visibility: s.visibility,
         titleId: s.film && s.film.id ? s.film.id : null, filmTitle: s.film && !s.film.id ? s.film.title : null,
         rating: s.film && s.rating ? s.rating : null, media: s.media.map((m) => m.id).filter(Boolean), style, ...(s.poll ? { poll: { options: choices() } } : {}), from: opts.from || null, ...(opts.group ? { group: opts.group.slug } : {}) });
       store.set(POSTED_KEY, '1'); $('.cmp-firstnote')?.remove();
-      text.value = ''; s.media = []; s.film = opts.keepFilm ? s.film : null; s.rating = 0; s.style = {}; s.poll = null; paintPoll();
+      text.value = ''; prevText = ''; vls = []; paintPreview(); s.media = []; s.film = opts.keepFilm ? s.film : null; s.rating = 0; s.style = {}; s.poll = null; paintPoll();
       $('.cmp-style').hidden = true; $('.cmp-emoji').hidden = true;
       paintMedia(); paintFilm(); text.style.height = '';
       if (opts.onPosted) opts.onPosted(post);
@@ -245,9 +308,9 @@ export function mountComposer(el, opts = {}) {
   const insert = (str) => {
     const a = text.selectionStart ?? text.value.length, b = text.selectionEnd ?? a;
     text.value = text.value.slice(0, a) + str + text.value.slice(b);
-    text.focus(); text.setSelectionRange(a + str.length, a + str.length); grow(); refresh();
+    text.focus(); text.setSelectionRange(a + str.length, a + str.length); onText(false); grow(); refresh();
   };
-  text.addEventListener('input', () => { grow(); refresh(); });
+  text.addEventListener('input', (e) => { if (e.inputType !== 'insertFromPaste') onText(false); grow(); refresh(); });
   el.addEventListener('input', (e) => { const i = e.target.dataset && e.target.dataset.pollopt; if (i !== undefined && s.poll) { s.poll[Number(i)] = e.target.value; refresh(); } });
   text.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); } });
   postBtn.addEventListener('click', submit);
@@ -279,6 +342,8 @@ export function mountComposer(el, opts = {}) {
     else if (act === 'unpoll') { s.poll = null; paintPoll(); refresh(); }
     else if (act === 'addpollopt') { s.poll.push(''); paintPoll(); const l = el.querySelectorAll('[data-pollopt]'); l[l.length - 1].focus(); }
     else if (act === 'unpollopt') { s.poll.splice(Number(t.dataset.i), 1); paintPoll(); refresh(); }
+    else if (act === 'unvideo') {   // the video in view goes, and its name with it
+      const v = vls[slideIn()]; if (v) { text.value = text.value.slice(0, v.at) + text.value.slice(v.at + v.len); vls = vls.filter((x) => x !== v); vls.forEach((x) => { if (x.at > v.at) x.at -= v.len; }); prevText = text.value; paintPreview(); grow(); refresh(); } }
     else if (act === 'unfilm') { s.film = null; s.rating = 0; paintFilm(); refresh(); }
     else if (act === 'unmedia') {
       const i = Number(t.closest('.cmp-thumb').dataset.i); const [m] = s.media.splice(i, 1);
@@ -288,7 +353,9 @@ export function mountComposer(el, opts = {}) {
   });
   document.addEventListener('click', (e) => { if (!el.contains(e.target)) { const m = el.querySelector('.cmp-aud-menu'); if (m) m.hidden = true; } });
 
-  if (ed) { text.value = ed.body || ''; grow(); el.querySelector('.cmp-cancel').addEventListener('click', () => opts.onCancel && opts.onCancel()); }
+  if (ed) { text.value = ed.body || ''; prevText = text.value;
+    let from = 0; for (const e0 of (ed.embeds || []).map(checked).filter((x) => x && x.link)) { const at0 = text.value.indexOf(e0.link, from); if (at0 >= 0) { fold(at0, e0.link, e0); from = at0 + 1; } }
+    grow(); el.querySelector('.cmp-cancel').addEventListener('click', () => opts.onCancel && opts.onCancel()); }
   paintAudience(); paintFilm(); paintMedia();
   return { focus: () => text.focus(), setFilm: (f) => { s.film = f; paintFilm(); refresh(); } };
 }

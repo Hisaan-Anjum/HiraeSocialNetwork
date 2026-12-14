@@ -128,7 +128,7 @@ export function initSearch(source = {}) {
   overlayEl.addEventListener('click', (e) => { if (e.target === overlayEl) close(); });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !overlayEl.classList.contains('hidden')) close();
-    if ((e.key === '/' || (e.key === 'k' && (e.metaKey || e.ctrlKey))) && overlayEl.classList.contains('hidden') && document.activeElement.tagName !== 'INPUT') {
+    if ((e.key === '/' || (e.key === 'k' && (e.metaKey || e.ctrlKey))) && overlayEl.classList.contains('hidden') && !document.activeElement.closest('input, textarea, select, [contenteditable="true"]')) {   // a "/" typed in a post (a link) is just a "/" (12-14)
       e.preventDefault();
       open();
     }

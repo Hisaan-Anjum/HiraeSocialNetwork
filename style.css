@@ -3470,7 +3470,8 @@ h1, h2, h3, .brand { letter-spacing: -0.015em; }
 .cmp-text { width: 100%; resize: none; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 16px; line-height: 1.45; padding: 8px 2px; outline: none; min-height: 44px; }
 .cmp-text::placeholder { color: var(--ink-faint); }
 .cmp-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--border); padding-top: 10px; margin-top: 6px; flex-wrap: wrap; }
-.cmp-tools { display: flex; gap: 4px; }
+.cmp-tools { display: flex; gap: 4px; flex-wrap: wrap; min-width: 0; }   /* 12-14: on a phone the Aa button sat off the edge */
+@media (max-width: 480px) { .cmp-tool { padding: 8px 7px; } .cmp-tool span { font-size: 13px; } }
 .cmp-tool { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--brand-primary-soft); font: inherit; font-size: 13.5px; font-weight: 600; padding: 8px 10px; border-radius: 999px; cursor: pointer; min-height: 40px; }
 .cmp-tool:hover { background: rgba(214, 31, 105, .12); }
 .cmp-send { display: flex; align-items: center; gap: 8px; margin-left: auto; }
@@ -4358,8 +4359,25 @@ html, body { overflow-x: clip; }   /* the safety net; the rules below fix the ca
 .pc-ig:has(.vp) .pc-dots { bottom: 30px; }
 @media (prefers-reduced-motion: reduce) { .vp-big.go { animation: none; } .vp-now { transition: none !important; } }
 /* a YouTube video in a post */
-.pc-yt { position: relative; display: block; width: calc(100% + 32px); max-width: none; margin: 0 -16px 10px; aspect-ratio: 16 / 9; padding: 0; border: 0; background: #000; overflow: hidden; cursor: pointer; } .pc-yt.is-short { aspect-ratio: 4 / 5; }
-.pc-yt img { width: 100%; height: 100%; object-fit: cover; display: block; } .pc-yt span { position: absolute; left: 50%; top: 50%; width: 68px; height: 48px; margin: -24px -34px; border-radius: 14px; background: #f00; display: grid; place-items: center; box-shadow: 0 4px 18px rgba(0, 0, 0, .4); } .pc-yt:focus-visible { outline: 3px solid var(--accent, #d61f69); outline-offset: -3px; }
+.pc-slide.is-emb:not(.is-video) { background: #fff; } .pc-slide.is-emb iframe { width: 100%; height: 100%; border: 0; display: block; }
+.pc-nav { position: absolute; top: 50%; z-index: 3; width: 34px; height: 34px; margin-top: -17px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .92); color: #1a1020;
+  font-size: 24px; line-height: 30px; text-align: center; cursor: pointer; box-shadow: 0 2px 10px rgba(0, 0, 0, .25); padding: 0; opacity: .9; }
+.pc-nav-prev { left: 8px; } .pc-nav-next { right: 8px; } .pc-nav:focus-visible { outline: 3px solid var(--accent, #d61f69); }
+.pc-emb-ig .pc-slide { cursor: pointer; } .pc-emb-ig.is-tall .pc-slide { max-height: min(82vh, 760px); margin: 0 auto; }
+herae-embed { position: absolute; inset: 0; display: block; background: #000; overflow: hidden; }
+herae-embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }   /* every tap is Herae's (embedPlayer.js) */
+herae-embed .emb-poster { position: absolute; inset: 0; background: #000; transition: opacity .25s; } herae-embed .emb-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+herae-embed.is-live .emb-poster { opacity: 0; pointer-events: none; }
+/* the link of the video in the post, as its platform's label (founder 12-14: "special very cool text") */
+.pc-vlink { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px 3px 8px; border-radius: 999px; vertical-align: 1px; cursor: pointer; font-size: .9em; line-height: 1.35; color: #fff; white-space: nowrap;
+  background: linear-gradient(120deg, #d61f69, #ff4d8d 45%, #7c3aed); box-shadow: 0 2px 10px rgba(214, 31, 105, .28); }
+.pc-vlink b { font-weight: 700; letter-spacing: .01em; } .pc-vlink svg { flex: none; }
+.pc-vlink-youtube { background: linear-gradient(120deg, #ff0033, #d61f69); } .pc-vlink-tiktok { background: linear-gradient(120deg, #111, #25f4ee 160%); box-shadow: 0 2px 10px rgba(254, 44, 85, .35), inset -3px 0 0 #fe2c55; }
+.pc-vlink-instagram { background: linear-gradient(120deg, #feda75, #fa7e1e 25%, #d62976 55%, #962fbf 80%, #4f5bd5); } .pc-vlink-facebook { background: linear-gradient(120deg, #1877f2, #7c3aed); }
+.cmp-vprev { position: relative; margin: 8px 0 4px; border-radius: 14px; overflow: hidden; }
+.cmp-vprev .pc-ig { margin: 0; } .cmp-vprev .pc-emb-ig.is-tall .pc-slide { max-height: 420px; } .cmp-vprev .pc-count { position: absolute; top: 10px; left: 10px; z-index: 3; }
+.cmp-vprev-x { position: absolute; top: 8px; right: 8px; z-index: 3; width: 32px; height: 32px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .6); color: #fff; display: grid; place-items: center; cursor: pointer; }
+.pc-vlink:focus-visible { outline: 3px solid var(--accent, #d61f69); outline-offset: 2px; }
 /* hashtags in search */
 .search-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; } .search-tags a { padding: 8px 14px; border: 1px solid var(--border); border-radius: 999px; color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; } .search-tags a:hover { border-color: var(--accent, #d61f69); } .search-tags small { color: var(--ink-faint); font-weight: 400; }
 

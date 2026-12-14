@@ -1,0 +1,193 @@
+// embedPlayer.js — a video linked in a post plays in the post with Herae's own controls (founder 12-14): YouTube (and Shorts)
+// and TikTok through their official embed players, driven by the messages those players document; Instagram and Facebook,
+// which can't be driven from outside, as their own embed in place.
+// Security (server/src/embeds.js): only { p, id, start } reach here, each checked again below; the address is always built
+// here on the platform's official embed host; the frame is sandboxed (no pop-ups, no top navigation, no camera or mic); a
+// message is believed only when it comes from that frame's own window AND that platform's origin, and is only ever read as
+// numbers. The YouTube and TikTok frames take no taps at all (pointer-events: none): every tap is Herae's.
+//
+// <herae-embed> answers like a <video> (paused, play(), pause(), muted, currentTime, duration, buffered, playbackRate,
+// preload, load(), and the same events), so videoPlayer.js and the feed's "the one in view plays" work unchanged.
+'use strict';
+
+import { playerControls } from './videoPlayer.js';
+
+const CHECK = { youtube: /^[A-Za-z0-9_-]{11}$/, tiktok: /^\d{15,21}$/, instagram: /^[A-Za-z0-9_-]{5,40}$/, facebook: /^\d{5,20}$/ };
+const ORIGIN = { youtube: 'https://www.youtube-nocookie.com', tiktok: 'https://www.tiktok.com', instagram: 'https://www.instagram.com', facebook: 'https://www.facebook.com' };
+export const NAMES = { youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram', facebook: 'Facebook' };
+const DRIVEN = new Set(['youtube', 'tiktok']);
+/** What the link is called where it was written ("YouTube Short", "Instagram Reel"…). */
+export const labelOf = (e) => (e.p === 'youtube' && e.tall ? 'YouTube Short' : e.p === 'instagram' ? (e.kind === 'p' ? 'Instagram post' : 'Instagram Reel') : e.p === 'facebook' ? (e.tall ? 'Facebook Reel' : 'Facebook video') : NAMES[e.p]);
+
+/** One linked video, checked: { p, id, start, tall, kind, link } or null. */
+export function checked(e) {
+  if (!e || !CHECK[e.p] || !CHECK[e.p].test(String(e.id))) return null;
+  return { p: e.p, id: String(e.id), start: Number.isInteger(e.start) && e.start > 0 && e.start < 43200 ? e.start : 0, tall: e.tall === true, kind: e.kind === 'p' ? 'p' : 'reel', link: typeof e.link === 'string' ? e.link : '' };
+}
+/** The post's linked videos, checked, in order (a server before 12-14 sent one `youtube`). */
+export function embedsOf(post) {
+  const list = post && Array.isArray(post.embeds) ? post.embeds : post && post.youtube ? [{ p: 'youtube', id: post.youtube.id, start: post.youtube.start, tall: post.youtube.short === true, link: post.youtube.link }] : [];
+  return list.map(checked).filter(Boolean).slice(0, 10);
+}
+
+function src(e) {
+  const o = ORIGIN[e.p];
+  if (e.p === 'youtube') return `${o}/embed/${e.id}?enablejsapi=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&modestbranding=1&playsinline=1&rel=0&mute=1&origin=${encodeURIComponent(location.origin)}${e.start ? `&start=${e.start}` : ''}`;
+  if (e.p === 'tiktok') return `${o}/player/v1/${e.id}?controls=0&progress_bar=0&play_button=0&volume_control=0&fullscreen_button=0&timestamp=0&loop=1&autoplay=0&music_info=0&description=0&rel=0&native_context_menu=0&closed_caption=0`;
+  if (e.p === 'instagram') return `${o}/${e.kind === 'p' ? 'p' : 'reel'}/${e.id}/embed/`;
+  const page = e.tall ? `https://www.facebook.com/reel/${e.id}` : `https://www.facebook.com/watch/?v=${e.id}`;
+  return `${o}/plugins/video.php?href=${encodeURIComponent(page)}&show_text=false&width=500`;
+}
+function frame(e) {
+  const f = document.createElement('iframe');
+  f.title = `${NAMES[e.p]} video`; f.src = src(e);
+  f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
+  f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; f.referrerPolicy = 'strict-origin-when-cross-origin';
+  f.setAttribute('loading', 'lazy');
+  return f;
+}
+
+/** One slide of a post's carousel for a linked video (k: its place among all the slides, n: how many).
+ *  YouTube / TikTok: Herae's controls, plays on its own when it's the slide in view. Instagram / Facebook: their own
+ *  player (they can't be driven from outside), put in by mountStatic. */
+export function embedSlide(e, k, n) {
+  const of = n > 1 ? ` ${k + 1} of ${n}` : '';
+  if (!DRIVEN.has(e.p)) return `<div class="pc-slide is-emb is-emb-${e.p}" data-emb="${e.p}" data-emb-id="${e.id}" data-emb-tall="${e.tall ? 1 : 0}" data-emb-kind="${e.kind}" aria-label="${labelOf(e)}${of}"></div>`;
+  return `<div class="pc-slide is-video is-emb" data-post-photo="${k}" role="button" tabindex="0" aria-label="${labelOf(e)}${of}">
+      <herae-embed data-p="${e.p}" data-id="${e.id}" data-start="${e.start}"${e.tall ? ' data-tall="1"' : ''}></herae-embed>${playerControls()}</div>`;
+}
+/** The carousel's shape when it starts with a linked video: its platform's (Shorts, TikTok, Reels stand tall). */
+export const embedShape = (e) => (e.tall || e.p === 'instagram' ? 9 / 16 : 16 / 9);
+/** A carousel of linked videos only (the composer's preview). */
+export function renderEmbeds(list) {
+  if (!list.length) return '';
+  const n = list.length;
+  return `<div class="pc-media pc-ig pc-emb-ig${embedShape(list[0]) < 1 ? ' is-tall' : ''}" style="--ig-ar:${embedShape(list[0])}">
+    <div class="pc-track">${list.map((e, k) => embedSlide(e, k, n)).join('')}</div>
+    ${n > 1 ? `<span class="pc-count">1/${n}</span>${navButtons()}` : ''}</div>`;
+}
+/** Arrows for a carousel (a mouse can't swipe, and an Instagram or Facebook slide keeps its own touches). */
+export const navButtons = () => '<button type="button" class="pc-nav pc-nav-prev" data-nav="-1" aria-label="Previous">\u2039</button><button type="button" class="pc-nav pc-nav-next" data-nav="1" aria-label="Next">\u203a</button>';
+/** Instagram / Facebook frames go in once the slide is in the page (never built from a string). */
+export function mountStatic(root) {
+  root.querySelectorAll('[data-emb]:not([data-on])').forEach((box) => {
+    const e = { p: box.dataset.emb, id: box.dataset.embId, tall: box.dataset.embTall === '1', kind: box.dataset.embKind };
+    if (!CHECK[e.p] || DRIVEN.has(e.p) || !CHECK[e.p].test(e.id)) return;
+    box.dataset.on = '1'; box.appendChild(frame(e));
+  });
+}
+
+// One listener for every frame: a message counts only from a frame we made, from its platform's own origin.
+const byWindow = new Map();
+addEventListener('message', (m) => {
+  const el = byWindow.get(m.source); if (!el || m.origin !== ORIGIN[el._e.p]) return;
+  let d = m.data; if (typeof d === 'string') { if (d.length > 20000) return; try { d = JSON.parse(d); } catch (x) { return; } }
+  if (d && typeof d === 'object') el._on(d);
+});
+const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
+class HeraeEmbed extends HTMLElement {
+  constructor() { super(); this._paused = true; this._muted = true; this._t = 0; this._d = NaN; this._frac = 0; this._rate = 1; this._ready = false; this._want = 'pause'; this._preload = 'none'; this._meta = false; }
+  connectedCallback() {
+    const e = { p: this.dataset.p, id: this.dataset.id, start: Math.floor(num(this.dataset.start)), tall: this.dataset.tall === '1' };
+    if (!DRIVEN.has(e.p) || !CHECK[e.p].test(e.id || '')) return;
+    this._e = e;
+    if (!this._poster) {   // the picture until it plays (TikTok's comes from its player: black with a spinner till then)
+      this._poster = document.createElement('div'); this._poster.className = 'emb-poster';
+      if (e.p === 'youtube') { const i = new Image(); i.alt = ''; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.src = `https://i.ytimg.com/vi/${e.id}/hqdefault.jpg`; this._poster.appendChild(i); }
+      this.appendChild(this._poster);
+    }
+  }
+  disconnectedCallback() { if (this._f) byWindow.delete(this._f.contentWindow); }
+  // the <video> surface videoPlayer.js and postCard.js use
+  get paused() { return this._paused; }
+  get muted() { return this._muted; }
+  set muted(v) {
+    this._muted = !!v; this._cmd(v ? 'mute' : 'unmute');
+    // unmuting a playing video: the browser may pause it (the tap was ours, not the frame's): play it again, with sound
+    if (!v && this._want === 'play') { this._unmutedAt = Date.now(); this._cmd('play'); }
+  }
+  get currentTime() { return this._t; }
+  set currentTime(s) { this._t = Math.max(0, num(s)); this._cmd('seek', this._t); this._fire('timeupdate'); this._fire('seeked'); }
+  get duration() { return this._d; }
+  get buffered() { const end = this._frac * (this._d || 0); return end > 0 ? { length: 1, end: () => end } : { length: 0, end: () => 0 }; }
+  get playbackRate() { return this._rate; }
+  set playbackRate(r) { this._rate = num(r, 1); this._cmd('rate', this._rate); }
+  get preload() { return this._preload; }
+  set preload(v) { this._preload = v; if (v !== 'none') this._mount(); }
+  get videoWidth() { return this._e && this._e.tall ? 9 : 16; }
+  get videoHeight() { return this._e && this._e.tall ? 16 : 9; }
+  play() { this._want = 'play'; this._mount(); this._apply(); return Promise.resolve(); }
+  pause() { this._want = 'pause'; this._apply(); }
+  load() { if (this._f) { byWindow.delete(this._f.contentWindow); this._f.remove(); this._f = null; } this._ready = false; this._mount(); }
+
+  _fire(n) { this.dispatchEvent(new Event(n)); }
+  _mount() {
+    if (this._f || !this._e) return;
+    const f = frame(this._e); f.removeAttribute('loading'); this._f = f; this.insertBefore(f, this._poster || null);
+    f.addEventListener('load', () => {
+      byWindow.set(f.contentWindow, this);
+      if (this._e.p !== 'youtube') return;   // TikTok speaks first (onPlayerReady)
+      let n = 0; const hello = () => { if (this._ready || this._f !== f || n++ > 40) return;   // YouTube's handshake, as its own API does it
+        this._post({ event: 'listening', id: 1, channel: 'widget' }); setTimeout(hello, 250); };
+      hello();
+    });
+    this._fire('waiting');
+  }
+  _post(msg) { try { this._f && this._f.contentWindow && this._f.contentWindow.postMessage(this._e.p === 'youtube' ? JSON.stringify(msg) : msg, ORIGIN[this._e.p]); } catch (x) { /* gone */ } }
+  _cmd(what, v) {
+    if (!this._ready) return;
+    if (this._e.p === 'youtube') {
+      const f = { play: 'playVideo', pause: 'pauseVideo', mute: 'mute', unmute: 'unMute', seek: 'seekTo', rate: 'setPlaybackRate' }[what];
+      this._post({ event: 'command', func: f, args: what === 'seek' ? [v, true] : what === 'rate' ? [v] : [], id: 1, channel: 'widget' });
+    } else {
+      const t = { play: 'play', pause: 'pause', mute: 'mute', unmute: 'unMute', seek: 'seekTo' }[what]; if (!t) return;   // TikTok has no speeds
+      this._post(what === 'seek' ? { type: t, value: v, 'x-tiktok-player': true } : { type: t, 'x-tiktok-player': true });
+    }
+  }
+  _apply() {
+    if (!this._ready) return; this._cmd(this._muted ? 'mute' : 'unmute'); this._cmd(this._want);
+    // a browser won't start a video WITH sound unless it was tapped: then it starts muted, as Instagram does (one tap for sound)
+    clearTimeout(this._mt); if (this._want === 'play' && !this._muted) this._mt = setTimeout(() => {
+      if (this._want === 'play' && this._paused) { this._muted = true; this._cmd('mute'); this._cmd('play'); this._fire('volumechange'); } }, 1500);
+  }
+  _state(s) {   // -1 not started, 0 ended, 1 playing, 2 paused, 3 loading, 5 ready
+    if (s === 1) { const was = this._paused; this._paused = false; this.classList.add('is-live'); if (was) this._fire('play'); this._fire('playing'); }
+    else if (s === 2) {
+      if (this._want === 'play' && Date.now() - (this._unmutedAt || 0) < 1500) {   // paused by the unmute: once more, and if it won't, muted
+        if (!this._retried) { this._retried = true; this._cmd('play'); return; }
+        this._muted = true; this._cmd('mute'); this._cmd('play'); this._fire('volumechange'); this._unmutedAt = 0; return;
+      }
+      this._retried = false; if (!this._paused) { this._paused = true; this._fire('pause'); } }
+    else if (s === 3) this._fire('waiting');
+    else if (s === 0) { this._t = 0; if (this._want === 'play') this._cmd('seek', 0), this._cmd('play'); }   // it loops, like every post video
+    else if (s === 5 || s === -1) this._fire('canplay');
+  }
+  _time(t, d) {
+    if (Number.isFinite(d) && d > 0 && d !== this._d) { this._d = d; if (!this._meta) { this._meta = true; this._fire('loadedmetadata'); } }
+    if (Number.isFinite(t) && t >= 0) { this._t = t; this._fire('timeupdate'); }
+  }
+  _on(d) {
+    if (this._e.p === 'youtube') {
+      if (d.event === 'onReady' || (d.event === 'initialDelivery' && !this._ready)) {
+        if (!this._ready) { this._ready = true; for (const ev of ['onStateChange', 'onError']) this._post({ event: 'command', func: 'addEventListener', args: [ev], id: 1, channel: 'widget' }); this._fire('canplay'); this._apply(); }
+      }
+      const i = d.info && typeof d.info === 'object' ? d.info : null;
+      if (d.event === 'onStateChange') this._state(num(d.info, -9));
+      if (d.event === 'onError') { this._fire('error'); }
+      if (i) {
+        if ('playerState' in i) this._state(num(i.playerState, -9));
+        if ('videoLoadedFraction' in i) { this._frac = Math.min(1, Math.max(0, num(i.videoLoadedFraction))); this._fire('progress'); }
+        if ('muted' in i) this._muted = !!i.muted;
+        this._time('currentTime' in i ? num(i.currentTime, NaN) : NaN, 'duration' in i ? num(i.duration, NaN) : NaN);
+      }
+      return;
+    }
+    if (d['x-tiktok-player'] !== true) return;
+    if (d.type === 'onPlayerReady') { this._ready = true; this._fire('canplay'); this._apply(); }
+    else if (d.type === 'onStateChange') this._state(num(d.value, -9));
+    else if (d.type === 'onCurrentTime' && d.value && typeof d.value === 'object') { const dur = num(d.value.duration, NaN); this._time(num(d.value.currentTime, NaN), dur); this._frac = 1; }
+    else if (d.type === 'onMute') this._muted = !!d.value;
+    else if (d.type === 'onError') this._fire('error');
+  }
+}
+if (!customElements.get('herae-embed')) customElements.define('herae-embed', HeraeEmbed);
