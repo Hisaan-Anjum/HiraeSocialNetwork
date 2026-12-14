@@ -8,7 +8,7 @@
 'use strict';
 
 import { icon } from '../lib/icons.js';
-import { escapeHtml, formatRelative, sessionDisplayTitle } from '../lib/util.js';
+import { escapeHtml, formatRelative } from '../lib/util.js';
 import { lockScroll } from '../lib/scrollLock.js';
 import { playerControls, attachPlayers, tapVideo } from './videoPlayer.js';
 import { embedsOf, labelOf, UNAVAILABLE } from './embedPlayer.js';
@@ -26,7 +26,7 @@ const videosOf = (post) => [...(post.media || []).filter((m) => m.kind === 'vide
   ...embedsOf(post).filter((e) => DRIVEN.has(e.p) && !UNAVAILABLE.has(`${e.p}:${e.id}`))];
 
 function player(m) {
-  if (m.p) return `<herae-embed data-p="${m.p}" data-id="${m.id}" data-start="${m.start || 0}"${m.tall ? ' data-tall="1"' : ''}></herae-embed>`;
+  if (m.p) return `<herae-embed data-p="${m.p}" data-id="${m.id}" data-start="${m.start || 0}" data-nocover="1"${m.tall ? ' data-tall="1"' : ''}></herae-embed>`;
   return `<video src="${escapeHtml(window.mediaUrl(m.url))}" poster="${escapeHtml(window.mediaUrl(m.posterUrl || ''))}" playsinline preload="auto"></video>`;
 }
 function poster(m) {
@@ -98,10 +98,11 @@ export function openReels(start = null, key = null) {
     const track = `<div class="rl-track">${vids.map((m, k) => `<div class="pc-slide is-video rl-slide" data-k="${k}" role="button" tabindex="0" aria-label="Video ${k + 1} of ${vids.length}, tap to pause">${poster(m)}</div>`).join('')}</div>
       ${vids.length > 1 ? `<span class="rl-count">1/${vids.length}</span><div class="rl-dots" aria-hidden="true">${vids.map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
       <div class="rl-shade" aria-hidden="true"></div>`;
-    if (!u.post) {   // a moment of a night: who, which night, and the way to it
-      const s = u.session;
-      d.innerHTML = `${track}<div class="rl-info"><span class="rl-moment">${icon('film', 14)} A moment from your night</span>
-        <p class="rl-text">${escapeHtml(sessionDisplayTitle(s))}</p><a class="rl-film" href="session.html?session=${encodeURIComponent(s.clientSessionId)}"><span class="rl-film-ph">${icon('play', 16)}</span><span class="rl-film-t"><b>Open the night</b></span>${icon('chevronRight', 16)}</a></div>`;
+    if (!u.post) {   // a moment of a night: whose, which film, and the way to the night
+      const mo = u.moment, who = (mo.participants || []).filter(Boolean).join(' & '), what = mo.sessionTitle || (mo.content && mo.content.title) || (mo.sessionMovie && mo.sessionMovie.title) || '';
+      d.innerHTML = `${track}<div class="rl-info"><span class="rl-moment">${icon('film', 14)} A moment from ${escapeHtml(who ? `${who}’s` : 'a')} night</span>
+        ${what ? `<p class="rl-text">${escapeHtml(what)}</p>` : ''}${mo.description ? `<p class="rl-text">${escapeHtml(mo.description)}</p>` : ''}
+        <a class="rl-film" href="session.html?session=${encodeURIComponent(mo.clientSessionId)}"><span class="rl-film-ph">${icon('play', 16)}</span><span class="rl-film-t"><b>Open the night</b></span>${icon('chevronRight', 16)}</a></div>`;
       return d;
     }
     const p = u.post, likes = (p.likes && p.likes.count) || 0, mine = !!(p.likes && p.likes.likedByMe), cap = caption(p);
@@ -124,8 +125,8 @@ export function openReels(start = null, key = null) {
     if (loading || !more || !window.apiRequest) return; loading = true;
     try {
       const r = await window.apiRequest(`/api/posts/reels${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`); cursor = r.nextCursor; more = !!cursor;
-      if (moments === null) { moments = []; try { const f = window.getFeed ? await window.getFeed() : null;   // the moments of your nights (only what you may see), every fourth reel
-        for (const s of (f && (f.sessions || f.items)) || []) for (const m of s.moments || []) if (m.mediaType === 'video' && m.videoUrl) moments.push({ session: s, m: { url: m.videoUrl, posterUrl: m.url } }); } catch (x) { /* none */ } }
+      if (moments === null) { moments = []; try { const f = window.getFeed ? await window.getFeed() : null;   // the video moments of nights (yours and friends', as the server allows), every fourth reel
+        for (const m of (f && f.moments) || []) if (m.mediaType === 'video' && m.videoUrl) moments.push({ moment: m, m: { url: m.videoUrl, posterUrl: m.url } }); } catch (x) { /* none */ } }
       for (const p of r.posts || []) { addPost(p); if (units.length % 4 === 3 && moments.length) units.push(moments.shift()); }
     } catch (e) { more = false; }
     loading = false; paint(); if (units.length - at < 4 && more) load();
@@ -160,7 +161,8 @@ export function openReels(start = null, key = null) {
 
   list.addEventListener('click', async (e) => {
     const d = e.target.closest('.rl-item'); if (!d) return; const p = d._u.post;
-    if (p && e.target.closest('.rl-more, .rl-cmt')) { openSheet(d); return; }
+    const vl0 = e.target.closest('.pc-vlink, a, [data-post-act]');
+    if (p && (e.target.closest('.rl-more, .rl-cmt') || (e.target.closest('.rl-text') && !vl0))) { openSheet(d); return; }   // the caption opens the post and its comments (founder 12-14)
     const vl = e.target.closest('.pc-vlink');
     if (vl && p) { const em = embedsOf(p).find((x) => `${x.p}:${x.id}` === vl.dataset.embKey); if (em) openLinkMenu(em, {}); return; }
     const vote = e.target.closest('[data-post-act="vote"]');
@@ -224,4 +226,23 @@ export function openReels(start = null, key = null) {
   document.addEventListener('keydown', keys);
   paint(); load();
   if (matchMedia('(pointer: fine)').matches) el.querySelector('.rl-close').focus();   // a keyboard starts inside; a phone shows no ring
+}
+
+/** Reels in the feed (founder 12-14: "place it somewhere better", as Facebook and Instagram do): a row of tall video pictures at the
+ *  top of Home — what's waiting is right there, and a tap opens Reels at that one. Hidden when there are none. */
+export async function mountReelsShelf(box) {
+  if (!box || !window.apiRequest) return;
+  let r; try { r = await window.apiRequest('/api/posts/reels'); } catch (e) { return; }
+  const list = (r.posts || []).map((p) => ({ p, v: videosOf(p)[0] })).filter((x) => x.v).slice(0, 12);
+  if (!list.length) return;
+  const pic = (m) => (m.p === 'youtube' ? `https://i.ytimg.com/vi/${m.id}/hqdefault.jpg` : !m.p ? window.mediaUrl(m.posterUrl || '') : '');
+  box.innerHTML = `<div class="rs-head"><b>${icon('play', 16)} Reels</b><button type="button" class="rs-all">See all ${icon('chevronRight', 14)}</button></div>
+    <div class="rs-row">${list.map(({ p, v }, i) => `<button type="button" class="rs-card" data-i="${i}" aria-label="Reel by ${escapeHtml(p.displayName || p.username)}">
+      ${pic(v) ? `<img src="${escapeHtml(pic(v))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : !v.p && v.url ? `<video src="${escapeHtml(window.mediaUrl(v.url))}#t=0.5" muted playsinline preload="metadata"></video>` : `<span class="rs-text">${escapeHtml(((p.body || '').replace(/https?:\/\/\S+/g, '').trim() || (p.film && p.film.title) || '').slice(0, 70))}</span>`}<span class="rs-play" aria-hidden="true">${icon('play', 20)}</span>
+      <span class="rs-who">${avatar(p, 'sm')}<span>${escapeHtml(p.displayName || p.username)}</span></span></button>`).join('')}</div>`;
+  box.hidden = false;
+  box.addEventListener('click', (e) => {
+    if (e.target.closest('.rs-all')) { openReels(); return; }
+    const c = e.target.closest('.rs-card'); if (!c) return; const { p, v } = list[Number(c.dataset.i)]; openReels(p, keyOf(v));
+  });
 }

@@ -304,7 +304,7 @@
     const top = document.createElement('header'); top.className = 'an-top'; top.setAttribute('role', 'banner');
     top.innerHTML = `<a class="an-brand" href="memories.html" aria-label="herae — home"><img src="herae-logo-on-dark.svg" alt="herae"></a>
       <nav class="an-links" aria-label="Main">${TOP.map(([t, h, i]) => `<a href="${h}" data-key="${i}">${svg(i)}<span>${t}</span></a>`).join('')}</nav>
-      <div class="an-right"><a class="an-icon an-reels" href="memories.html#reels" aria-label="Reels" data-key="reels">${svg('reels')}</a><a class="an-icon an-bell" href="notifications.html" aria-label="Notifications" data-key="bell">${svg('bell')}</a><a class="an-icon" href="search.html" aria-label="Search" data-search>${svg('search')}</a>
+      <div class="an-right"><a class="an-icon an-bell" href="notifications.html" aria-label="Notifications" data-key="bell">${svg('bell')}</a><a class="an-icon" href="search.html" aria-label="Search" data-search>${svg('search')}</a>
         <button class="an-menu-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Menu">${svg('menu')}<span>Menu</span></button></div>`;
     const bottom = document.createElement('nav'); bottom.className = 'an-bottom'; bottom.setAttribute('aria-label', 'Main');
     bottom.innerHTML = BOTTOM.map(([t, h, i]) => `<a href="${h}" data-key="${i}">${svg(i)}<span>${t}</span></a>`).join('');

@@ -32,7 +32,7 @@ import { timeline, toMs } from '../lib/timeline.js';
 import { loadCommunity, renderTodayCard, celebrate } from '../components/community.js';
 import { coverInner, wireCover } from '../components/cover.js';
 import { wireAvatarViewer } from '../components/avatarViewer.js';
-import { openReels } from '../components/reels.js';
+import { openReels, mountReelsShelf } from '../components/reels.js';
 
 const {
   requireAuth, logout, getFeed, getSessionsMine, getRecommendations, getFeaturedRecommendation,
@@ -86,7 +86,8 @@ if (auth) {
   // Reels (founder 12-14): the header's Reels button opens memories.html#reels; here that opens them
   const reelsHash = () => { if (location.hash !== '#reels') return; history.replaceState(history.state, '', location.pathname + location.search); setTimeout(() => openReels(), 300); };
   addEventListener('hashchange', reelsHash); reelsHash();
-  window.heraeOpenReels = () => openReels();   // the header button, on this page: straight in, no extra Back step
+  window.heraeOpenReels = () => openReels();
+  mountReelsShelf(document.getElementById('reelsShelf'));   // Reels live in the feed, as on Facebook and Instagram   // the header button, on this page: straight in, no extra Back step
   // a position bar under every swipe row (people, groups, pages), always shown, as in the app (founder 12-07)
   const syncLine = (row) => { const bar = row.nextElementSibling; const max = row.scrollWidth - row.clientWidth;
     bar.hidden = max <= 4; if (max <= 4) return;

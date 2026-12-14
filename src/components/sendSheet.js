@@ -13,7 +13,9 @@ export async function openSendSheet(post, { over = false, note: privacy = '' } =
   const wrap = document.createElement('div'); wrap.className = `ss2-wrap${over ? ' is-over' : ''}`;
   wrap.innerHTML = `<div class="ss2" role="dialog" aria-label="Send"><div class="rl-grab" aria-hidden="true"></div>
     <div class="ss2-head"><b>Send to</b><button type="button" class="ss2-x" aria-label="Close">${icon('x', 20)}</button></div>
+    <label class="ss2-search">${icon('search', 18)}<input type="search" placeholder="Search" aria-label="Search people" autocomplete="off"></label>
     <div class="ss2-people"><span class="rl-spin dark" aria-hidden="true"></span></div>
+    <form class="ss2-send" hidden><input type="text" maxlength="600" placeholder="Write a message…" aria-label="Write a message"><button type="submit" class="ss2-go">Send</button></form>
     <div class="ss2-row"><button type="button" class="ss2-opt" data-ss="copy">${icon('link', 20)}<span>Copy link</span></button>
       ${navigator.share ? `<button type="button" class="ss2-opt" data-ss="apps">${icon('share', 20)}<span>Other apps</span></button>` : ''}</div>
     <p class="ss2-note" role="status">${escapeHtml(privacy || '')}</p></div>`;
@@ -22,24 +24,44 @@ export async function openSendSheet(post, { over = false, note: privacy = '' } =
   function close() { wrap.classList.remove('is-in'); setTimeout(() => wrap.remove(), 220); release(); }
   const note = wrap.querySelector('.ss2-note');
   const people = wrap.querySelector('.ss2-people');
+  // who: the people you talked to last first (conversations, most recent message first), then friends you haven't messaged yet;
+  // a search over all of them; 16 at a time, more as you scroll
+  let all = [], shown = [], n = 0; const PAGE = 16; const picked = new Map();   // chosen people, kept through search and scrolling
+  const person = (x) => `<button type="button" class="ss2-person${picked.has(x.chat ? `c${x.chat}` : `u${x.username}`) ? ' is-picked' : ''}" ${x.chat ? `data-chat="${Number(x.chat)}"` : `data-user="${escapeHtml(x.username)}"`}>
+      ${x.avatarUrl ? `<img src="${escapeHtml(window.mediaUrl(x.avatarUrl))}" alt="" loading="lazy">` : `<span class="ss2-av">${escapeHtml((x.name || x.username || '?')[0].toUpperCase())}</span>`}
+      <span class="ss2-tick" aria-hidden="true">${icon('check', 14)}</span><span class="ss2-name">${escapeHtml(x.name || x.username)}</span></button>`;
+  const more = () => { const next = shown.slice(n, n + PAGE); n += next.length; people.querySelector('.ss2-end')?.remove();
+    people.insertAdjacentHTML('beforeend', next.map(person).join('') + (n < shown.length ? '<i class="ss2-end" aria-hidden="true"></i>' : '')); const end = people.querySelector('.ss2-end'); if (end) io.observe(end); };
+  const io = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) { io.unobserve(en.target); more(); } }), { root: people, rootMargin: '120px' });
+  const show = (q) => { const t = q.trim().toLowerCase(); shown = t ? all.filter((x) => (x.name || '').toLowerCase().includes(t) || (x.username || '').toLowerCase().includes(t)) : all; n = 0;
+    people.innerHTML = shown.length ? '' : `<p class="ss2-none">${t ? 'Nobody by that name among your friends and matches.' : 'When you have a friend or a match on Herae, you can send them posts here.'}</p>`; if (shown.length) more(); };
   try {
-    const { conversations = [] } = await window.apiRequest('/api/chats');
-    people.innerHTML = conversations.length ? conversations.slice(0, 12).map((c) => `<button type="button" class="ss2-person" data-chat="${Number(c.id)}">
-        ${c.with.avatarUrl ? `<img src="${escapeHtml(window.mediaUrl(c.with.avatarUrl))}" alt="">` : `<span class="ss2-av">${escapeHtml((c.with.name || c.with.username || '?')[0].toUpperCase())}</span>`}
-        <span class="ss2-name">${escapeHtml(c.with.name || c.with.username)}</span><span class="ss2-sent" hidden>${icon('check', 14)} Sent</span></button>`).join('')
-      : '<p class="ss2-none">When you have a friend or a match on Herae, you can send them posts here.</p>';
+    const [chats, contacts] = await Promise.all([window.apiRequest('/api/chats').catch(() => ({})), window.getContacts ? window.getContacts().catch(() => ({})) : {}]);
+    const seenU = new Set();
+    for (const c of (chats && chats.conversations) || []) { seenU.add(c.with.username); all.push({ chat: c.id, username: c.with.username, name: c.with.name, avatarUrl: c.with.avatarUrl }); }
+    for (const c of (contacts && contacts.contacts) || []) if (c.username && !seenU.has(c.username)) { seenU.add(c.username); all.push({ username: c.username, name: c.displayName || c.username, avatarUrl: c.avatarUrl || null }); }
+    show('');
   } catch (e) { people.innerHTML = '<p class="ss2-none">Your conversations didn’t load. Copy the link instead.</p>'; }
+  const form = wrap.querySelector('.ss2-send'), go = wrap.querySelector('.ss2-go');
+  const paintSend = () => { form.hidden = !picked.size; go.textContent = picked.size > 1 ? `Send separately (${picked.size})` : 'Send';
+    people.querySelectorAll('[data-chat], [data-user]').forEach((b) => { const k = b.dataset.chat ? `c${b.dataset.chat}` : `u${b.dataset.user}`; b.classList.toggle('is-picked', picked.has(k)); }); };
+  form.addEventListener('submit', async (e) => { e.preventDefault(); if (!picked.size) return; go.disabled = true; go.textContent = 'Sending…';
+    const words = form.querySelector('input').value.trim(); const text = words ? `${words}\n${url}` : url;   // the link becomes a card in the chat (social.js)
+    let bad = 0;
+    for (const t of picked.values()) {
+      try { let id = t.chat; if (!id) { const c = await window.apiRequest(`/api/chats/with/${encodeURIComponent(t.user)}`, { method: 'POST' }); id = c.id; }   // a friend you haven't messaged yet
+        await window.apiRequest(`/api/chats/${id}/messages`, { method: 'POST', body: JSON.stringify({ body: text }) }); } catch (x) { bad++; } }
+    go.disabled = false;
+    if (bad) { note.textContent = bad === picked.size ? 'That didn’t send. Try again.' : `Sent, but ${bad} didn’t go through.`; paintSend(); return; }
+    note.textContent = picked.size > 1 ? `Sent to ${picked.size} people.` : 'Sent.'; picked.clear(); paintSend(); setTimeout(close, 900); });
+  let qT = 0; wrap.querySelector('.ss2-search input').addEventListener('input', (e) => { clearTimeout(qT); qT = setTimeout(() => show(e.target.value), 120); });
   wrap.addEventListener('click', async (e) => {
     if (e.target === wrap || e.target.closest('.ss2-x')) { close(); return; }
-    const who = e.target.closest('[data-chat]');
-    if (who && !who.classList.contains('is-sent')) {
-      who.disabled = true;
-      const text = `Look at this on Herae: ${url}`;
-      try { await window.apiRequest(`/api/chats/${who.dataset.chat}/messages`, { method: 'POST', body: JSON.stringify({ body: text }) });
-        who.classList.add('is-sent'); who.querySelector('.ss2-sent').hidden = false; note.textContent = ''; }
-      catch (x) { who.disabled = false; note.textContent = x.message || 'That didn’t send. Try again.'; }
-      return;
-    }
+    // tap people to choose them (several at once, as on Instagram); a message and one Send for all of them
+    const who = e.target.closest('[data-chat], [data-user]');
+    if (who) { const k = who.dataset.chat ? `c${who.dataset.chat}` : `u${who.dataset.user}`;
+      if (picked.has(k)) picked.delete(k); else picked.set(k, who.dataset.chat ? { chat: who.dataset.chat } : { user: who.dataset.user });
+      who.classList.toggle('is-picked', picked.has(k)); who.setAttribute('aria-pressed', String(picked.has(k))); paintSend(); return; }
     const opt = e.target.closest('[data-ss]'); if (!opt) return;
     if (opt.dataset.ss === 'copy') { try { await navigator.clipboard.writeText(url); note.textContent = 'Link copied.'; } catch (x) { note.textContent = url; } }
     else if (opt.dataset.ss === 'apps') { try { await navigator.share({ url }); close(); } catch (x) { /* closed */ } }

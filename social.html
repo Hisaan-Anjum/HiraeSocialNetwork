@@ -195,6 +195,20 @@
   .c-msg.mine { align-self: flex-end; background: linear-gradient(135deg, var(--x4f46e5, #B8185A), #D61F69); color: #fff; border-radius: 20px; border-bottom-right-radius: 6px; }
   .c-msg.failed { outline: 2px solid var(--h-danger); }
   .c-msg time { display: block; font-size: 11px; opacity: .7; margin-top: 2px; text-align: right; }
+  /* a shared post: a card, as on Instagram */
+  .c-share { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: min(72%, 300px); } .c-share.mine { align-self: flex-end; align-items: flex-end; }
+  .c-share > time { font-size: 11px; opacity: .7; display: flex; gap: 3px; align-items: center; }
+  .c-post { position: relative; display: block; width: 230px; border-radius: 20px; overflow: hidden; background: var(--h-surface-2, #ECEDF3); color: inherit; text-decoration: none; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+  .c-post.has-media { aspect-ratio: 9 / 16; max-height: 410px; background: #000; } .c-post-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .c-post-who { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 13.5px; }
+  .c-post.has-media .c-post-who { position: absolute; left: 0; right: 0; top: 0; color: #fff; background: linear-gradient(rgba(0,0,0,.5), transparent); text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+  .c-post-who img, .c-post-av { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: linear-gradient(135deg, #d61f69, #7c3aed); color: #fff; font-size: 12px; font-weight: 800; flex: none; }
+  .c-post-who b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .c-post-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #fff; filter: drop-shadow(0 2px 8px rgba(0,0,0,.5)); }
+  .c-post-reel { position: absolute; left: 12px; bottom: 12px; width: 26px; height: 26px; border-radius: 7px; background: #fff; color: #111; display: grid; place-items: center; }
+  .c-post-text { display: block; padding: 0 14px 14px; font-size: 14.5px; line-height: 1.4; }
+  .c-post-skel { display: block; aspect-ratio: 9 / 16; max-height: 410px; background: linear-gradient(100deg, rgba(0,0,0,.06) 40%, rgba(0,0,0,.12) 50%, rgba(0,0,0,.06) 60%); background-size: 200% 100%; animation: c-skel 1.2s linear infinite; }
+  @keyframes c-skel { to { background-position: -200% 0; } } .c-post.is-gone { padding: 14px; } .c-post-gone { font-size: 14px; opacity: .75; }
   .c-media { padding: 4px !important; overflow: hidden; }
   .c-media img, .c-media video { display: block; max-width: min(280px, 64vw); max-height: 360px; border-radius: 14px; cursor: zoom-in; background: rgba(0,0,0,.08); }
   .c-media .c-cap { display: block; padding: 6px 8px 0; }
@@ -950,9 +964,34 @@
           if (m.body) box.append(el('span', { class: 'c-cap' }, m.body));
           box.append(stamp()); return box;
         }
+        const shared = /https?:\/\/(?:(?:app\.)?herae\.app|127\.0\.0\.1:8080|localhost:8080)\/post\.html\?type=post&id=(\d{1,10})\b/.exec(m.body || '');
+        if (shared) return postCardMsg(Number(shared[1]), (m.body || '').replace(shared[0], '').replace(/^Look at this on Herae:\s*$/i, '').trim(), m, stamp);
         return el('div', { class: `c-msg${m.sender === me ? ' mine' : ''}${pending === 'failed' ? ' failed' : ''}`, 'data-id': m.id || '' },
           m.body, el('time', {}, pending === 'sending' ? 'Sending…' : pending === 'failed' ? 'Not sent — tap to retry' : msgTime(m.createdAt), m.sender === me && !pending ? ic('check', 13) : null));   // one tick = sent (no read receipts)
       };
+      // A post sent from Herae (founder 12-14, "like Instagram"): a card with its author, its picture or video, a play button — not a
+      // raw link. The words sent with it sit above it. A tap opens the post. Fetched once per post; a post this person can't see says so.
+      const sharedPosts = new Map();
+      function postCardMsg(id, note, m, stamp) {
+        const wrap = el('div', { class: `c-share${m.sender === me ? ' mine' : ''}`, 'data-id': m.id || '' });
+        if (note) wrap.append(el('div', { class: `c-msg${m.sender === me ? ' mine' : ''}` }, note));
+        const card = el('a', { class: 'c-post', href: `post.html?type=post&id=${id}`, 'aria-label': 'A post on Herae' }, el('span', { class: 'c-post-skel' }));
+        wrap.append(card, stamp());
+        if (!sharedPosts.has(id)) sharedPosts.set(id, apiRequest(`/api/posts/${id}`).then((r) => r.post || r).catch(() => null));
+        sharedPosts.get(id).then((p) => {
+          card.textContent = '';
+          if (!p || !p.id) { card.classList.add('is-gone'); card.append(el('span', { class: 'c-post-gone' }, 'This post isn’t available.')); return; }
+          const vid = (p.media || []).find((x) => x.kind === 'video'), pic = (p.media || []).find((x) => x.kind === 'photo');
+          const yt = (p.embeds || p.youtube && [{ p: 'youtube', id: p.youtube.id }] || []).find((e) => e.p === 'youtube');
+          const thumb = vid ? mediaUrl(vid.posterUrl || '') : yt ? `https://i.ytimg.com/vi/${yt.id}/hqdefault.jpg` : pic ? mediaUrl(pic.url) : '';
+          const isVideo = !!(vid || (p.embeds || []).some((e) => e.p === 'youtube' || e.p === 'tiktok') || p.youtube);
+          const head = el('span', { class: 'c-post-who' }, p.avatarUrl ? el('img', { src: mediaUrl(p.avatarUrl), alt: '' }) : el('span', { class: 'c-post-av' }, (p.displayName || p.username || '?')[0].toUpperCase()), el('b', {}, p.displayName || p.username));
+          if (thumb) { card.classList.add('has-media'); card.append(el('img', { class: 'c-post-img', src: thumb, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }), head);
+            if (isVideo) card.append(el('span', { class: 'c-post-play', 'aria-hidden': 'true' }, ic('play', 30))); }
+          else { card.append(head, el('span', { class: 'c-post-text' }, (p.body || '').replace(/https?:\/\/\S+/g, '').trim().slice(0, 160) || (p.film && p.film.title) || 'A post on Herae')); }
+        });
+        return wrap;
+      }
       const STATE = { pending: 'Waiting for an answer', accepted: 'Accepted', declined: 'Declined', cancelled: 'Cancelled', expired: 'Expired', completed: 'Done' };
       function proposalCard(p, m) {
         if (!p) return el('div', { class: 'c-sys', 'data-id': m.id }, 'A watch suggestion');

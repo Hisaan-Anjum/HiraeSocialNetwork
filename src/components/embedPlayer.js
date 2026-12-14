@@ -153,6 +153,9 @@ class HeraeEmbed extends HTMLElement {
   // picture and Herae's loader cover exactly those seconds, then the live video shows (founder 12-14: nothing but the video and
   // Herae's controls).
   _cover() {
+    if (this.dataset.nocover) { this.classList.add('is-live'); return; }   // Reels: the bars are cropped off instead (no seconds lost under a cover)
+    if (this._coveredOnce) { if (!this._paused) this.classList.add('is-live'); return; }   // only a video's first start is covered: never again
+    this._coveredOnce = true;
     clearTimeout(this._liveT); this.classList.remove('is-live'); this.classList.add('is-covering');
     this._liveT = setTimeout(() => { this.classList.remove('is-covering'); if (!this._paused) this.classList.add('is-live'); }, this._e.p === 'youtube' ? 3200 : 1200);
   }
