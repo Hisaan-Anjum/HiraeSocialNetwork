@@ -52,8 +52,8 @@ function frame(e) {
  *  player (they can't be driven from outside), put in by mountStatic. */
 export function embedSlide(e, k, n) {
   const of = n > 1 ? ` ${k + 1} of ${n}` : '';
-  if (!DRIVEN.has(e.p)) return `<div class="pc-slide is-emb is-emb-${e.p}" data-emb="${e.p}" data-emb-id="${e.id}" data-emb-tall="${e.tall ? 1 : 0}" data-emb-kind="${e.kind}" aria-label="${labelOf(e)}${of}"></div>`;
-  return `<div class="pc-slide is-video is-emb" data-post-photo="${k}" role="button" tabindex="0" aria-label="${labelOf(e)}${of}">
+  if (!DRIVEN.has(e.p)) return `<div class="pc-slide is-emb is-emb-${e.p}" data-emb-key="${e.p}:${e.id}" data-emb="${e.p}" data-emb-id="${e.id}" data-emb-tall="${e.tall ? 1 : 0}" data-emb-kind="${e.kind}" aria-label="${labelOf(e)}${of}"></div>`;
+  return `<div class="pc-slide is-video is-emb" data-emb-key="${e.p}:${e.id}" data-post-photo="${k}" role="button" tabindex="0" aria-label="${labelOf(e)}${of}">
       <herae-embed data-p="${e.p}" data-id="${e.id}" data-start="${e.start}"${e.tall ? ' data-tall="1"' : ''}></herae-embed>${playerControls()}</div>`;
 }
 /** The carousel's shape when it starts with a linked video: its platform's (Shorts, TikTok, Reels stand tall). */
@@ -159,7 +159,7 @@ class HeraeEmbed extends HTMLElement {
       }
       this._retried = false; if (!this._paused) { this._paused = true; this._fire('pause'); } }
     else if (s === 3) this._fire('waiting');
-    else if (s === 0) { this._t = 0; if (this._want === 'play') this._cmd('seek', 0), this._cmd('play'); }   // it loops, like every post video
+    else if (s === 0) { if (!this._paused) { this._paused = true; this._fire('pause'); } this._want = 'pause'; this._fire('ended'); }   // done: the feed moves on (postCard.js)
     else if (s === 5 || s === -1) this._fire('canplay');
   }
   _time(t, d) {

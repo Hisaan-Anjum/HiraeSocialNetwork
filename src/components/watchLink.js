@@ -32,7 +32,6 @@ export async function mountWatchLink(anchor, { inviteBox = true } = {}) {
     if (c) c.addEventListener('click', async () => { let ok = false; try { await navigator.clipboard.writeText(invite.url); ok = true; } catch (e) { /* insecure */ } c.textContent = ok ? 'Copied' : 'Select and copy'; setTimeout(() => { c.textContent = 'Copy link'; }, 1800); });
     return b;
   }
-  const track = (result) => { try { window.trackEvent && window.trackEvent('watch_link_start', { result }); } catch (e) { /* best-effort */ } };
   // The person you're in a night with right now comes first, so "watch this" goes to them: the first contact by date was
   // picked instead and the night answered "busy" twice (11-25, a first night on Prime that never played).
   contacts = [...contacts].sort((a, b) => (b.watchingWithMe ? 1 : 0) - (a.watchingWithMe ? 1 : 0));
@@ -61,30 +60,38 @@ export async function mountWatchLink(anchor, { inviteBox = true } = {}) {
       : /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(:\d+)?([/?#]\S*)?$/i.test(typed) ? 'https://' + typed : null;
     const who = box.querySelector('.watch-link-who').value;
     if (!url) { note.textContent = 'That doesn\'t look like a link. Try something like netflix.com'; return; }
-    const btn = box.querySelector('button'); btn.disabled = true; note.textContent = 'Opening it…';
-    const r = await handOffToExtension(url, who, { timeoutMs: 1500 });
+    const btn = box.querySelector('button'); btn.disabled = true;
+    await startTogether(url, who, note);
     btn.disabled = false;
-    if (!r.handled) {
-      track('no_extension');
-      // A phone can't run Herae: say so, and email this page to their computer in one tap (src-tag.js).
-      if (window.heraeSendToLaptop) {
-        note.textContent = 'Watching together runs in Chrome on a computer. ';
-        const send = document.createElement('button'); send.type = 'button'; send.className = 'link-btn'; send.textContent = 'Send me the link for my computer';
-        send.onclick = () => window.heraeSendToLaptop({ path: location.pathname + location.search });
-        note.append(send);
-        return;
-      }
-      note.innerHTML = 'Herae isn\'t running in this browser. Open this page in Chrome on the computer where you added Herae, or <a href="https://chromewebstore.google.com/detail/kadhimjoddiaenogicbdnejoabdiimgn?utm_source=watch-link" target="_blank" rel="noopener">add it to Chrome</a>.';
-      return;
-    }
-    if (r.busy) { track('busy'); note.textContent = 'You\'re already in a movie night with someone else. Finish it first, then try again.'; return; }
-    if (r.error) { track('error'); note.textContent = 'That didn\'t start: ' + r.error; return; }
-    if (r.offline) { track('offline'); note.textContent = offlineNote(who, r); return; }
-    track('ok');
-    // Already watching together: it's on both screens now — "gets your invite" was wrong there (ui-start-paths U3).
-    note.textContent = r.switched
-      ? `It's on both your screens now. Press play when you're both ready.`
-      : `Opened. ${who} gets your invite; when they join, Herae takes them to the same page.`;
   });
   return box;
+}
+
+/** Open a link for two (the existing hand-off: the extension opens it, starts the night and invites `who`); `note` says
+ *  what happened in words. Shared by this box and a post's video link (linkMenu.js). */
+export async function startTogether(url, who, note) {
+  const track = (result) => { try { window.trackEvent && window.trackEvent('watch_link_start', { result }); } catch (e) { /* best-effort */ } };
+  note.textContent = 'Opening it…';
+  const r = await handOffToExtension(url, who, { timeoutMs: 1500 });
+  if (!r.handled) {
+    track('no_extension');
+    // A phone can't run Herae: say so, and email this page to their computer in one tap (src-tag.js).
+    if (window.heraeSendToLaptop) {
+      note.textContent = 'Watching together runs in Chrome on a computer. ';
+      const send = document.createElement('button'); send.type = 'button'; send.className = 'link-btn'; send.textContent = 'Send me the link for my computer';
+      send.onclick = () => window.heraeSendToLaptop({ path: location.pathname + location.search });
+      note.append(send);
+      return;
+    }
+    note.innerHTML = 'Herae isn\'t running in this browser. Open this page in Chrome on the computer where you added Herae, or <a href="https://chromewebstore.google.com/detail/kadhimjoddiaenogicbdnejoabdiimgn?utm_source=watch-link" target="_blank" rel="noopener">add it to Chrome</a>.';
+    return;
+  }
+  if (r.busy) { track('busy'); note.textContent = 'You\'re already in a movie night with someone else. Finish it first, then try again.'; return; }
+  if (r.error) { track('error'); note.textContent = 'That didn\'t start: ' + r.error; return; }
+  if (r.offline) { track('offline'); note.textContent = offlineNote(who, r); return; }
+  track('ok');
+  // Already watching together: it's on both screens now — "gets your invite" was wrong there (ui-start-paths U3).
+  note.textContent = r.switched
+    ? `It's on both your screens now. Press play when you're both ready.`
+    : `Opened. ${who} gets your invite; when they join, Herae takes them to the same page.`;
 }

@@ -12,19 +12,20 @@ import { renderReactionRow, renderDown, withMentions, attachReactionHandlers } f
 import { playerControls, attachPlayers, tapVideo, paintSound } from './videoPlayer.js';
 import { AUDIENCES, styleClasses, mountComposer } from './composer.js';
 import { embedsOf, embedSlide, embedShape, navButtons, mountStatic, labelOf } from './embedPlayer.js';
+import { openLinkMenu } from './linkMenu.js';
 
 const { mediaUrl, updatePost, deletePost, reportContent, requestContact } = window;
 const REASONS = [['inappropriate', 'Nudity or something inappropriate'], ['harassment', 'Harassment or hate'], ['spam', 'Spam'],
   ['privacy', 'It shares someone’s private information'], ['impersonation', 'Pretending to be someone'], ['other', 'Something else']];
 
 // The link of the video playing in the post shows as its platform's label, never as the address (founder 12-14).
-export const vlinkChip = (e, k) => `<span class="pc-vlink pc-vlink-${e.p}" role="button" tabindex="0" data-slide="${k}">${icon('play', 12)}<b>${labelOf(e)}</b></span>`;
-function renderText(body, all = false, embs = [], first = 0) {
+export const vlinkChip = (e) => `<span class="pc-vlink pc-vlink-${e.p}" role="button" tabindex="0" aria-haspopup="dialog" data-emb-key="${e.p}:${e.id}">${icon('play', 12)}<b>${labelOf(e)}</b></span>`;
+function renderText(body, all = false, embs = []) {
   // escaped, line breaks kept, links made clickable (http/https only, never javascript:); a link that plays in the post shows
   // as its platform's name and takes you to its slide (first: the slide of the first link, after the post's own media)
-  const mine = new Map(embs.filter((e) => e.link).map((e, j) => [escapeHtml(e.link), [e, first + j]]));
+  const mine = new Map(embs.filter((e) => e.link).map((e) => [escapeHtml(e.link), e]));
   return withMentions(escapeHtml(body).replace(/\n/g, '<br>')
-    .replace(/(https?:\/\/[^\s<]{3,200})/g, (u) => (mine.has(u) ? vlinkChip(...mine.get(u)) : `<a href="${u}" target="_blank" rel="noopener nofollow ugc">${u.length > 48 ? u.slice(0, 45) + '…' : u}</a>`))
+    .replace(/(https?:\/\/[^\s<]{3,200})/g, (u) => (mine.has(u) ? vlinkChip(mine.get(u)) : `<a href="${u}" target="_blank" rel="noopener nofollow ugc">${u.length > 48 ? u.slice(0, 45) + '…' : u}</a>`))
     // #hashtags (founder 12-06): only after a space, a line start or a bracket, so an escaped &#39; or a link's #part never is one
     .replace(/(^|[\s(>])#([\p{L}\p{N}_]{2,40})/gu, (m, pre, t) => `${pre}<a class="pc-tag" href="tag.html?t=${encodeURIComponent(t.toLowerCase())}">#${t}</a>`), all);
 }
@@ -40,7 +41,7 @@ function renderMedia(post) {
   const lead = !m.length ? embedShape(es[0]) : 0;   // starting with a linked video: its platform's shape
   return `<div class="pc-media pc-ig${lead ? ' pc-emb-ig' : ''}${(m[0] && m[0].kind === 'video') || (lead && lead < 1) ? ' is-tall' : ''}"${lead ? ` style="--ig-ar:${lead}"` : ''}>
     <div class="pc-track">${m.map((x, i) => `<div class="pc-slide${x.kind === 'video' ? ' is-video' : ''}" data-post-photo="${i}" role="button" tabindex="0" aria-label="${x.kind === 'video' ? 'Video' : 'Photo'} ${i + 1} of ${m.length}">
-      ${x.kind === 'video' ? `<video src="${escapeHtml(mediaUrl(x.url))}" poster="${escapeHtml(mediaUrl(x.posterUrl || ''))}" muted loop playsinline preload="none"></video>${playerControls()}`
+      ${x.kind === 'video' ? `<video src="${escapeHtml(mediaUrl(x.url))}" poster="${escapeHtml(mediaUrl(x.posterUrl || ''))}" muted playsinline preload="none"></video>${playerControls()}`
         : `<img src="${escapeHtml(mediaUrl(x.url))}" alt="" loading="lazy" decoding="async" draggable="false">`}
     </div>`).join('')}${es.map((e, j) => embedSlide(e, m.length + j, n)).join('')}</div>
     ${n > 1 ? `<span class="pc-count">1/${n}</span><div class="pc-dots" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>${navButtons()}` : ''}
@@ -68,6 +69,25 @@ function mediaBehaviour(container) {
   addEventListener('scroll', () => { if (onScreen.size > 1) soonChoose(); }, { passive: true });
   document.addEventListener('visibilitychange', () => { if (front) { front._vis = !document.hidden; playIn(front); } });
   attachPlayers(container);
+  // a linked video its platform won't play (private, deleted, not allowed here): its slide goes, its name says so (founder 12-14)
+  container.addEventListener('error', (e) => {
+    if (e.target.tagName !== 'HERAE-EMBED') return; e.stopImmediatePropagation();
+    const sl = e.target.closest('.pc-slide'), card = sl && sl.closest('.post-card'), ig = sl && sl.closest('.pc-ig'); if (!sl) return;
+    const key = sl.dataset.embKey; sl.remove();
+    if (card) card.querySelectorAll(`.pc-vlink[data-emb-key="${CSS.escape(key)}"]:not(.is-na)`).forEach((c) => { c.classList.add('is-na'); c.insertAdjacentHTML('beforeend', '<span class="pc-vlink-na">Video not available</span>'); });
+    const left = ig ? ig.querySelectorAll('.pc-slide').length : 0;
+    if (ig && !left) { ig.remove(); return; }
+    if (ig) { const c = ig.querySelector('.pc-count'); if (left < 2) { ig.querySelectorAll('.pc-count, .pc-dots, .pc-nav').forEach((x) => x.remove()); } else { if (c) c.textContent = `${slideAt(ig.querySelector('.pc-track')) + 1}/${left}`; const d = ig.querySelectorAll('.pc-dots i'); if (d.length) d[d.length - 1].remove(); } playIn(ig); }
+  }, true);
+  // a video that finished: the next slide, or the next post (founder 12-14: "when a video finishes, focus on the next post")
+  container.addEventListener('ended', (e) => {
+    const sl = e.target.closest && e.target.closest('.pc-slide'); if (!sl || document.fullscreenElement) return;
+    const next = sl.nextElementSibling;
+    if (next) { sl.parentElement.scrollTo({ left: next.offsetLeft, behavior: 'smooth' }); return; }
+    const card = sl.closest('.post-card'); let n = card && card.nextElementSibling;
+    while (n && !n.classList.contains('post-card') && !n.querySelector('.post-card')) n = n.nextElementSibling;
+    if (n) (n.classList.contains('post-card') ? n : n.querySelector('.post-card')).scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, true);
   // a screen and a half ahead the first clip starts loading, so it plays the moment it's reached
   const near = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((en) => { if (!en.isIntersecting) return;
     const v = en.target.querySelector('video, herae-embed'); if (v && v.preload === 'none') v.preload = 'metadata'; near.unobserve(en.target); }), { rootMargin: '100% 0px' }) : null;   // its start only (see carousel.js)
@@ -98,8 +118,8 @@ function doubleTapLike(card) {
 function renderBody(post) {
   if (!post.body) return '';
   const st = post.style || {};
-  const big = !!st.bg && !(post.media || []).length; const embs = embedsOf(post), first = (post.media || []).length;
-  return `<div class="pc-body ${styleClasses(st, { canBg: big })}">${big ? `<span>${renderText(post.body, post.mentionsAll, embs, first)}</span>` : renderText(post.body, post.mentionsAll, embs, first)}</div>`;
+  const big = !!st.bg && !(post.media || []).length; const embs = embedsOf(post);
+  return `<div class="pc-body ${styleClasses(st, { canBg: big })}">${big ? `<span>${renderText(post.body, post.mentionsAll, embs)}</span>` : renderText(post.body, post.mentionsAll, embs)}</div>`;
 }
 
 function filmHref(film) { return film.id ? `movie.html?id=${film.id}` : `movie.html?title=${encodeURIComponent(film.title)}`; }
@@ -231,10 +251,14 @@ export function attachPostCardHandlers(container, { onDeleted } = {}) {
   container.addEventListener('click', async (e) => {
     const card = e.target.closest('.post-card');
     if (!card) return;
-    const vl = e.target.closest('.pc-vlink'); if (vl) {   // the link's name: its slide, playing with sound
-      e.preventDefault(); const ig = card.querySelector('.pc-ig'); const sl = ig && ig.querySelectorAll('.pc-slide')[Number(vl.dataset.slide)]; if (!sl) return;
-      ig.scrollIntoView({ behavior: 'smooth', block: 'center' }); const t = ig.querySelector('.pc-track'); t.scrollTo({ left: sl.offsetLeft, behavior: 'smooth' });
-      const v = sl.querySelector('herae-embed, video'); if (v) { window.heraeSoundOn = true; v.muted = false; sl._held = false; v.play(); } return; }
+    const vl = e.target.closest('.pc-vlink'); if (vl) {   // the link's name: watch it here, where it lives, or together (linkMenu.js)
+      e.preventDefault(); const key = vl.dataset.embKey; let post = {}; try { post = JSON.parse(card.dataset.postJson); } catch (x) { /* none */ }
+      const em = embedsOf(post).find((x) => `${x.p}:${x.id}` === key); if (!em) return;
+      const sl = card.querySelector(`.pc-slide[data-emb-key="${CSS.escape(key)}"]`);
+      openLinkMenu(em, { unavailable: vl.classList.contains('is-na'), playHere: sl ? () => {
+        const ig = sl.closest('.pc-ig'); ig.scrollIntoView({ behavior: 'smooth', block: 'center' }); ig.querySelector('.pc-track').scrollTo({ left: sl.offsetLeft, behavior: 'smooth' });
+        const v = sl.querySelector('herae-embed, video'); if (v) { window.heraeSoundOn = true; v.muted = false; sl._held = false; v.play(); } } : null });
+      return; }
     const nav = e.target.closest('[data-nav]'); if (nav) { const t = nav.closest('.pc-ig').querySelector('.pc-track'); t.scrollBy({ left: Number(nav.dataset.nav) * t.clientWidth, behavior: 'smooth' }); return; }
     const pf = e.target.closest('[data-page-follow]'); if (pf) { togglePageFollow(pf); return; }
     const menuBtn = e.target.closest('.pc-menu-btn');

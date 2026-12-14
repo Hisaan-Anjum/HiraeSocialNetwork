@@ -57,6 +57,7 @@ export function mountComposer(el, opts = {}) {
       ${renderAvatar(opts.me || {}, { size: 'md' })}
       <div class="cmp-main">
         <div class="cmp-canvas">
+          <div class="cmp-hl" aria-hidden="true" hidden></div>
           <textarea class="cmp-text" rows="2" maxlength="${MAX}" aria-label="Write a post"${(opts.group || (ed && ed.group)) ? ` data-group="${escapeHtml((opts.group || ed.group).slug)}"` : ''}
             placeholder="${escapeHtml(opts.placeholder || 'What are you watching? Say something…')}"></textarea>
         </div>
@@ -122,7 +123,23 @@ export function mountComposer(el, opts = {}) {
   let vls = [], prevText = '', asking = 0;   // vls: [{ at, len, url, e }] — where each name sits in the text, in order
   const outText = () => vls.reduceRight((t, v) => t.slice(0, v.at) + v.url + t.slice(v.at + v.len), text.value);
   const slideIn = () => { const t = prevBox.querySelector('.pc-track'); return t ? Math.round(t.scrollLeft / (t.clientWidth || 1)) : 0; };
+  // the names in their platform's colour (founder 12-14): a layer behind the box draws the same text, each name a coloured pill;
+  // the box's own letters go see-through while there is a name, so what shows is that layer (same box, same wrapping)
+  const hl = $('.cmp-hl');
+  const paintNames = () => {
+    hl.hidden = !vls.length; text.classList.remove('has-names'); if (!vls.length) return;
+    const cs = getComputedStyle(text); hl.style.color = cs.color; text.classList.add('has-names');   // its own colour first (a colour card is white)
+    for (const k of ['font', 'letterSpacing', 'wordSpacing', 'lineHeight', 'textIndent', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'boxSizing', 'textAlign']) hl.style[k] = cs[k];
+    hl.style.paddingRight = `${parseFloat(cs.paddingRight) + (text.offsetWidth - text.clientWidth - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth))}px`;   // the box's scrollbar
+    hl.style.width = `${text.offsetWidth}px`; hl.style.height = `${text.offsetHeight}px`;
+    let at = 0, out = '';
+    for (const v of vls) { out += escapeHtml(text.value.slice(at, v.at)) + `<mark class="cmp-hl-${v.e.p}">${escapeHtml(text.value.slice(v.at, v.at + v.len))}</mark>`; at = v.at + v.len; }
+    hl.innerHTML = out + escapeHtml(text.value.slice(at)) + '\u200b'; hl.scrollTop = text.scrollTop;
+  };
+  text.addEventListener('scroll', () => { hl.scrollTop = text.scrollTop; });
+  addEventListener('resize', () => { if (vls.length) paintNames(); });
   const paintPreview = () => {
+    paintNames();
     prevBox.hidden = !vls.length; if (!vls.length) { prevBox.innerHTML = ''; prevBox.dataset.k = ''; return; }
     const k = vls.map((v) => v.e.p + v.e.id).join(','); if (prevBox.dataset.k === k) return; prevBox.dataset.k = k;
     prevBox.innerHTML = `${renderEmbeds(vls.map((v) => v.e))}<button type="button" class="cmp-vprev-x" data-act="unvideo" aria-label="Remove this video">${icon('x', 16)}</button>`;
@@ -310,7 +327,7 @@ export function mountComposer(el, opts = {}) {
     text.value = text.value.slice(0, a) + str + text.value.slice(b);
     text.focus(); text.setSelectionRange(a + str.length, a + str.length); onText(false); grow(); refresh();
   };
-  text.addEventListener('input', (e) => { if (e.inputType !== 'insertFromPaste') onText(false); grow(); refresh(); });
+  text.addEventListener('input', (e) => { if (e.inputType !== 'insertFromPaste') onText(false); grow(); refresh(); paintNames(); });
   el.addEventListener('input', (e) => { const i = e.target.dataset && e.target.dataset.pollopt; if (i !== undefined && s.poll) { s.poll[Number(i)] = e.target.value; refresh(); } });
   text.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); } });
   postBtn.addEventListener('click', submit);
