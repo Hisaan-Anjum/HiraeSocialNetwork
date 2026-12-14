@@ -84,7 +84,10 @@ if (auth) {
 
   attachPostCardHandlers(contentEl);
   // Reels (founder 12-14): the header's Reels button opens memories.html#reels; here that opens them
-  const reelsHash = () => { if (location.hash !== '#reels') return; history.replaceState(history.state, '', location.pathname + location.search); setTimeout(() => openReels(), 300); };
+  // #reel-<id> (a reel sent in a chat, founder 12-15): Reels, starting at that post
+  const reelsHash = () => { const m = /^#reel(?:s|-(\d{1,10}))$/.exec(location.hash); if (!m) return; history.replaceState(history.state, '', location.pathname + location.search);
+    if (!m[1]) { setTimeout(() => openReels(), 300); return; }
+    window.apiRequest(`/api/posts/${m[1]}`).then((r) => openReels(r.post || r)).catch(() => openReels()); };
   addEventListener('hashchange', reelsHash); reelsHash();
   window.heraeOpenReels = () => openReels();
   mountReelsShelf(document.getElementById('reelsShelf'));   // Reels live in the feed, as on Facebook and Instagram   // the header button, on this page: straight in, no extra Back step

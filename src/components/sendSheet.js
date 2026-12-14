@@ -7,15 +7,25 @@ import { icon } from '../lib/icons.js';
 import { escapeHtml } from '../lib/util.js';
 import { lockScroll } from '../lib/scrollLock.js';
 
-export async function openSendSheet(post, { over = false, note: privacy = '' } = {}) {   // privacy: who can open the link (posts' own note)
-  if (!post || !post.id || document.querySelector('.ss2-wrap')) return;
-  const url = `${location.origin}/post.html?type=post&id=${post.id}`;
+/** Watch together (founder 12-15: "replace all those watch together with something like the send overlay"): pick people,
+ *  then Add to list (a film: your shared list with each) / Suggest in chat / Watch now (one person only: it starts the night). */
+export function openWatchSheet({ film = null, url = '', over = false } = {}) {
+  return openSendSheet(null, { over, watch: { film, url } });
+}
+
+export async function openSendSheet(post, { over = false, note: privacy = '', watch = null } = {}) {   // privacy: who can open the link (posts' own note)
+  if ((!watch && (!post || !post.id)) || document.querySelector('.ss2-wrap')) return;
+  const url = watch ? (watch.url || `${location.origin}/movie.html?id=${watch.film && watch.film.id}`) : `${location.origin}/post.html?type=post&id=${post.id}`;
   const wrap = document.createElement('div'); wrap.className = `ss2-wrap${over ? ' is-over' : ''}`;
-  wrap.innerHTML = `<div class="ss2" role="dialog" aria-label="Send"><div class="rl-grab" aria-hidden="true"></div>
-    <div class="ss2-head"><b>Send to</b><button type="button" class="ss2-x" aria-label="Close">${icon('x', 20)}</button></div>
+  const what = watch ? escapeHtml((watch.film && watch.film.title) || 'this video') : '';
+  wrap.innerHTML = `<div class="ss2" role="dialog" aria-label="${watch ? 'Watch together' : 'Send'}"><div class="rl-grab" aria-hidden="true"></div>
+    <div class="ss2-head"><b>${watch ? `Watch <i>${what}</i> with…` : 'Send to'}</b><button type="button" class="ss2-x" aria-label="Close">${icon('x', 20)}</button></div>
     <label class="ss2-search">${icon('search', 18)}<input type="search" placeholder="Search" aria-label="Search people" autocomplete="off"></label>
     <div class="ss2-people"><span class="rl-spin dark" aria-hidden="true"></span></div>
-    <form class="ss2-send" hidden><input type="text" maxlength="600" placeholder="Write a message…" aria-label="Write a message"><button type="submit" class="ss2-go">Send</button></form>
+    ${watch ? `<div class="ss2-acts" hidden>${watch.film && watch.film.id ? `<button type="button" class="ss2-act" data-wa="list">${icon('heart', 18)}<span>Add to list</span></button>` : ''}
+      <button type="button" class="ss2-act" data-wa="suggest">${icon('chat', 18)}<span>Suggest in chat</span></button>
+      <button type="button" class="ss2-act is-main" data-wa="now">${icon('play', 18)}<span>Watch now</span></button></div>`
+    : '<form class="ss2-send" hidden><input type="text" maxlength="600" placeholder="Write a message…" aria-label="Write a message"><button type="submit" class="ss2-go">Send</button></form>'}
     <div class="ss2-row"><button type="button" class="ss2-opt" data-ss="copy">${icon('link', 20)}<span>Copy link</span></button>
       ${navigator.share ? `<button type="button" class="ss2-opt" data-ss="apps">${icon('share', 20)}<span>Other apps</span></button>` : ''}</div>
     <p class="ss2-note" role="status">${escapeHtml(privacy || '')}</p></div>`;
@@ -51,10 +61,41 @@ export async function openSendSheet(post, { over = false, note: privacy = '' } =
     for (const c of (contacts && contacts.contacts) || []) if (c.username && !seenU.has(c.username)) { seenU.add(c.username); all.push({ username: c.username, name: c.displayName || c.username, avatarUrl: c.avatarUrl || null }); }
     show('');
   } catch (e) { people.innerHTML = '<p class="ss2-none">Your conversations didn’t load. Copy the link instead.</p>'; }
-  const form = wrap.querySelector('.ss2-send'), go = wrap.querySelector('.ss2-go');
-  const paintSend = () => { form.hidden = !picked.size; go.textContent = picked.size > 1 ? `Send separately (${picked.size})` : 'Send';
+  const form = wrap.querySelector('.ss2-send'), go = wrap.querySelector('.ss2-go'), acts = wrap.querySelector('.ss2-acts');
+  const paintSend = () => { if (form) { form.hidden = !picked.size; go.textContent = picked.size > 1 ? `Send separately (${picked.size})` : 'Send'; }
+    if (acts) { acts.hidden = !picked.size; acts.querySelector('[data-wa="now"]').hidden = picked.size !== 1; }   // watching now is with one person
     people.querySelectorAll('[data-chat], [data-user]').forEach((b) => { const k = b.dataset.chat ? `c${b.dataset.chat}` : `u${b.dataset.user}`; b.classList.toggle('is-picked', picked.has(k)); }); };
-  form.addEventListener('submit', async (e) => { e.preventDefault(); if (!picked.size) return; go.disabled = true; go.textContent = 'Sending…';
+  // a chat with each picked person (a friend you haven't messaged yet gets one; someone new, a message request)
+  const chatOf = async (t) => t.chat || (await window.apiRequest(`/api/chats/with/${encodeURIComponent(t.user)}`, { method: 'POST' })).id;
+  const userOf = (t) => t.user || (all.find((x) => String(x.chat) === String(t.chat)) || {}).username;
+  const sent = (text) => { note.innerHTML = `${icon('check', 16)} ${escapeHtml(text)}`; note.classList.add('is-sent'); picked.clear(); paintSend();
+    setTimeout(() => { close(); const t = document.createElement('div'); t.className = 'ss2-toast'; t.setAttribute('role', 'status'); t.innerHTML = `${icon('check', 16)} ${escapeHtml(text)}`;
+      document.body.appendChild(t); setTimeout(() => t.remove(), 1800); }, 700); };
+  if (acts) acts.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-wa]'); if (!b || !picked.size) return; const to = [...picked.values()]; const film = watch.film;
+    acts.querySelectorAll('button').forEach((x) => { x.disabled = true; }); let bad = 0;
+    const done = () => acts.querySelectorAll('button').forEach((x) => { x.disabled = false; });
+    if (b.dataset.wa === 'list') {   // your list together with each of them
+      for (const t of to) { try { await window.addToWatchlist(userOf(t), film.id); } catch (x) { bad++; } }
+      done(); if (bad === to.length) { note.textContent = 'That didn’t add. Try again.'; return; }
+      sent(to.length > 1 ? `On your lists with ${to.length - bad} people` : 'On your list together'); return; }
+    if (b.dataset.wa === 'suggest') {
+      if (to.length === 1 && film && film.id) {   // one chat: its own "Suggest a watch" form, this film already in it (when, and where)
+        try { const id = await chatOf(to[0]); sessionStorage.setItem('herae_suggest_film', JSON.stringify({ id: film.id, title: film.title, releaseYear: film.year || null, watchLinks: [] }));
+          location.href = `social.html#chats/${id}`; } catch (x) { done(); note.textContent = x.message || 'That didn’t open. Try again.'; } return; }
+      const text = film ? `Watch ${film.title} together?\n${url}` : `Watch this together?\n${url}`;
+      for (const t of to) { try { await window.apiRequest(`/api/chats/${await chatOf(t)}/messages`, { method: 'POST', body: JSON.stringify({ body: text }) }); } catch (x) { bad++; } }
+      done(); if (bad === to.length) { note.textContent = 'That didn’t send. Try again.'; return; }
+      sent(to.length - bad > 1 ? `Suggested to ${to.length - bad} people` : 'Suggested'); return; }
+    // Watch now, with one person: where it plays (the film's services, or the video's own link), then the night starts
+    const who = userOf(to[0]); done();
+    const start = async (link) => { const { startTogether } = await import('./watchLink.js'); note.classList.remove('is-sent'); await startTogether(link, who, note); };
+    if (!film) { start(url); return; }
+    try { const { recommendation: rec } = await window.getRecommendationById(film.id); const { openWatchPicker } = await import('../watchlist/providers.js');
+      if (!(rec.watchLinks || []).some((l) => l && l.url)) { note.textContent = `We don’t have a link for ${film.title} yet. Suggest it in chat, and pick where to watch there.`; return; }
+      openWatchPicker(rec, { onPick: (l) => start(l.url) }); } catch (x) { note.textContent = x.message || 'That didn’t open. Try again.'; }
+  });
+  if (form) form.addEventListener('submit', async (e) => { e.preventDefault(); if (!picked.size) return; go.disabled = true; go.textContent = 'Sending…';
     const words = form.querySelector('input').value.trim(); const text = words ? `${words}\n${url}` : url;   // the link becomes a card in the chat (social.js)
     let bad = 0;
     for (const t of picked.values()) {

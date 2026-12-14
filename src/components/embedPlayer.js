@@ -50,11 +50,14 @@ function frame(e) {
 }
 
 /** One slide of a post's carousel for a linked video (k: its place among all the slides, n: how many).
- *  YouTube / TikTok: Herae's controls, plays on its own when it's the slide in view. Instagram / Facebook: their own
- *  player (they can't be driven from outside), put in by mountStatic. */
+ *  YouTube / TikTok: Herae's controls, plays on its own when it's the slide in view. Instagram / Facebook can't be driven
+ *  from outside and draw their own header, buttons and "View more on Instagram" inside their frame: founder 12-15, "only the
+ *  videos and Herae's controls should be visible" — so the post shows Herae's card for it, and their player only once the
+ *  person taps play on it (mountStatic). */
 export function embedSlide(e, k, n) {
   const of = n > 1 ? ` ${k + 1} of ${n}` : '';
-  if (!DRIVEN.has(e.p)) return `<div class="pc-slide is-emb is-emb-${e.p}" data-emb-key="${e.p}:${e.id}" data-emb="${e.p}" data-emb-id="${e.id}" data-emb-tall="${e.tall ? 1 : 0}" data-emb-kind="${e.kind}" aria-label="${labelOf(e)}${of}"></div>`;
+  if (!DRIVEN.has(e.p)) return `<div class="pc-slide is-emb is-emb-${e.p}" data-emb-key="${e.p}:${e.id}" data-emb="${e.p}" data-emb-id="${e.id}" data-emb-tall="${e.tall ? 1 : 0}" data-emb-kind="${e.kind}" aria-label="${labelOf(e)}${of}">
+      <button type="button" class="emb-card" aria-label="Play the ${labelOf(e)}"><span class="emb-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span><b>${labelOf(e)}</b></button></div>`;
   return `<div class="pc-slide is-video is-emb" data-emb-key="${e.p}:${e.id}" data-post-photo="${k}" role="button" tabindex="0" aria-label="${labelOf(e)}${of}">
       <herae-embed data-p="${e.p}" data-id="${e.id}" data-start="${e.start}"${e.tall ? ' data-tall="1"' : ''}></herae-embed>${playerControls()}</div>`;
 }
@@ -72,12 +75,15 @@ export function renderEmbeds(list) {
 export const navButtons = () => '<button type="button" class="pc-nav pc-nav-prev" data-nav="-1" aria-label="Previous">\u2039</button><button type="button" class="pc-nav pc-nav-next" data-nav="1" aria-label="Next">\u203a</button>';
 /** Instagram / Facebook frames go in once the slide is in the page (never built from a string). */
 export function mountStatic(root) {
-  root.querySelectorAll('[data-emb]:not([data-on])').forEach((box) => {
+  root.querySelectorAll('[data-emb][data-go]:not([data-on])').forEach((box) => {
     const e = { p: box.dataset.emb, id: box.dataset.embId, tall: box.dataset.embTall === '1', kind: box.dataset.embKind };
     if (!CHECK[e.p] || DRIVEN.has(e.p) || !CHECK[e.p].test(e.id)) return;
-    box.dataset.on = '1'; box.appendChild(frame(e));
+    box.dataset.on = '1'; box.textContent = ''; box.appendChild(frame(e));
   });
 }
+// a tap on Herae's card for an Instagram / Facebook video: their player, in its place
+document.addEventListener('click', (x) => { const c = x.target.closest && x.target.closest('.emb-card'); if (!c) return;
+  const box = c.closest('[data-emb]'); if (!box) return; x.preventDefault(); x.stopPropagation(); box.dataset.go = '1'; mountStatic(box.parentElement || box); }, true);
 
 // One listener for every frame: a message counts only from a frame we made, from its platform's own origin.
 const byWindow = new Map();
@@ -153,7 +159,12 @@ class HeraeEmbed extends HTMLElement {
   // picture and Herae's loader cover exactly those seconds, then the live video shows (founder 12-14: nothing but the video and
   // Herae's controls).
   _cover() {
-    if (this.dataset.nocover) { this.classList.add('is-live'); return; }   // Reels: the bars are cropped off instead (no seconds lost under a cover)
+    // Reels: the bars are cropped off instead (no seconds lost under a cover). On a touch screen YouTube still puts its own
+    // pause button in the frame's centre for ~3 s after it starts or is told anything (12-15, even autoplaying): Herae's own
+    // button goes over exactly that spot for those seconds (.is-shield), then fades
+    if (this.dataset.nocover) { this.classList.add('is-live');
+      if (this._e.p === 'youtube' && matchMedia('(pointer: coarse)').matches) { this.classList.add('is-shield'); clearTimeout(this._shT); this._shT = setTimeout(() => this.classList.remove('is-shield'), 3200); }
+      return; }
     if (this._coveredOnce) { if (!this._paused) this.classList.add('is-live'); return; }   // only a video's first start is covered: never again
     this._coveredOnce = true;
     clearTimeout(this._liveT); this.classList.remove('is-live'); this.classList.add('is-covering');

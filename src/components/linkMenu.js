@@ -7,7 +7,6 @@ import { icon } from '../lib/icons.js';
 import { escapeHtml } from '../lib/util.js';
 import { lockScroll } from '../lib/scrollLock.js';
 import { labelOf, NAMES } from './embedPlayer.js';
-import { startTogether } from './watchLink.js';
 
 /** e: the checked link ({ p, id, link, … }); playHere: plays it in its post, or null when it can't play here. */
 export async function openLinkMenu(e, { playHere = null, unavailable = false } = {}) {
@@ -43,19 +42,6 @@ export async function openLinkMenu(e, { playHere = null, unavailable = false } =
     if (act === 'close') close();
     else if (act === 'here') { close(); playHere(); }
     else if (act === 'open') { window.open(link.href, '_blank', 'noopener,noreferrer'); close(); }
-    else if (act === 'together') {
-      let contacts = []; try { contacts = ((await window.getContacts()) || {}).contacts || []; } catch (x) { /* none */ }
-      const box = overlay.querySelector('.lm-who'); box.hidden = false;
-      if (!contacts.length) {   // nobody to watch with yet: the one next step
-        let inv = null; try { inv = window.getMyInvite ? await window.getMyInvite() : null; } catch (x) { /* none */ }
-        box.innerHTML = `<p>First, send someone your invite link. When they join, you can watch this together.</p>${inv && inv.url ? '<button type="button" class="btn btn-primary" data-lm="copyinvite">Copy my invite link</button>' : ''}`;
-        const c = box.querySelector('[data-lm="copyinvite"]');
-        if (c) c.onclick = async (x) => { x.stopPropagation(); try { await navigator.clipboard.writeText(inv.url); note.textContent = 'Copied. Send it to them.'; } catch (y) { note.textContent = inv.url; } };
-        return;
-      }
-      contacts = [...contacts].sort((a, c) => (c.watchingWithMe ? 1 : 0) - (a.watchingWithMe ? 1 : 0));
-      box.innerHTML = `<div class="lm-people">${contacts.slice(0, 8).map((c) => `<button type="button" class="lm-person" data-who="${escapeHtml(c.username)}">${escapeHtml(c.username)}${c.online ? ' <i class="lm-on" aria-label="online"></i>' : ''}</button>`).join('')}</div>`;
-      box.querySelectorAll('[data-who]').forEach((p) => { p.onclick = async (x) => { x.stopPropagation(); box.querySelectorAll('button').forEach((y) => { y.disabled = true; }); await startTogether(link.href, p.dataset.who, note); box.querySelectorAll('button').forEach((y) => { y.disabled = false; }); }; });
-    }
+    else if (act === 'together') { close(); const { openWatchSheet } = await import('./sendSheet.js'); openWatchSheet({ url: link.href, over: true }); }   // who with: the watch sheet (founder 12-15)
   });
 }

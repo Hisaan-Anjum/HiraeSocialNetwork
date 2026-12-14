@@ -980,6 +980,8 @@
         sharedPosts.get(id).then((p) => {
           card.textContent = '';
           if (!p || !p.id) { card.classList.add('is-gone'); card.append(el('span', { class: 'c-post-gone' }, 'This post isn’t available.')); return; }
+          const hasReel = (p.media || []).some((x) => x.kind === 'video') || (p.embeds || []).some((e) => e.p === 'youtube' || e.p === 'tiktok') || !!p.youtube;
+          if (hasReel) card.href = `memories.html#reel-${p.id}`;   // a reel opens in Reels, at it (founder 12-15)
           const vid = (p.media || []).find((x) => x.kind === 'video'), pic = (p.media || []).find((x) => x.kind === 'photo');
           const yt = (p.embeds || p.youtube && [{ p: 'youtube', id: p.youtube.id }] || []).find((e) => e.p === 'youtube');
           const thumb = vid ? mediaUrl(vid.posterUrl || '') : yt ? `https://i.ytimg.com/vi/${yt.id}/hqdefault.jpg` : pic ? mediaUrl(pic.url) : '';

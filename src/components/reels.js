@@ -12,9 +12,9 @@ import { escapeHtml, formatRelative } from '../lib/util.js';
 import { lockScroll } from '../lib/scrollLock.js';
 import { playerControls, attachPlayers, tapVideo } from './videoPlayer.js';
 import { embedsOf, labelOf, UNAVAILABLE } from './embedPlayer.js';
-import { postById, renderPoll } from './postCard.js';
+import { postById, renderPoll, renderFilm } from './postCard.js';
 import { openLinkMenu } from './linkMenu.js';
-import { openSendSheet } from './sendSheet.js';
+import { openSendSheet, openWatchSheet } from './sendSheet.js';
 
 const DRIVEN = new Set(['youtube', 'tiktok']);
 const CAPTION = 90;   // characters on the reel itself; the rest is one tap away
@@ -192,16 +192,18 @@ export function openReels(start = null, key = null) {
       <div class="rl-sh-list">
         <div class="rl-sh-post"><a class="rl-who dark" href="user.html?u=${encodeURIComponent(p.username)}">${avatar(p, 'sm')}<span>${escapeHtml(p.displayName || p.username)}</span></a>
           ${p.createdAt ? `<span class="rl-c-t">${escapeHtml(formatRelative(p.createdAt))}</span>` : ''}
-          ${(p.body || '').trim() ? `<p class="rl-sh-body">${html(pieces(p))}</p>` : ''}<div class="rl-poll">${renderPoll(p.poll)}</div>${filmHtml(p).replace('class="rl-film"', 'class="rl-film light"')}</div>
+          ${(p.body || '').trim() ? `<p class="rl-sh-body">${html(pieces(p))}</p>` : ''}<div class="rl-poll">${renderPoll(p.poll)}</div>${renderFilm(p)}</div>
         <div class="rl-sh-cmts"><span class="rl-spin dark" aria-hidden="true"></span></div></div>
       ${p.locked ? '<p class="rl-sh-off">Comments are turned off.</p>' : `<form class="rl-sh-form"><input type="text" maxlength="1000" placeholder="Add a comment…" aria-label="Add a comment"><button type="submit" aria-label="Post comment">${icon('send', 18)}</button></form>`}</div>`;
-    el.appendChild(sh); requestAnimationFrame(() => sh.classList.add('is-in'));
+    // as on TikTok (founder 12-15): the video moves up and shrinks into the space above the comments, still playing
+    el.appendChild(sh); requestAnimationFrame(() => { sh.classList.add('is-in'); d.classList.add('is-sheet'); el.classList.add('has-sheet'); });
     const rel = lockScroll(() => shut());
-    function shut() { sh.classList.remove('is-in'); setTimeout(() => sh.remove(), 220); rel(); }
+    function shut() { sh.classList.remove('is-in'); d.classList.remove('is-sheet'); el.classList.remove('has-sheet'); setTimeout(() => sh.remove(), 220); rel(); }
     sh.addEventListener('click', (x) => {
       if (x.target === sh || x.target.closest('.rl-sh-x')) { shut(); return; }
       const vl = x.target.closest('.pc-vlink'); if (vl) { const em = embedsOf(p).find((y) => `${y.p}:${y.id}` === vl.dataset.embKey); if (em) openLinkMenu(em, {}); return; }
       const vote = x.target.closest('[data-post-act="vote"]'); if (vote) vote3(p, vote);
+      if (x.target.closest('[data-post-act="watch"]') && p.film) { x.preventDefault(); openWatchSheet({ film: p.film, over: true }); }   // as on a post (founder 12-15)
     });
     const cm = sh.querySelector('.rl-sh-cmts');
     const line = (c) => `<div class="rl-c${c.parentId ? ' is-reply' : ''}">${avatar(c, 'sm')}<div><b>${escapeHtml(c.displayName || c.username || '')}</b> <span class="rl-c-t">${escapeHtml(c.createdAt ? formatRelative(c.createdAt) : 'now')}</span><p>${escapeHtml(c.text || '')}</p></div></div>`;

@@ -14,7 +14,7 @@ import { AUDIENCES, styleClasses, mountComposer } from './composer.js';
 import { embedsOf, embedSlide, embedShape, navButtons, mountStatic, labelOf } from './embedPlayer.js';
 import { openLinkMenu } from './linkMenu.js';
 import { openReels } from './reels.js';
-import { openSendSheet } from './sendSheet.js';
+import { openSendSheet, openWatchSheet } from './sendSheet.js';
 
 const { mediaUrl, updatePost, deletePost, reportContent, requestContact } = window;
 const REASONS = [['inappropriate', 'Nudity or something inappropriate'], ['harassment', 'Harassment or hate'], ['spam', 'Spam'],
@@ -132,6 +132,16 @@ function renderBody(post) {
   return `<div class="pc-body ${styleClasses(st, { canBg: big })}">${big ? `<span>${renderText(post.body, post.mentionsAll, embs)}</span>` : renderText(post.body, post.mentionsAll, embs)}</div>`;
 }
 
+/** A post's film: poster, title, year, the stars, and Watch together (the watch sheet). Also in Reels' comments sheet. */
+export function renderFilm(post) {
+  if (!post.film) return '';
+  return `<a class="pc-film" href="${escapeHtml(filmHref(post.film))}">
+        ${post.film.posterUrl ? `<img src="${escapeHtml(mediaUrl(post.film.posterUrl))}" alt="" loading="lazy">` : `<span class="pc-film-ico">${icon('film', 22)}</span>`}
+        <span class="pc-film-text"><b>${escapeHtml(post.film.title)}</b>${post.film.year ? ` <span>${post.film.year}</span>` : ''}
+          ${post.rating ? renderStars(post.rating, { size: 'sm' }) : ''}</span>
+        ${post.film.id ? `<span class="pc-film-go" role="button" tabindex="0" data-post-act="watch">${icon('play', 14)} Watch together</span>` : `<span class="pc-film-go">${icon('chat', 14)} Reviews</span>`}
+      </a>`;
+}
 function filmHref(film) { return film.id ? `movie.html?id=${film.id}` : `movie.html?title=${encodeURIComponent(film.title)}`; }
 
 // a post is where people meet (COMMUNITY-PLAN: connect): one tap to ask its author to be friends
@@ -216,13 +226,7 @@ export function renderPostCard(post, opts) {   // opts.focus: a comment's id, sh
     ${renderMedia(post)}
     ${renderBody(post)}
     ${renderPoll(post.poll)}
-    ${post.film ? `
-      <a class="pc-film" href="${escapeHtml(filmHref(post.film))}">
-        ${post.film.posterUrl ? `<img src="${escapeHtml(mediaUrl(post.film.posterUrl))}" alt="" loading="lazy">` : `<span class="pc-film-ico">${icon('film', 22)}</span>`}
-        <span class="pc-film-text"><b>${escapeHtml(post.film.title)}</b>${post.film.year ? ` <span>${post.film.year}</span>` : ''}
-          ${post.rating ? renderStars(post.rating, { size: 'sm' }) : ''}</span>
-        <span class="pc-film-go">${post.film.id ? `${icon('play', 14)} Watch together` : `${icon('chat', 14)} Reviews`}</span>
-      </a>` : ''}
+    ${renderFilm(post)}
     <div class="pc-foot">
       ${renderReactionRow('post', post.id, post.likes, post.comments, { focus, count: post.commentCount ?? post.comments.length, locked: !!post.locked, canComment: post.isMine || !!(g && g.manages) })}
       <button type="button" class="pc-share" data-post-act="share" aria-label="Share">${icon('share', 18)}<span>Share</span></button>
@@ -292,6 +296,8 @@ export function attachPostCardHandlers(container, { onDeleted } = {}) {
     const act = e.target.closest('[data-post-act]');
     if (!act) return;
     const id = card.dataset.postId;
+    // the film's Watch together: who with, then add to your list together / suggest in chat / watch now (founder 12-15)
+    if (act.dataset.postAct === 'watch') { e.preventDefault(); const p = postById(id); if (p && p.film) openWatchSheet({ film: p.film }); return; }
     if (act.dataset.postAct === 'audmenu') {   // the audience chip on your own post opens the same menu, already at "who sees it"
       container.querySelectorAll('.pc-menu').forEach((m) => { if (m !== menu) m.hidden = true; }); menu.hidden = !menu.hidden; return;
     }
