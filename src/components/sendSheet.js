@@ -1,6 +1,6 @@
 // sendSheet.js — send a post or a reel to someone in Herae's messages (founder 12-14: "allow sharing posts and reels to other
 // people in messages"), or copy its link, or hand it to another app. The people are your conversations (friends and matches:
-// the server only lets you message those), most recent first; one tap sends the post's link with a short note.
+// the server only lets you message those), most recent first; anyone else by their exact username, as a message request.
 'use strict';
 
 import { icon } from '../lib/icons.js';
@@ -29,12 +29,21 @@ export async function openSendSheet(post, { over = false, note: privacy = '' } =
   let all = [], shown = [], n = 0; const PAGE = 16; const picked = new Map();   // chosen people, kept through search and scrolling
   const person = (x) => `<button type="button" class="ss2-person${picked.has(x.chat ? `c${x.chat}` : `u${x.username}`) ? ' is-picked' : ''}" ${x.chat ? `data-chat="${Number(x.chat)}"` : `data-user="${escapeHtml(x.username)}"`}>
       ${x.avatarUrl ? `<img src="${escapeHtml(window.mediaUrl(x.avatarUrl))}" alt="" loading="lazy">` : `<span class="ss2-av">${escapeHtml((x.name || x.username || '?')[0].toUpperCase())}</span>`}
-      <span class="ss2-tick" aria-hidden="true">${icon('check', 14)}</span><span class="ss2-name">${escapeHtml(x.name || x.username)}</span></button>`;
+      <span class="ss2-tick" aria-hidden="true">${icon('check', 14)}</span><span class="ss2-name">${escapeHtml(x.name || x.username)}</span>${x.stranger ? '<span class="ss2-req">Sends a request</span>' : ''}</button>`;
   const more = () => { const next = shown.slice(n, n + PAGE); n += next.length; people.querySelector('.ss2-end')?.remove();
     people.insertAdjacentHTML('beforeend', next.map(person).join('') + (n < shown.length ? '<i class="ss2-end" aria-hidden="true"></i>' : '')); const end = people.querySelector('.ss2-end'); if (end) io.observe(end); };
   const io = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) { io.unobserve(en.target); more(); } }), { root: people, rootMargin: '120px' });
-  const show = (q) => { const t = q.trim().toLowerCase(); shown = t ? all.filter((x) => (x.name || '').toLowerCase().includes(t) || (x.username || '').toLowerCase().includes(t)) : all; n = 0;
-    people.innerHTML = shown.length ? '' : `<p class="ss2-none">${t ? 'Nobody by that name among your friends and matches.' : 'When you have a friend or a match on Herae, you can send them posts here.'}</p>`; if (shown.length) more(); };
+  // Someone you don't know yet (founder 12-14): only when you type their EXACT username — no browsing strangers. The server
+  // answers only for people who take message requests and haven't blocked you (the same "not found" otherwise); sending to
+  // them opens a message request, as on Instagram.
+  const found = new Map(); let qN = 0;
+  const show = async (q) => { const t = q.trim().toLowerCase().replace(/^@/, ''); const my = ++qN;
+    shown = t ? all.filter((x) => (x.name || '').toLowerCase().includes(t) || (x.username || '').toLowerCase().includes(t)) : all;
+    if (/^[a-z0-9_.-]{3,40}$/.test(t) && !all.some((x) => x.username === t)) {
+      if (!found.has(t)) found.set(t, window.apiRequest(`/api/chats/lookup/${encodeURIComponent(t)}`).then((u) => (u && u.username ? { username: u.username, name: u.name, avatarUrl: u.avatarUrl, stranger: true } : null)).catch(() => null));
+      const u = await found.get(t); if (my !== qN) return; if (u) shown = [u, ...shown]; }
+    n = 0;
+    people.innerHTML = shown.length ? '' : `<p class="ss2-none">${t ? 'No one by that name. Type their exact username to send it to someone new.' : 'When you have a friend or a match on Herae, you can send them posts here.'}</p>`; if (shown.length) more(); };
   try {
     const [chats, contacts] = await Promise.all([window.apiRequest('/api/chats').catch(() => ({})), window.getContacts ? window.getContacts().catch(() => ({})) : {}]);
     const seenU = new Set();
@@ -53,7 +62,9 @@ export async function openSendSheet(post, { over = false, note: privacy = '' } =
         await window.apiRequest(`/api/chats/${id}/messages`, { method: 'POST', body: JSON.stringify({ body: text }) }); } catch (x) { bad++; } }
     go.disabled = false;
     if (bad) { note.textContent = bad === picked.size ? 'That didn’t send. Try again.' : `Sent, but ${bad} didn’t go through.`; paintSend(); return; }
-    note.textContent = picked.size > 1 ? `Sent to ${picked.size} people.` : 'Sent.'; picked.clear(); paintSend(); setTimeout(close, 900); });
+    note.innerHTML = `${icon('check', 16)} ${picked.size > 1 ? `Sent to ${picked.size} people` : 'Sent'}`; note.classList.add('is-sent'); const said = note.textContent.trim(); picked.clear(); paintSend();
+    setTimeout(() => { close(); const t = document.createElement('div'); t.className = 'ss2-toast'; t.setAttribute('role', 'status'); t.innerHTML = `${icon('check', 16)} ${escapeHtml(said)}`;
+      document.body.appendChild(t); setTimeout(() => t.remove(), 1800); }, 700); });
   let qT = 0; wrap.querySelector('.ss2-search input').addEventListener('input', (e) => { clearTimeout(qT); qT = setTimeout(() => show(e.target.value), 120); });
   wrap.addEventListener('click', async (e) => {
     if (e.target === wrap || e.target.closest('.ss2-x')) { close(); return; }

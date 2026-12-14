@@ -199,9 +199,8 @@
   .c-share { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: min(72%, 300px); } .c-share.mine { align-self: flex-end; align-items: flex-end; }
   .c-share > time { font-size: 11px; opacity: .7; display: flex; gap: 3px; align-items: center; }
   .c-post { position: relative; display: block; width: 230px; border-radius: 20px; overflow: hidden; background: var(--h-surface-2, #ECEDF3); color: inherit; text-decoration: none; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
-  .c-post.has-media { aspect-ratio: 9 / 16; max-height: 410px; background: #000; } .c-post-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .c-post-who { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 13.5px; }
-  .c-post.has-media .c-post-who { position: absolute; left: 0; right: 0; top: 0; color: #fff; background: linear-gradient(rgba(0,0,0,.5), transparent); text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+  .c-post-media { position: relative; display: block; aspect-ratio: 9 / 16; max-height: 380px; background: #000; } .c-post-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .c-post-who { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 13.5px; color: var(--ink, #1b1320); }
   .c-post-who img, .c-post-av { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: linear-gradient(135deg, #d61f69, #7c3aed); color: #fff; font-size: 12px; font-weight: 800; flex: none; }
   .c-post-who b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .c-post-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #fff; filter: drop-shadow(0 2px 8px rgba(0,0,0,.5)); }
@@ -879,7 +878,7 @@
       if (!shown.length) { pollTimer = setInterval(() => { if (location.hash === '#chats') renderChats(); }, 15000); return; }
       const ul = el('ul', { class: 'h-list' });
       for (const c of shown) {
-        const preview = c.last ? (c.last.kind === 'text' ? `${c.last.sender === me ? 'You: ' : ''}${c.last.body}` : 'Watch suggestion') : (c.relation === 'match' ? 'New match — say hi' : 'Start a conversation');
+        const preview = c.last ? (c.last.body === 'Sent a post' ? (c.last.sender === me ? 'You sent a post' : 'Sent you a post') : c.last.body && c.last.kind !== 'proposal' && c.last.kind !== 'system' ? `${c.last.sender === me ? 'You: ' : ''}${c.last.body}` : 'Watch suggestion') : (c.relation === 'match' ? 'New match — say hi' : 'Start a conversation');
         const tag = c.request === 'in' ? 'Wants to message you' : c.request === 'out' ? 'Request sent' : c.relation === 'match' ? 'Match' : c.relation === 'friends' ? 'Friend' : '';
         ul.append(el('li', { class: 'tap-row', onclick: rowGo(`chats/${c.id}`) }, photoAvatar(c.with.username, c.with), el('div', { class: 'row-main' }, el('strong', {}, c.with.name, tag ? el('span', { class: 'c-tag' }, tag) : null), el('div', { class: 'sub' }, preview)),
           c.unread ? el('span', { class: 's-badge' }, String(c.unread), el('span', { class: 'sr-only' }, ' unread')) : null,
@@ -986,8 +985,9 @@
           const thumb = vid ? mediaUrl(vid.posterUrl || '') : yt ? `https://i.ytimg.com/vi/${yt.id}/hqdefault.jpg` : pic ? mediaUrl(pic.url) : '';
           const isVideo = !!(vid || (p.embeds || []).some((e) => e.p === 'youtube' || e.p === 'tiktok') || p.youtube);
           const head = el('span', { class: 'c-post-who' }, p.avatarUrl ? el('img', { src: mediaUrl(p.avatarUrl), alt: '' }) : el('span', { class: 'c-post-av' }, (p.displayName || p.username || '?')[0].toUpperCase()), el('b', {}, p.displayName || p.username));
-          if (thumb) { card.classList.add('has-media'); card.append(el('img', { class: 'c-post-img', src: thumb, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }), head);
-            if (isVideo) card.append(el('span', { class: 'c-post-play', 'aria-hidden': 'true' }, ic('play', 30))); }
+          // the author in a strip above the picture, as Instagram does (over it, they clashed with words in the picture)
+          if (thumb) { card.classList.add('has-media'); card.append(head, el('span', { class: 'c-post-media' }, el('img', { class: 'c-post-img', src: thumb, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }),
+            isVideo ? el('span', { class: 'c-post-play', 'aria-hidden': 'true' }, ic('play', 30)) : null)); }
           else { card.append(head, el('span', { class: 'c-post-text' }, (p.body || '').replace(/https?:\/\/\S+/g, '').trim().slice(0, 160) || (p.film && p.film.title) || 'A post on Herae')); }
         });
         return wrap;

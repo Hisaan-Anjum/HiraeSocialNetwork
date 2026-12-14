@@ -4518,6 +4518,9 @@ body.rl-open .an-top, body.rl-open .hap-bar, body.rl-open .an-plan, body.rl-open
 .ss2-row { display: flex; gap: 10px; border-top: 1px solid var(--border, rgba(0, 0, 0, .08)); padding-top: 12px; }
 .ss2-opt { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 14px; border: 1px solid var(--border, #e5e0e8); background: var(--field, #f4f4f5); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
 .ss2-note { text-align: center; font-size: 13.5px; color: var(--ink-dim, #6b5f73); margin: 8px 0 0; min-height: 1em; }
+.ss2-note.is-sent { display: flex; align-items: center; justify-content: center; gap: 6px; color: #16a34a; font-size: 15px; font-weight: 700; animation: ss2pop .25s ease-out; } @keyframes ss2pop { from { transform: scale(.85); opacity: 0; } }
+.ss2-toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 1300; display: flex; align-items: center; gap: 6px; padding: 10px 18px; border-radius: 999px; background: rgba(20, 16, 24, .92); color: #fff; font-size: 14.5px; font-weight: 700; box-shadow: 0 6px 24px rgba(0, 0, 0, .25); animation: ss2pop .25s ease-out; }
+.ss2-req { font-size: 10.5px; font-weight: 600; color: var(--h-brand, #d6246e); white-space: nowrap; }
 
 .rl-close:focus:not(:focus-visible) { outline: none; }
 .rl-slide video, .rl-slide .rl-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
