@@ -82,6 +82,7 @@
     parties: '<rect x="3" y="5" width="18" height="13" rx="2"/><path d="M8 21h8M10 9.5l4.5 2.5-4.5 2.5z"/>',
     me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    reels: '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M3 8.5h18M8.5 3l3 5.5M14.5 3l3 5.5"/><path d="M10 12v5.5l4.8-2.75z" fill="currentColor" stroke="none"/>',
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
     bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
     check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
@@ -303,7 +304,7 @@
     const top = document.createElement('header'); top.className = 'an-top'; top.setAttribute('role', 'banner');
     top.innerHTML = `<a class="an-brand" href="memories.html" aria-label="herae — home"><img src="herae-logo-on-dark.svg" alt="herae"></a>
       <nav class="an-links" aria-label="Main">${TOP.map(([t, h, i]) => `<a href="${h}" data-key="${i}">${svg(i)}<span>${t}</span></a>`).join('')}</nav>
-      <div class="an-right"><a class="an-icon an-bell" href="notifications.html" aria-label="Notifications" data-key="bell">${svg('bell')}</a><a class="an-icon" href="search.html" aria-label="Search" data-search>${svg('search')}</a>
+      <div class="an-right"><a class="an-icon an-reels" href="memories.html#reels" aria-label="Reels" data-key="reels">${svg('reels')}</a><a class="an-icon an-bell" href="notifications.html" aria-label="Notifications" data-key="bell">${svg('bell')}</a><a class="an-icon" href="search.html" aria-label="Search" data-search>${svg('search')}</a>
         <button class="an-menu-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Menu">${svg('menu')}<span>Menu</span></button></div>`;
     const bottom = document.createElement('nav'); bottom.className = 'an-bottom'; bottom.setAttribute('aria-label', 'Main');
     bottom.innerHTML = BOTTOM.map(([t, h, i]) => `<a href="${h}" data-key="${i}">${svg(i)}<span>${t}</span></a>`).join('');
@@ -674,3 +675,6 @@
   const start = () => { tag(document.body); new MutationObserver((ms) => { for (const m of ms) { if (m.type === 'characterData') tag(m.target); else for (const a of m.addedNodes) if (a.nodeType === 1 || a.nodeType === 3) tag(a); } }).observe(document.body, { childList: true, subtree: true, characterData: true }); };
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();
+
+// the header's Reels button: on the home page Reels open in place (memories.js sets heraeOpenReels); elsewhere it goes there
+document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('.an-reels'); if (a && window.heraeOpenReels) { e.preventDefault(); window.heraeOpenReels(); } });

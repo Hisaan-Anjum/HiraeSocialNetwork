@@ -142,10 +142,19 @@ class HeraeEmbed extends HTMLElement {
     if (this._e.p === 'youtube') {
       const f = { play: 'playVideo', pause: 'pauseVideo', mute: 'mute', unmute: 'unMute', seek: 'seekTo', rate: 'setPlaybackRate' }[what];
       this._post({ event: 'command', func: f, args: what === 'seek' ? [v, true] : what === 'rate' ? [v] : [], id: 1, channel: 'widget' });
+      if (what !== 'pause' && what !== 'rate') this._cover();
     } else {
       const t = { play: 'play', pause: 'pause', mute: 'mute', unmute: 'unMute', seek: 'seekTo' }[what]; if (!t) return;   // TikTok has no speeds
       this._post(what === 'seek' ? { type: t, value: v, 'x-tiktok-player': true } : { type: t, 'x-tiktok-player': true });
+      if (what !== 'pause') this._cover();
     }
+  }
+  // A platform player draws its own controls for ~3 s after it starts, resumes, or is told anything (play, sound, seek): the
+  // picture and Herae's loader cover exactly those seconds, then the live video shows (founder 12-14: nothing but the video and
+  // Herae's controls).
+  _cover() {
+    clearTimeout(this._liveT); this.classList.remove('is-live'); this.classList.add('is-covering');
+    this._liveT = setTimeout(() => { this.classList.remove('is-covering'); if (!this._paused) this.classList.add('is-live'); }, this._e.p === 'youtube' ? 3200 : 1200);
   }
   _apply() {
     if (!this._ready) return; if (this._sentMute !== this._muted) { this._sentMute = this._muted; this._cmd(this._muted ? 'mute' : 'unmute'); }
@@ -163,9 +172,7 @@ class HeraeEmbed extends HTMLElement {
     // playing and while paused: the video's picture (and Herae's loader) covers those moments; the live video shows once they're gone.
     this._lastState = s;
     if (s === 1 || s === 2 || s === 0) this._sentWant = s === 1 ? 'play' : 'pause';   // what the player really does now
-    if (s === 1) { const was = this._paused; this._paused = false; if (was) this._fire('play'); this._fire('playing');
-      if (was || !this._liveT) { clearTimeout(this._liveT); this.classList.add('is-covering');
-        this._liveT = setTimeout(() => { this.classList.remove('is-covering'); if (!this._paused) this.classList.add('is-live'); }, this._e.p === 'youtube' ? 3200 : 1200); } }
+    if (s === 1) { const was = this._paused; this._paused = false; if (was) this._fire('play'); this._fire('playing'); if (was || !this._liveT) this._cover(); }
     else if (s === 2) { clearTimeout(this._liveT); this._liveT = 0; this.classList.remove('is-live', 'is-covering');
       if (this._want === 'play' && Date.now() - (this._unmutedAt || 0) < 1500) {   // paused by the unmute: once more, and if it won't, muted
         if (!this._retried) { this._retried = true; this._cmd('play'); return; }

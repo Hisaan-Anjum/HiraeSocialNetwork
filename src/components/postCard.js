@@ -145,7 +145,7 @@ function friendChip(post) {
 
 // A poll, voted on right in the post (founder 12-11). The numbers show once you've voted; a tap on another choice moves
 // your vote. url: the same vote's public page, which is what Share sends (anyone can vote there without an account).
-function renderPoll(poll) {
+export function renderPoll(poll) {
   if (!poll) return '';
   const tot = Math.max(1, poll.total);
   return `<div class="pc-poll${poll.shown ? ' is-shown' : ''}" role="group" aria-label="Poll">${poll.options.map((o, i) => {
