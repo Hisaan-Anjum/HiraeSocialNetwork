@@ -32,6 +32,7 @@ import { timeline, toMs } from '../lib/timeline.js';
 import { loadCommunity, renderTodayCard, celebrate } from '../components/community.js';
 import { coverInner, wireCover } from '../components/cover.js';
 import { wireAvatarViewer } from '../components/avatarViewer.js';
+import { openReels } from '../components/reels.js';
 
 const {
   requireAuth, logout, getFeed, getSessionsMine, getRecommendations, getFeaturedRecommendation,
@@ -82,6 +83,7 @@ if (auth) {
   initSearch({ getSessions: () => allSessionsSeen });
 
   attachPostCardHandlers(contentEl);
+  document.getElementById('openReels')?.addEventListener('click', () => openReels());   // every video on Herae, one after another (founder 12-14)
   // a position bar under every swipe row (people, groups, pages), always shown, as in the app (founder 12-07)
   const syncLine = (row) => { const bar = row.nextElementSibling; const max = row.scrollWidth - row.clientWidth;
     bar.hidden = max <= 4; if (max <= 4) return;

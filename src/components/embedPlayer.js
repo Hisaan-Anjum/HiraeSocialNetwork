@@ -16,6 +16,8 @@ const CHECK = { youtube: /^[A-Za-z0-9_-]{11}$/, tiktok: /^\d{15,21}$/, instagram
 const ORIGIN = { youtube: 'https://www.youtube-nocookie.com', tiktok: 'https://www.tiktok.com', instagram: 'https://www.instagram.com', facebook: 'https://www.facebook.com' };
 export const NAMES = { youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram', facebook: 'Facebook' };
 const DRIVEN = new Set(['youtube', 'tiktok']);
+/** Linked videos their platform refused on this page ("youtube:id"): Reels and later cards skip them. */
+export const UNAVAILABLE = new Set();
 /** What the link is called where it was written ("YouTube Short", "Instagram Reel"…). */
 export const labelOf = (e) => (e.p === 'youtube' && e.tall ? 'YouTube Short' : e.p === 'instagram' ? (e.kind === 'p' ? 'Instagram post' : 'Instagram Reel') : e.p === 'facebook' ? (e.tall ? 'Facebook Reel' : 'Facebook video') : NAMES[e.p]);
 
@@ -120,7 +122,7 @@ class HeraeEmbed extends HTMLElement {
   pause() { this._want = 'pause'; this._apply(); }
   load() { if (this._f) { byWindow.delete(this._f.contentWindow); this._f.remove(); this._f = null; } this._ready = false; this._mount(); }
 
-  _fire(n) { this.dispatchEvent(new Event(n)); }
+  _fire(n) { if (n === 'error' && this._e) UNAVAILABLE.add(`${this._e.p}:${this._e.id}`); this.dispatchEvent(new Event(n)); }
   _mount() {
     if (this._f || !this._e) return;
     const f = frame(this._e); f.removeAttribute('loading'); this._f = f; this.insertBefore(f, this._poster || null);

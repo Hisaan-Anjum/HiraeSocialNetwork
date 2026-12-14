@@ -4470,3 +4470,25 @@ herae-embed.is-live .emb-poster { opacity: 0; pointer-events: none; }
 .reviews-jump { position: fixed; right: 16px; bottom: 92px; z-index: 50; display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border: 0; border-radius: 999px;
   background: #D61F69; color: #fff; font: 700 14px/1 "DM Sans", system-ui, sans-serif; box-shadow: 0 8px 24px rgba(214,31,105,.35); cursor: pointer; }
 .reviews-jump[hidden] { display: none; }
+
+/* Reels (founder 12-14): one video at a time, full screen, swipe or scroll for the next */
+.feed-reels { display: inline-flex; align-items: center; gap: 6px; align-self: center; flex: none; padding: 9px 16px 9px 13px; border-radius: 999px; border: 0; cursor: pointer; color: #fff; font: inherit; font-weight: 700; font-size: 14px;
+  background: linear-gradient(120deg, #d61f69, #7c3aed); box-shadow: 0 4px 14px rgba(214, 31, 105, .3); } .feed-reels:focus-visible { outline: 3px solid var(--accent, #d61f69); outline-offset: 2px; }
+.rl { position: fixed; inset: 0; z-index: 10000; background: #000; color: #fff; }
+.rl-list { position: absolute; inset: 0; overflow-y: scroll; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; } .rl-list::-webkit-scrollbar { display: none; }
+.rl-item { position: relative; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; display: flex; align-items: center; justify-content: center; }
+.rl-slide { position: relative; height: 100%; width: min(100%, calc(100vh * 9 / 16 + 1px)); background: #000; overflow: hidden; cursor: pointer; }
+@media (max-width: 640px) { .rl-slide { width: 100%; } }
+.rl-slide video { width: 100%; height: 100%; object-fit: contain; display: block; } .rl-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.rl-slide .vp-row { bottom: 22px; } .rl-slide .vp-seek { bottom: 6px; }
+.rl-info { position: absolute; left: max(16px, calc(50% - 100vh * 9 / 32 + 16px)); bottom: 84px; width: min(72%, 380px); pointer-events: none; text-shadow: 0 1px 6px rgba(0, 0, 0, .6); }
+@media (max-width: 640px) { .rl-info { left: 16px; } }
+.rl-who { pointer-events: auto; color: #fff; font-weight: 800; font-size: 16px; text-decoration: none; } .rl-text { margin: 6px 0 0; font-size: 14.5px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.rl-rail { position: absolute; right: max(10px, calc(50% - 100vh * 9 / 32 - 64px)); bottom: 150px; display: flex; flex-direction: column; gap: 16px; align-items: center; }
+@media (max-width: 640px) { .rl-rail { right: 10px; } }
+.rl-act { display: flex; flex-direction: column; align-items: center; gap: 2px; color: #fff; background: none; border: 0; cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 700; text-decoration: none; filter: drop-shadow(0 1px 4px rgba(0, 0, 0, .5)); }
+.rl-like.is-on svg { color: #ff4d8d; fill: #ff4d8d; } .rl-share.is-done { color: #7dd3a8; }
+.rl-close { position: absolute; top: 12px; left: 12px; z-index: 2; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .35); color: #fff; display: grid; place-items: center; cursor: pointer; }
+.rl-title { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); font-weight: 800; font-size: 17px; pointer-events: none; text-shadow: 0 1px 6px rgba(0, 0, 0, .6); }
+.rl-empty { position: absolute; inset: 0; display: grid; place-items: center; font-size: 16px; opacity: .8; }
+.rl herae-embed .emb-poster img { object-fit: contain; }   /* a YouTube picture whole on a tall screen, not cropped */

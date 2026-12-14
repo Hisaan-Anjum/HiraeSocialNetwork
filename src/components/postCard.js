@@ -13,6 +13,7 @@ import { playerControls, attachPlayers, tapVideo, paintSound } from './videoPlay
 import { AUDIENCES, styleClasses, mountComposer } from './composer.js';
 import { embedsOf, embedSlide, embedShape, navButtons, mountStatic, labelOf } from './embedPlayer.js';
 import { openLinkMenu } from './linkMenu.js';
+import { openReels } from './reels.js';
 
 const { mediaUrl, updatePost, deletePost, reportContent, requestContact } = window;
 const REASONS = [['inappropriate', 'Nudity or something inappropriate'], ['harassment', 'Harassment or hate'], ['spam', 'Spam'],
@@ -68,6 +69,14 @@ function mediaBehaviour(container) {
   const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { es.forEach((en) => { if (en.isIntersecting) onScreen.add(en.target); else onScreen.delete(en.target); }); soonChoose(); }, { threshold: 0.5 }) : null;
   addEventListener('scroll', () => { if (onScreen.size > 1) soonChoose(); }, { passive: true });
   document.addEventListener('visibilitychange', () => { if (front) { front._vis = !document.hidden; playIn(front); } });
+  // full screen on a post's video: Reels from that video (founder 12-14); caught before the player's own full screen
+  container.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-vp="full"]'); const card = b && b.closest('.post-card'); if (!card) return;
+    e.stopImmediatePropagation(); e.preventDefault(); const post = postById(card.dataset.postId); if (!post) return;
+    const sl = b.closest('.pc-slide'); const v = sl && sl.querySelector('video, herae-embed'); if (v) v.pause();
+    const em = sl && sl.dataset.embKey ? sl.dataset.embKey : null; const k = em || (post.media || [])[Number(sl && sl.dataset.postPhoto)]?.url;
+    openReels(post, k);
+  }, true);
   attachPlayers(container);
   // a linked video its platform won't play (private, deleted, not allowed here): its slide goes, its name says so (founder 12-14)
   container.addEventListener('error', (e) => {
@@ -156,7 +165,11 @@ function linkAudience(post) {
 }
 const ROLE_TAG = { owner: 'Admin', admin: 'Admin', mod: 'Moderator' };
 
+// every post drawn on this page, by id: the link menu and Reels need the whole post (data-post-json keeps only the media)
+const POSTS = new Map();
+export const postById = (id) => POSTS.get(Number(id)) || null;
 export function renderPostCard(post, opts) {   // opts.focus: a comment's id, shown instead of the best two
+  if (post && post.id) POSTS.set(Number(post.id), post);
   const focus = (opts && Number(opts.focus)) || 0;   // (lists call this with map(), whose second argument is a number)
   const a = AUDIENCES[post.visibility] || AUDIENCES.public;
   const name = post.displayName || post.username;
@@ -252,7 +265,7 @@ export function attachPostCardHandlers(container, { onDeleted } = {}) {
     const card = e.target.closest('.post-card');
     if (!card) return;
     const vl = e.target.closest('.pc-vlink'); if (vl) {   // the link's name: watch it here, where it lives, or together (linkMenu.js)
-      e.preventDefault(); const key = vl.dataset.embKey; let post = {}; try { post = JSON.parse(card.dataset.postJson); } catch (x) { /* none */ }
+      e.preventDefault(); const key = vl.dataset.embKey; const post = postById(card.dataset.postId) || {};
       const em = embedsOf(post).find((x) => `${x.p}:${x.id}` === key); if (!em) return;
       const sl = card.querySelector(`.pc-slide[data-emb-key="${CSS.escape(key)}"]`);
       openLinkMenu(em, { unavailable: vl.classList.contains('is-na'), playHere: sl ? () => {
