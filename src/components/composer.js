@@ -121,7 +121,9 @@ export function mountComposer(el, opts = {}) {
     if (e.target.closest('[data-act]')) return; const sl = e.target.closest('.pc-slide.is-video'); if (sl) tapVideo(sl); });
   const BOLD = (t) => [...t].map((c) => { const o = c.codePointAt(0); return String.fromCodePoint(o >= 65 && o <= 90 ? 0x1D5D4 + o - 65 : o >= 97 && o <= 122 ? 0x1D5EE + o - 97 : o); }).join('');
   let vls = [], prevText = '', asking = 0;   // vls: [{ at, len, url, e }] — where each name sits in the text, in order
-  const outText = () => vls.reduceRight((t, v) => t.slice(0, v.at) + v.url + t.slice(v.at + v.len), text.value);
+  // a link can play in the post or stay a link, as a button (founder 12-15): `only` writes it <like this>, which never embeds
+  const outText = () => vls.reduceRight((t, v) => t.slice(0, v.at) + (v.only ? `<${v.url}>` : v.url) + t.slice(v.at + v.len), text.value);
+  const played = () => vls.filter((v) => !v.only);
   const slideIn = () => { const t = prevBox.querySelector('.pc-track'); return t ? Math.round(t.scrollLeft / (t.clientWidth || 1)) : 0; };
   // the names in their platform's colour (founder 12-14): a layer behind the box draws the same text, each name a coloured pill;
   // the box's own letters go see-through while there is a name, so what shows is that layer (same box, same wrapping)
@@ -133,7 +135,7 @@ export function mountComposer(el, opts = {}) {
     hl.style.paddingRight = `${parseFloat(cs.paddingRight) + (text.offsetWidth - text.clientWidth - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth))}px`;   // the box's scrollbar
     hl.style.width = `${text.offsetWidth}px`; hl.style.height = `${text.offsetHeight}px`;
     let at = 0, out = '';
-    for (const v of vls) { out += escapeHtml(text.value.slice(at, v.at)) + `<mark class="cmp-hl-${v.e.p}">${escapeHtml(text.value.slice(v.at, v.at + v.len))}</mark>`; at = v.at + v.len; }
+    for (const v of vls) { out += escapeHtml(text.value.slice(at, v.at)) + `<mark class="cmp-hl-${v.only ? 'link' : v.e.p}">${escapeHtml(text.value.slice(v.at, v.at + v.len))}</mark>`; at = v.at + v.len; }
     hl.innerHTML = out + escapeHtml(text.value.slice(at)) + '\u200b'; hl.scrollTop = text.scrollTop;
   };
   text.addEventListener('scroll', () => { hl.scrollTop = text.scrollTop; });
@@ -141,13 +143,18 @@ export function mountComposer(el, opts = {}) {
   const paintPreview = () => {
     paintNames();
     prevBox.hidden = !vls.length; if (!vls.length) { prevBox.innerHTML = ''; prevBox.dataset.k = ''; return; }
-    const k = vls.map((v) => v.e.p + v.e.id).join(','); if (prevBox.dataset.k === k) return; prevBox.dataset.k = k;
-    prevBox.innerHTML = `${renderEmbeds(vls.map((v) => v.e))}<button type="button" class="cmp-vprev-x" data-act="unvideo" aria-label="Remove this video">${icon('x', 16)}</button>`;
+    const k = vls.map((v) => v.e.p + v.e.id + (v.only ? '-' : '')).join(','); if (prevBox.dataset.k === k) return; prevBox.dataset.k = k;
+    const pl = played(), links = vls.filter((v) => v.only);
+    prevBox.innerHTML = `${pl.length ? `<div class="cmp-vprev-media">${renderEmbeds(pl.map((v) => v.e))}<button type="button" class="cmp-vprev-x" data-act="unvideo" aria-label="Remove this video">${icon('x', 16)}</button>
+      <button type="button" class="cmp-vprev-only" data-act="linkonly" title="Keep it as a link: a button in the post, no video">${icon('link', 14)} Just a link</button></div>` : ''}
+      ${links.map((v) => `<div class="cmp-linkrow"><span class="cmp-linkrow-ico">${icon('link', 15)}</span><span class="cmp-linkrow-t"><b>${escapeHtml(labelOf(v.e))}</b> shows as a button</span>
+        <button type="button" class="cmp-linkrow-go" data-act="playhere" data-i="${vls.indexOf(v)}">${icon('play', 13)} Play it here</button></div>`).join('')}`;
     mountStatic(prevBox); playPreview();
-    const t = prevBox.querySelector('.pc-track'); if (t) t.addEventListener('scroll', () => { const c = prevBox.querySelector('.pc-count'); if (c) c.textContent = `${slideIn() + 1}/${vls.length}`; playPreview(); }, { passive: true });
+    const t = prevBox.querySelector('.pc-track'); if (t) t.addEventListener('scroll', () => { const c = prevBox.querySelector('.pc-count'); if (c) c.textContent = `${slideIn() + 1}/${played().length}`; playPreview(); }, { passive: true });
   };
   const playPreview = () => prevBox.querySelectorAll('.pc-slide').forEach((sl, i) => { const v = sl.querySelector('herae-embed'); if (!v) return;
     if (i === slideIn()) { v.muted = !window.heraeSoundOn; v.play(); } else v.pause(); });
+  const setOnly = (v, on) => { if (!v) return; v.only = on; paintPreview(); refresh(); };
   const fold = (at, url, e) => {   // the link at `at` becomes the name (only if it's still there, untouched, and not already a name)
     if (text.value.slice(at, at + url.length) !== url || vls.some((v) => at < v.at + v.len && v.at < at + url.length) || vls.length >= 10) return;
     const name = `▶ ${BOLD(labelOf(e))}`, d = name.length - url.length, caret = text.selectionStart;
@@ -359,8 +366,10 @@ export function mountComposer(el, opts = {}) {
     else if (act === 'unpoll') { s.poll = null; paintPoll(); refresh(); }
     else if (act === 'addpollopt') { s.poll.push(''); paintPoll(); const l = el.querySelectorAll('[data-pollopt]'); l[l.length - 1].focus(); }
     else if (act === 'unpollopt') { s.poll.splice(Number(t.dataset.i), 1); paintPoll(); refresh(); }
+    else if (act === 'linkonly') setOnly(played()[slideIn()], true);   // this video stays a link (a button), not a player
+    else if (act === 'playhere') setOnly(vls[Number(t.dataset.i)], false);
     else if (act === 'unvideo') {   // the video in view goes, and its name with it
-      const v = vls[slideIn()]; if (v) { text.value = text.value.slice(0, v.at) + text.value.slice(v.at + v.len); vls = vls.filter((x) => x !== v); vls.forEach((x) => { if (x.at > v.at) x.at -= v.len; }); prevText = text.value; paintPreview(); grow(); refresh(); } }
+      const v = played()[slideIn()]; if (v) { text.value = text.value.slice(0, v.at) + text.value.slice(v.at + v.len); vls = vls.filter((x) => x !== v); vls.forEach((x) => { if (x.at > v.at) x.at -= v.len; }); prevText = text.value; paintPreview(); grow(); refresh(); } }
     else if (act === 'unfilm') { s.film = null; s.rating = 0; paintFilm(); refresh(); }
     else if (act === 'unmedia') {
       const i = Number(t.closest('.cmp-thumb').dataset.i); const [m] = s.media.splice(i, 1);

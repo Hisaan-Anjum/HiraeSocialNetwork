@@ -27,10 +27,21 @@ function renderText(body, all = false, embs = []) {
   // escaped, line breaks kept, links made clickable (http/https only, never javascript:); a link that plays in the post shows
   // as its platform's name and takes you to its slide (first: the slide of the first link, after the post's own media)
   const mine = new Map(embs.filter((e) => e.link).map((e) => [escapeHtml(e.link), e]));
+  // a link written <like this> is a button, never a player (founder 12-15: "keep the link, don't embed the video")
+  const btns = []; const keep = (h) => `\u0000${btns.push(h) - 1}\u0000`;
   return withMentions(escapeHtml(body).replace(/\n/g, '<br>')
-    .replace(/(https?:\/\/[^\s<]{3,200})/g, (u) => (mine.has(u) ? vlinkChip(mine.get(u)) : `<a href="${u}" target="_blank" rel="noopener nofollow ugc">${u.length > 48 ? u.slice(0, 45) + '…' : u}</a>`))
+    .replace(/&lt;(https?:\/\/(?:[^\s<&]|&amp;){3,200}?)&gt;/g, (m, u) => keep(linkButton(u)))
+    .replace(/(https?:\/\/[^\s<\u0000]{3,200})/g, (u) => (mine.has(u) ? vlinkChip(mine.get(u)) : `<a href="${u}" target="_blank" rel="noopener nofollow ugc">${u.length > 48 ? u.slice(0, 45) + '…' : u}</a>`))
     // #hashtags (founder 12-06): only after a space, a line start or a bracket, so an escaped &#39; or a link's #part never is one
-    .replace(/(^|[\s(>])#([\p{L}\p{N}_]{2,40})/gu, (m, pre, t) => `${pre}<a class="pc-tag" href="tag.html?t=${encodeURIComponent(t.toLowerCase())}">#${t}</a>`), all);
+    .replace(/(^|[\s(>])#([\p{L}\p{N}_]{2,40})/gu, (m, pre, t) => `${pre}<a class="pc-tag" href="tag.html?t=${encodeURIComponent(t.toLowerCase())}">#${t}</a>`)
+    .replace(/\u0000(\d+)\u0000/g, (m, i) => btns[Number(i)]), all);
+}
+/** A link kept as a link: a button with where it goes (an escaped address in, so it's already safe in HTML). */
+function linkButton(u) {
+  const host = (u.match(/^https?:\/\/(?:www\.|m\.)?([^/?#]+)/i) || [])[1] || '';
+  const name = /youtu\.?be/.test(host) ? 'Watch the full video on YouTube' : /tiktok/.test(host) ? 'Watch on TikTok' : /facebook|fb\.watch/.test(host) ? 'Watch on Facebook'
+    : /instagram/.test(host) ? 'Open on Instagram' : /twitch/.test(host) ? 'Watch on Twitch' : `Open ${host}`;
+  return `<a class="pc-lbtn" href="${u}" target="_blank" rel="noopener nofollow ugc">${icon('play', 13)}<span>${name}</span>${icon('chevronRight', 14)}</a>`;
 }
 
 // like Instagram: videos start muted; one tap turns sound on for every video after it (the nights' clips share it: window.heraeSoundOn)

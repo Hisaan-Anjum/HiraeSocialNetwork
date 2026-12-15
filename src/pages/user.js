@@ -52,7 +52,7 @@ const headerEl = document.getElementById('profileHeader');
 
 const target = (new URLSearchParams(window.location.search).get('u') || '').toLowerCase().trim();
 
-const state = { cursor: undefined, done: false, loading: false, profile: null, sessionsSeen: [], tab: 'posts' };
+const state = { cursor: undefined, done: false, loading: false, profile: null, sessionsSeen: [], tab: 'posts', filter: { show: 'all', media: 'any', withMe: false, from: '', to: '' } };
 
 // The premium Relationship Memory section lives above the feed. One container,
 // re-mounted whenever the profile (and so the relationship) changes — e.g. the
@@ -561,21 +561,78 @@ async function init() {
 }
 
 let feed = null;
+// ── A profile's filter (founder 12-15): posts or moments, videos or photos, nights with me, a date range ──
+const FILTER_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
+const filterQs = (kind) => { const f = state.filter, q = new URLSearchParams();
+  if (f.media !== 'any') q.set('media', f.media); if (f.from) q.set('from', f.from); if (f.to) q.set('to', f.to); if (kind === 'night' && f.withMe) q.set('with', 'me');
+  return q.toString(); };
+const fmtDay = (d) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+function filterChips() { const f = state.filter, out = [];
+  if (f.withMe) out.push(['withMe', `Nights with you`]); else if (f.show !== 'all') out.push(['show', f.show === 'posts' ? 'Posts' : 'Moments']);
+  if (f.media !== 'any') out.push(['media', f.media === 'video' ? 'Videos' : 'Photos']);
+  if (f.from || f.to) out.push(['dates', f.from && f.to ? `${fmtDay(f.from)} – ${fmtDay(f.to)}` : f.from ? `Since ${fmtDay(f.from)}` : `Until ${fmtDay(f.to)}`]);
+  return out; }
+function paintFilterBar() {
+  let bar = document.getElementById('pfBar');
+  if (!bar) { bar = document.createElement('div'); bar.id = 'pfBar'; bar.className = 'pf-bar'; contentEl.before(bar);
+    bar.addEventListener('click', (e) => { const x = e.target.closest('[data-clear]'); if (x) { const k = x.dataset.clear;
+        if (k === 'all') state.filter = { show: 'all', media: 'any', withMe: false, from: '', to: '' };
+        else if (k === 'withMe') state.filter.withMe = false; else if (k === 'show') state.filter.show = 'all'; else if (k === 'media') state.filter.media = 'any'; else { state.filter.from = ''; state.filter.to = ''; }
+        paintFilterBar(); resetFeed(); return; }
+      if (e.target.closest('.pf-btn')) openFilterSheet(); }); }
+  const chips = filterChips();
+  bar.innerHTML = `<div class="pf-chips">${chips.map(([k, l]) => `<button type="button" class="pf-chip" data-clear="${k}" aria-label="Remove ${escapeHtml(l)}">${escapeHtml(l)} <span aria-hidden="true">×</span></button>`).join('')}${chips.length > 1 ? '<button type="button" class="pf-clear" data-clear="all">Clear</button>' : ''}</div>
+    <button type="button" class="pf-btn${chips.length ? ' is-on' : ''}" aria-label="Filter what you see">${FILTER_ICON}${chips.length ? '<i class="pf-dot"></i>' : ''}</button>`;
+}
+function openFilterSheet() {
+  const f = { ...state.filter }; const other = state.profile && !state.profile.isMe;
+  const wrap = document.createElement('div'); wrap.className = 'pf-wrap';
+  const seg = (name, opts) => `<div class="pf-seg" role="radiogroup" data-name="${name}">${opts.map(([v, l]) => `<button type="button" role="radio" data-v="${v}">${l}</button>`).join('')}</div>`;
+  wrap.innerHTML = `<div class="pf-sheet" role="dialog" aria-label="Filter"><div class="pf-grab" aria-hidden="true"></div>
+    <div class="pf-head"><b>Filter</b><button type="button" class="pf-x" aria-label="Close">${icon('x', 20)}</button></div>
+    <div class="pf-body">
+      <p class="pf-l">Show</p>${seg('show', [['all', 'Everything'], ['posts', 'Posts'], ['moments', 'Moments']])}
+      <p class="pf-l">Type</p>${seg('media', [['any', 'Any'], ['video', 'Videos'], ['photo', 'Photos']])}
+      ${other ? `<label class="pf-sw"><span><b>Your moments together</b><small>Only nights you watched with ${escapeHtml(state.profile.displayName || target)}</small></span><input type="checkbox" class="pf-with"><i aria-hidden="true"></i></label>` : ''}
+      <p class="pf-l">When</p><div class="pf-quick"><button type="button" data-q="7">This week</button><button type="button" data-q="30">This month</button><button type="button" data-q="365">This year</button></div>
+      <div class="pf-dates"><label>From<input type="date" class="pf-from"></label><label>To<input type="date" class="pf-to"></label></div>
+    </div>
+    <div class="pf-foot"><button type="button" class="btn btn-ghost pf-reset">Reset</button><button type="button" class="btn btn-primary pf-go">Show results</button></div></div>`;
+  document.body.appendChild(wrap);
+  const $ = (q) => wrap.querySelector(q);
+  const paint = () => { wrap.querySelectorAll('.pf-seg').forEach((g) => g.querySelectorAll('button').forEach((b) => { const on = f[g.dataset.name] === b.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }));
+    if ($('.pf-with')) $('.pf-with').checked = f.withMe; $('.pf-from').value = f.from; $('.pf-to').value = f.to;
+    wrap.querySelector('[data-name="show"]').classList.toggle('is-off', f.withMe); };
+  const close = () => { wrap.classList.remove('is-in'); setTimeout(() => wrap.remove(), 220); };
+  const iso = (d) => d.toISOString().slice(0, 10);
+  wrap.addEventListener('click', (e) => {
+    if (e.target === wrap || e.target.closest('.pf-x')) { close(); return; }
+    const b = e.target.closest('.pf-seg button'); if (b) { f[b.closest('.pf-seg').dataset.name] = b.dataset.v; if (b.closest('[data-name="show"]')) f.withMe = false; paint(); return; }
+    const q = e.target.closest('[data-q]'); if (q) { f.from = iso(new Date(Date.now() - (Number(q.dataset.q) - 1) * 864e5)); f.to = ''; paint(); return; }
+    if (e.target.closest('.pf-reset')) { Object.assign(f, { show: 'all', media: 'any', withMe: false, from: '', to: '' }); paint(); return; }
+    if (e.target.closest('.pf-go')) { if (f.from && f.to && f.from > f.to) [f.from, f.to] = [f.to, f.from]; state.filter = f; close(); paintFilterBar(); resetFeed(); }
+  });
+  wrap.addEventListener('change', (e) => { if (e.target.classList.contains('pf-with')) { f.withMe = e.target.checked; if (f.withMe) f.show = 'moments'; paint(); }
+    if (e.target.classList.contains('pf-from')) f.from = e.target.value; if (e.target.classList.contains('pf-to')) f.to = e.target.value; });
+  paint(); requestAnimationFrame(() => wrap.classList.add('is-in'));
+}
+
 function resetFeed() {
+  paintFilterBar();
   state.done = false;
   state.loading = false;
   state.sessionsSeen = [];
   state.recapDone = false;
   const seenSessions = new Set();
   feed = timeline([
-    { kind: 'post', at: (p) => toMs(p.createdAt), fetch: async (c) => { const r = await getUserPosts(target, c); return { items: r.posts, nextCursor: r.nextCursor }; } },
-    { kind: 'night', at: (g) => toMs(g.lastActivityAt), fetch: async (c) => {
-      const r = await getPostsByUser(target, c);
+    ...(state.filter.show === 'moments' || state.filter.withMe ? [] : [{ kind: 'post', at: (p) => toMs(p.createdAt), fetch: async (c) => { const r = await getUserPosts(target, c, filterQs('post')); return { items: r.posts, nextCursor: r.nextCursor }; } }]),
+    ...(state.filter.show === 'posts' ? [] : [{ kind: 'night', at: (g) => toMs(g.lastActivityAt), fetch: async (c) => {
+      const r = await getPostsByUser(target, c, filterQs('night'));
       // one card per night; a night split across two pages shows once
       const items = groupMomentsBySession(r.moments).filter((g) => !seenSessions.has(g.clientSessionId));
       items.forEach((g) => seenSessions.add(g.clientSessionId));
       return { items: items.sort((a, b) => toMs(b.lastActivityAt) - toMs(a.lastActivityAt)), nextCursor: r.nextCursor };
-    } },
+    } }]),
   ]);
   contentEl.innerHTML = renderFeedSkeletons(2);
   sentinelEl.classList.remove('hidden');
@@ -592,6 +649,7 @@ async function loadMore(isFirstPage = false) {
     state.done = feed.done;
     if (isFirstPage && !items.length) {
       const isMe = state.profile?.isMe;
+      if (filterChips().length) { contentEl.innerHTML = renderEmptyState('search', 'Nothing matches these filters.'); sentinelEl.classList.add('hidden'); return; }
       contentEl.innerHTML = renderEmptyState('edit', isMe
         ? 'Nothing here yet. Write your first post above, or watch a film together: your nights show up here too.'
         : `${escapeHtml(state.profile?.displayName || target)} hasn't shared anything you can see yet.`);

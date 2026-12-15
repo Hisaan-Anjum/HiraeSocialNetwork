@@ -200,6 +200,10 @@ export function openMediaViewer(item, opts = {}) {
 
   if (isVideo) {
     setupVideoControls(overlay, media, item.durationMs);
+    if (opts.at > 0) media.addEventListener('loadedmetadata', () => { media.currentTime = opts.at; }, { once: true });   // back from Reels: where it was
+    // a tap on a video moment: Reels from it, at this second; closing Reels brings this viewer back, here (founder 12-15)
+    media.addEventListener('click', () => { const t = media.currentTime || 0; media.pause(); api.close();
+      import('./reels.js').then((m) => m.openReels(null, null, { moment: item, at: t, onClose: () => openMediaViewer(item, { ...opts, at: t }) })).catch(() => {}); });
     media.play().catch(() => { /* autoplay blocked — the play button is right there */ });
     return api;
   }
@@ -396,7 +400,7 @@ function setupVideoControls(overlay, video, durationMsHint) {
   video.addEventListener('pause', paintPlay);
   video.addEventListener('ended', paintPlay);
   playBtn.addEventListener('click', togglePlay);
-  video.addEventListener('click', togglePlay);
+
   paintPlay();
 
   let scrubbing = false;

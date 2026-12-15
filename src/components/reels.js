@@ -74,7 +74,7 @@ const reportWatch = (w) => { if (!w || !w.id || !window.apiRequest || w.max < 30
   watchT = setTimeout(() => { const items = watchQ.splice(0, 30); window.apiRequest('/api/posts/watched', { method: 'POST', body: JSON.stringify({ items }), keepalive: true }).catch(() => {}); }, 2000); };
 
 /** Open Reels at this post's video (key: the media url or "platform:id" of the one tapped), or at the top of the ranking. */
-export function openReels(start = null, key = null, { list: only = null, at: moment = 0 } = {}) {
+export function openReels(start = null, key = null, { list: only = null, at: moment = 0, moment: night = null, onClose = null } = {}) {   // night: a video moment to start at (its viewer, tapped again); onClose: what to put back
   let startAt = Number(moment) > 0 ? Number(moment) : 0;   // full screen from a post: its moment
   document.querySelectorAll('.post-card video, .post-card herae-embed').forEach((x) => x.pause());   // nothing under Reels plays (founder 12-15)   // only: a playlist's posts, in order (Play all)
   if (document.querySelector('.rl')) return;
@@ -83,6 +83,7 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
   const addPost = (post, from = null) => { if (!post || seen.has(post.id)) return; seen.add(post.id); let v = videosOf(post);
     if (from) { const k = v.findIndex((m) => keyOf(m) === from); if (k > 0) v = [...v.slice(k), ...v.slice(0, k)]; }
     if (v.length) units.push({ post, videos: v }); };
+  if (night && night.videoUrl) units.push({ moment: night, m: { url: night.videoUrl, posterUrl: night.url } });
   if (start) addPost(start, key);
   const cards = [...document.querySelectorAll('.post-card[data-post-id]')];
   const from = start ? cards.findIndex((c) => Number(c.dataset.postId) === start.id) : -1;
@@ -97,7 +98,7 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
   const list = el.querySelector('.rl-list'); attachPlayers(list);
   const release = lockScroll(() => close());
   function close() { if (/^#reel-/.test(location.hash)) history.replaceState(history.state, '', location.pathname + location.search); clearInterval(watchTick); reportWatch(watching); watching = null; list.querySelectorAll('video').forEach((v) => { v.pause(); v.removeAttribute('src'); v.load(); }); el.remove(); release(); document.body.classList.remove('rl-open');
-    document.removeEventListener('keydown', keys); if (location.hash === '#reels') history.replaceState(history.state, '', location.pathname + location.search); }
+    document.removeEventListener('keydown', keys); if (location.hash === '#reels') history.replaceState(history.state, '', location.pathname + location.search); if (onClose) onClose(); }
   el.querySelector('.rl-close').onclick = close;
 
   const shell = (u, i) => {

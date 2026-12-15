@@ -20,8 +20,7 @@ export async function openLinkMenu(e, { playHere = null, unavailable = false } =
       <div class="share-head"><h2><span class="pc-vlink pc-vlink-${e.p}">${icon('play', 12)}<b>${escapeHtml(labelOf(e))}</b></span>${unavailable ? ' <span class="lm-na">Video not available</span>' : ''}</h2>
         <button class="share-close" data-lm="close" aria-label="Close">${icon('x', 18)}</button></div>
       <div class="share-list">
-        ${playHere && !unavailable ? `<button class="share-row is-primary" data-lm="here">${icon('play', 18)}<span>Watch it here</span></button>` : ''}
-        <button class="share-row" data-lm="together">${icon('users', 18)}<span>Watch it together with someone</span></button>
+        <button class="share-row is-primary" data-lm="together">${icon('users', 18)}<span>Watch it together with someone</span></button>
         <button class="share-row" data-lm="open">${icon('arrowRight', 18)}<span>Open in ${escapeHtml(where)}</span></button>
       </div>
       <div class="lm-who" hidden></div>

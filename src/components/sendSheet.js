@@ -53,7 +53,10 @@ export async function openSendSheet(post, { over = false, note: privacy = '', wa
       if (!found.has(t)) found.set(t, window.apiRequest(`/api/chats/lookup/${encodeURIComponent(t)}`).then((u) => (u && u.username ? { username: u.username, name: u.name, avatarUrl: u.avatarUrl, stranger: true } : null)).catch(() => null));
       const u = await found.get(t); if (my !== qN) return; if (u) shown = [u, ...shown]; }
     n = 0;
-    people.innerHTML = shown.length ? '' : `<p class="ss2-none">${t ? 'No one by that name. Type their exact username to send it to someone new.' : 'When you have a friend or a match on Herae, you can send them posts here.'}</p>`; if (shown.length) more(); };
+    // founder 12-15 ("make searching easy"): your own people match any part of a name; someone new only by their exact username
+    // (privacy: nobody can be found by guessing), so the hint says exactly that, and only once there is enough to search
+    people.innerHTML = shown.length ? '' : `<p class="ss2-none">${!t ? 'When you have a friend or a match on Herae, you can send them posts here.'
+      : t.length < 3 ? 'Keep typing a name or a username…' : `No one called <b>@${escapeHtml(t)}</b> among your people. To send it to someone new, type their exact username (it's on their profile).`}</p>`; if (shown.length) more(); };
   try {
     const [chats, contacts] = await Promise.all([window.apiRequest('/api/chats').catch(() => ({})), window.getContacts ? window.getContacts().catch(() => ({})) : {}]);
     const seenU = new Set();

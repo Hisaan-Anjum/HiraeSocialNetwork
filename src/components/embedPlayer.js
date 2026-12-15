@@ -17,7 +17,10 @@ const ORIGIN = { youtube: 'https://www.youtube-nocookie.com', tiktok: 'https://w
 /** A YouTube video's picture: a Short's own tall one (1080×1920, no bars; founder 12-15 "compelling thumbnails"), else the standard. */
 export const ytPic = (e) => `https://i.ytimg.com/vi/${e.id}/${e.tall ? 'oardefault' : 'hqdefault'}.jpg`;
 export const NAMES = { youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram', facebook: 'Facebook' };
-const DRIVEN = new Set(['youtube', 'tiktok']);
+const DRIVEN = new Set(['youtube', 'tiktok', 'facebook']);
+// Facebook (founder 12-15, "only Herae's player, no exceptions"): its official player API runs on player.herae.app, an address of its
+// own with nothing of Herae's on it (no sign-in, no storage), framed here; it answers in numbers and is told play / pause / mute / seek
+const FB_PLAYER = 'https://player.herae.app';
 /** Linked videos their platform refused on this page ("youtube:id"): Reels and later cards skip them. */
 export const UNAVAILABLE = new Set();
 /** What the link is called where it was written ("YouTube Short", "Instagram Reel"…). */
@@ -39,13 +42,12 @@ function src(e) {
   if (e.p === 'youtube') return `${o}/embed/${e.id}?enablejsapi=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&modestbranding=1&playsinline=1&rel=0&cc_load_policy=0&mute=1&origin=${encodeURIComponent(location.origin)}${e.start ? `&start=${e.start}` : ''}`;
   if (e.p === 'tiktok') return `${o}/player/v1/${e.id}?controls=0&progress_bar=0&play_button=0&volume_control=0&fullscreen_button=0&timestamp=0&loop=1&autoplay=1&music_info=0&description=0&rel=0&native_context_menu=0&closed_caption=0`;
   if (e.p === 'instagram') return `${o}/${e.kind === 'p' ? 'p' : 'reel'}/${e.id}/embed/`;
-  const page = e.tall ? `https://www.facebook.com/reel/${e.id}` : `https://www.facebook.com/watch/?v=${e.id}`;
-  return `${o}/plugins/video.php?href=${encodeURIComponent(page)}&show_text=false&width=500`;
+  return `${FB_PLAYER}/fb.html#v=${e.id}${e.tall ? '&tall=1' : ''}&w=500`;
 }
 function frame(e) {
   const f = document.createElement('iframe');
   f.title = `${NAMES[e.p]} video`; f.src = src(e);
-  f.setAttribute('sandbox', `allow-scripts allow-same-origin allow-presentation${e.p === 'tiktok' ? ' allow-popups' : ''}`);
+  f.setAttribute('sandbox', `allow-scripts allow-same-origin allow-presentation${e.p === 'tiktok' || e.p === 'facebook' ? ' allow-popups' : ''}`);
   f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; f.referrerPolicy = 'strict-origin-when-cross-origin';
   f.setAttribute('loading', 'lazy');
   return f;
@@ -90,7 +92,7 @@ document.addEventListener('click', (x) => { const c = x.target.closest && x.targ
 // One listener for every frame: a message counts only from a frame we made, from its platform's own origin.
 const byWindow = new Map();
 addEventListener('message', (m) => {
-  const el = byWindow.get(m.source); if (!el || m.origin !== ORIGIN[el._e.p]) return;
+  const el = byWindow.get(m.source); if (!el || m.origin !== (el._e.p === 'facebook' ? FB_PLAYER : ORIGIN[el._e.p])) return;
   let d = m.data; if (typeof d === 'string') { if (d.length > 20000) return; try { d = JSON.parse(d); } catch (x) { return; } }
   if (d && typeof d === 'object') el._on(d);
 });
@@ -134,7 +136,8 @@ class HeraeEmbed extends HTMLElement {
   _fire(n) { if (n === 'error' && this._e) UNAVAILABLE.add(`${this._e.p}:${this._e.id}`); this.dispatchEvent(new Event(n)); }
   _mount() {
     if (this._f || !this._e) return;
-    const f = frame(this._e); f.removeAttribute('loading'); this._f = f; this.insertBefore(f, this._poster || null);
+    const f = frame(this._e); f.removeAttribute('loading'); if (this._e.p === 'facebook') f.src = f.src.replace(/&w=\d+/, `&w=${Math.round(this.clientWidth || 500)}`);
+    this._f = f; this.insertBefore(f, this._poster || null); byWindow.set(f.contentWindow, this);   // listening from the start
     f.addEventListener('load', () => {
       byWindow.set(f.contentWindow, this);
       if (this._e.p !== 'youtube') return;   // TikTok speaks first (onPlayerReady)
@@ -144,13 +147,14 @@ class HeraeEmbed extends HTMLElement {
     });
     this._fire('waiting');
   }
-  _post(msg) { try { this._f && this._f.contentWindow && this._f.contentWindow.postMessage(this._e.p === 'youtube' ? JSON.stringify(msg) : msg, ORIGIN[this._e.p]); } catch (x) { /* gone */ } }
+  _post(msg) { try { this._f && this._f.contentWindow && this._f.contentWindow.postMessage(this._e.p === 'youtube' ? JSON.stringify(msg) : msg, this._e.p === 'facebook' ? FB_PLAYER : ORIGIN[this._e.p]); } catch (x) { /* gone */ } }
   _cmd(what, v) {
     if (!this._ready) return;
     if (this._e.p === 'youtube') {
       const f = { play: 'playVideo', pause: 'pauseVideo', mute: 'mute', unmute: 'unMute', seek: 'seekTo', rate: 'setPlaybackRate' }[what];
       this._post({ event: 'command', func: f, args: what === 'seek' ? [v, true] : what === 'rate' ? [v] : [], id: 1, channel: 'widget' });
       if (what !== 'pause' && what !== 'rate') this._cover();
+    } else if (this._e.p === 'facebook') { if (what !== 'rate') this._post({ c: what, v }); if (what !== 'pause') this._cover();
     } else {
       const t = { play: 'play', pause: 'pause', mute: 'mute', unmute: 'unMute', seek: 'seekTo' }[what]; if (!t) return;   // TikTok has no speeds
       this._post(what === 'seek' ? { type: t, value: v, 'x-tiktok-player': true } : { type: t, 'x-tiktok-player': true });
@@ -164,7 +168,7 @@ class HeraeEmbed extends HTMLElement {
     // Reels: the bars are cropped off instead (no seconds lost under a cover). On a touch screen YouTube still puts its own
     // pause button in the frame's centre for ~3 s after it starts or is told anything (12-15, even autoplaying): Herae's own
     // button goes over exactly that spot for those seconds (.is-shield), then fades
-    if (!this._paused) { this.classList.add('is-live'); this._liveT = 1; }
+    if (!this._paused) { if (this._e.p === 'facebook') { clearTimeout(this._liveT); this._liveT = setTimeout(() => { if (!this._paused) this.classList.add('is-live'); }, 1500); } else { this.classList.add('is-live'); this._liveT = 1; } }
     if (this._e.p === 'youtube' && matchMedia('(pointer: coarse)').matches) { this.classList.add('is-shield'); clearTimeout(this._shT); this._shT = setTimeout(() => this.classList.remove('is-shield'), 3200); }
   }
   _apply() {
@@ -215,6 +219,10 @@ class HeraeEmbed extends HTMLElement {
       }
       return;
     }
+    if (this._e.p === 'facebook') { if (d.hfb !== 1) return;
+      if (d.ready === 1 && !this._ready) { this._ready = true; this._sentWant = null; this._fire('canplay'); this._apply(); }
+      if (d.err === 1) { this._fire('error'); return; }
+      if (num(d.s, -9) !== this._lastState) this._state(num(d.s, -9)); this._time(num(d.t, NaN), num(d.d, NaN)); return; }
     if (d['x-tiktok-player'] !== true) return;
     if (d.type === 'onPlayerReady') { this._ready = true; this._sentWant = null; this._fire('canplay'); this._apply(); }
     else if (d.type === 'onStateChange') this._state(num(d.value, -9));

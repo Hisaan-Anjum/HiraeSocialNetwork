@@ -587,8 +587,8 @@ function getReviewById(id) {
 // this server-side too; a non-contact gets a 403 here). Cursor-paginated the
 // same way as the main feed (see /by/:username's paginateVisible); omit
 // cursor for the first page.
-function getPostsByUser(username, cursor) {
-  const qs = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
+function getPostsByUser(username, cursor, filter = '') {   // filter: a profile's query (media, with, from, to)
+  const qs = [cursor ? `cursor=${encodeURIComponent(cursor)}` : '', filter].filter(Boolean).join('&').replace(/^/, '?').replace(/^\?$/, '');
   return apiRequest(`/api/moments/by/${encodeURIComponent(username)}${qs}`);
 }
 
@@ -1080,8 +1080,9 @@ function createPost(post) {
 function getPostFeed(cursor) {
   return apiRequest(`/api/posts/feed${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
 }
-function getUserPosts(username, cursor) {
-  return apiRequest(`/api/posts/by/${encodeURIComponent(username)}${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
+function getUserPosts(username, cursor, filter = '') {
+  const qs = [cursor ? `cursor=${encodeURIComponent(cursor)}` : '', filter].filter(Boolean).join('&');
+  return apiRequest(`/api/posts/by/${encodeURIComponent(username)}${qs ? `?${qs}` : ''}`);
 }
 function getPost(id) {
   return apiRequest(`/api/posts/${encodeURIComponent(id)}`);
