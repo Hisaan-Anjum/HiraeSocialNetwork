@@ -58,7 +58,7 @@ function playIn(ig) {
   const at = slideAt(ig.querySelector('.pc-track'));
   ig.querySelectorAll('.pc-slide').forEach((sl, k) => { const v = sl.querySelector('video, herae-embed'); if (!v) return;
     if (document.fullscreenElement === sl) return;
-    if (ig._vis && k === at) { if (sl._held || sl._scrub || (navigator.connection && navigator.connection.saveData)) return; v.preload = 'auto'; v.muted = !window.heraeSoundOn; paintSound(sl); v.play().catch(() => {}); }
+    if (ig._vis && k === at && !document.querySelector('.rl')) { if (sl._held || sl._scrub || (navigator.connection && navigator.connection.saveData)) return; v.preload = 'auto'; v.muted = !window.heraeSoundOn; paintSound(sl); v.play().catch(() => {}); }
     else { v.pause(); sl._held = false; sl.classList.remove('is-held'); if (ig._vis && Math.abs(k - at) === 1) v.preload = 'auto'; } });   // the slides either side ready for a swipe
 }
 function mediaBehaviour(container) {
@@ -77,7 +77,7 @@ function mediaBehaviour(container) {
     e.stopImmediatePropagation(); e.preventDefault(); const post = postById(card.dataset.postId); if (!post) return;
     const sl = b.closest('.pc-slide'); const v = sl && sl.querySelector('video, herae-embed'); if (v) v.pause();
     const em = sl && sl.dataset.embKey ? sl.dataset.embKey : null; const k = em || (post.media || [])[Number(sl && sl.dataset.postPhoto)]?.url;
-    openReels(post, k);
+    openReels(post, k, { at: v ? v.currentTime : 0 });   // carries on from where the post was (founder 12-15)
   }, true);
   attachPlayers(container);
   // a linked video its platform won't play (private, deleted, not allowed here): its slide goes, its name says so (founder 12-14)

@@ -118,7 +118,7 @@ class HeraeEmbed extends HTMLElement {
     if (!v && this._want === 'play') { this._unmutedAt = Date.now(); this._cmd('play'); }
   }
   get currentTime() { return this._t; }
-  set currentTime(s) { this._t = Math.max(0, num(s)); this._cmd('seek', this._t); this._fire('timeupdate'); this._fire('seeked'); }
+  set currentTime(s) { this._t = Math.max(0, num(s)); if (!this._ready) this._seekWhenReady = this._t; this._cmd('seek', this._t); this._fire('timeupdate'); this._fire('seeked'); }
   get duration() { return this._d; }
   get buffered() { const end = this._frac * (this._d || 0); return end > 0 ? { length: 1, end: () => end } : { length: 0, end: () => 0 }; }
   get playbackRate() { return this._rate; }
@@ -168,7 +168,8 @@ class HeraeEmbed extends HTMLElement {
     if (this._e.p === 'youtube' && matchMedia('(pointer: coarse)').matches) { this.classList.add('is-shield'); clearTimeout(this._shT); this._shT = setTimeout(() => this.classList.remove('is-shield'), 3200); }
   }
   _apply() {
-    if (!this._ready) return; if (this._sentMute !== this._muted) { this._sentMute = this._muted; this._cmd(this._muted ? 'mute' : 'unmute'); }
+    if (!this._ready) return; if (this._seekWhenReady) { const t = this._seekWhenReady; this._seekWhenReady = 0; this._cmd('seek', t); }   // a moment asked for before it was ready (Reels from a post)
+    if (this._sentMute !== this._muted) { this._sentMute = this._muted; this._cmd(this._muted ? 'mute' : 'unmute'); }
     if (this._want !== this._sentWant) { this._sentWant = this._want; this._cmd(this._want); }   // only a change is sent (each command shows a phone player's controls)
     // a browser won't start a video WITH sound unless it was tapped: then it starts muted, as Instagram does (one tap for sound)
     // (still loading — buffering — is not a refusal: it waits, up to ~6 s)

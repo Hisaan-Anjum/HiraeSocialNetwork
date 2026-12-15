@@ -74,7 +74,9 @@ const reportWatch = (w) => { if (!w || !w.id || !window.apiRequest || w.max < 30
   watchT = setTimeout(() => { const items = watchQ.splice(0, 30); window.apiRequest('/api/posts/watched', { method: 'POST', body: JSON.stringify({ items }), keepalive: true }).catch(() => {}); }, 2000); };
 
 /** Open Reels at this post's video (key: the media url or "platform:id" of the one tapped), or at the top of the ranking. */
-export function openReels(start = null, key = null, { list: only = null } = {}) {   // only: a playlist's posts, in order (Play all)
+export function openReels(start = null, key = null, { list: only = null, at: moment = 0 } = {}) {
+  let startAt = Number(moment) > 0 ? Number(moment) : 0;   // full screen from a post: its moment
+  document.querySelectorAll('.post-card video, .post-card herae-embed').forEach((x) => x.pause());   // nothing under Reels plays (founder 12-15)   // only: a playlist's posts, in order (Play all)
   if (document.querySelector('.rl')) return;
   window.heraeSoundOn = true;   // reels play with sound, as TikTok does (opening them was a tap)
   const units = [], seen = new Set();   // a unit: a post (one or more videos) or a night's moment
@@ -149,7 +151,7 @@ export function openReels(start = null, key = null, { list: only = null } = {}) 
   const playIn = (d, on) => { const k = slideIn(d), vids = vidsOf(d);
     d.querySelectorAll('.rl-slide').forEach((sl, j) => { if (on && Math.abs(j - k) <= 1) mount(sl, vids[j]); else if (!on || Math.abs(j - k) > 1) unmount(sl);
       const v = sl.querySelector('video, herae-embed'); if (!v) return;
-      if (on && j === k) { v.muted = !window.heraeSoundOn; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); } else { v.pause(); if (v.currentTime) v.currentTime = 0; } });
+      if (on && j === k) { if (startAt) { v.currentTime = startAt; startAt = 0; } v.muted = !window.heraeSoundOn; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); } else { v.pause(); if (v.currentTime) v.currentTime = 0; } });
     const c = d.querySelector('.rl-count'); if (c) c.textContent = `${k + 1}/${vids.length}`; d.querySelectorAll('.rl-dots i').forEach((x, j) => x.classList.toggle('on', j === k)); };
   let seenTimer = 0; let watching = null;
   const watchTick = setInterval(() => { if (!watching) return; const v = watching.d.querySelector('.rl-slide video, .rl-slide herae-embed'); if (!v) return;
