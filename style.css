@@ -4649,3 +4649,13 @@ herae-embed[data-p="tiktok"] iframe { top: -240px; height: calc(100% + 480px); }
 .frs-tab.is-on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
 /* a film's trailer (founder 12-15) */
 .movie-trailer { margin: 18px 12px 6px; } .movie-trailer .pc-ig { margin: 0; border-radius: 16px; overflow: hidden; }
+/* the Reels sheet is light: its poll in dark text (the overlay's white poll rule came later and won: white on white, 12-15) */
+.rl .rl-sheet .pc-opt { background: var(--field, #f4f4f5); color: var(--ink, #1a1020); border-color: var(--border, #e5e0e8); backdrop-filter: none; }
+.rl .rl-sheet .pc-opt i { background: rgba(214, 31, 105, .14); } .rl .rl-sheet .pc-poll-n { color: var(--muted, #6b6475); } .rl .rl-sheet .rl-sh-body { color: var(--ink, #1a1020); text-shadow: none; }
+.rl-grab, .rl-sh-head { touch-action: none; cursor: grab; } .rl-grab { padding: 10px 0; margin: -10px auto 0; background-clip: content-box; }
+/* the small "Rate it" under a linked film (founder 12-15) */
+.pc-rate { display: flex; align-items: center; gap: 2px; margin: 6px 2px 0; font-size: 12.5px; color: var(--muted, #6b6475); }
+.pc-rate span { margin-right: 6px; font-weight: 600; } .pc-rate button { border: 0; background: none; padding: 2px 3px; font-size: 17px; line-height: 1; color: #c9c3cf; cursor: pointer; }
+.pc-rate button.on { color: #f59e0b; } .pc-rate button:hover { transform: scale(1.12); }
+/* posts (founder 12-15): no full screen (one tap opens Reels) and no pause sign over a video as it starts */
+.post-card [data-vp="full"] { display: none; } .post-card herae-embed.is-shield::after { display: none; }

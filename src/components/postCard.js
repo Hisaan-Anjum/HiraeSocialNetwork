@@ -121,6 +121,12 @@ function mediaBehaviour(container) {
     playIn(ig);
   }, true);
 }
+/** Two taps on a video: like it, or unlike it if it was liked (founder 12-15); the heart bursts only for a like. */
+function toggleLike(card) {
+  const like = card.querySelector('.like-btn'); if (!like) return;
+  if (!like.classList.contains('like-btn-active')) { const b = card.querySelector('.pc-burst'); if (b) { b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); } }
+  like.click();
+}
 function doubleTapLike(card) {
   const b = card.querySelector('.pc-burst'); if (b) { b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
   const like = card.querySelector('.like-btn'); if (like && !like.classList.contains('like-btn-active')) like.click();
@@ -141,8 +147,20 @@ export function renderFilm(post) {
         <span class="pc-film-text"><b>${escapeHtml(post.film.title)}</b>${post.film.year ? ` <span>${post.film.year}</span>` : ''}
           ${post.rating ? renderStars(post.rating, { size: 'sm' }) : ''}</span>
         ${post.film.id ? `<span class="pc-film-go" role="button" tabindex="0" data-post-act="watch">${icon('play', 14)} Watch together</span>` : `<span class="pc-film-go">${icon('chat', 14)} Reviews</span>`}
-      </a>`;
+      </a>${post.film.id ? rateRow(post.film) : ''}`;
 }
+/** The small "Rate it" under a linked film (founder 12-15): your stars, one tap to set them (POST /api/posts/film-rate). */
+const rateRow = (f) => `<div class="pc-rate" data-rate-film="${Number(f.id)}"><span>${f.myRating ? 'Your rating' : 'Rate it'}</span>${[1, 2, 3, 4, 5].map((k) =>
+  `<button type="button" data-rate="${k}" class="${f.myRating >= k ? 'on' : ''}" aria-label="${k} star${k > 1 ? 's' : ''}">${f.myRating >= k ? '★' : '☆'}</button>`).join('')}</div>`;
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest && e.target.closest('.pc-rate [data-rate]'); if (!b) return; e.preventDefault(); e.stopPropagation();
+  const row = b.closest('.pc-rate'), k = Number(b.dataset.rate), id = Number(row.dataset.rateFilm); if (row.dataset.busy) return; row.dataset.busy = '1';
+  const paint = (n) => { row.querySelectorAll('[data-rate]').forEach((x) => { const on = Number(x.dataset.rate) <= n; x.classList.toggle('on', on); x.textContent = on ? '★' : '☆'; }); row.querySelector('span').textContent = n ? 'Your rating' : 'Rate it'; };
+  const was = row.querySelectorAll('[data-rate].on').length; paint(k);
+  try { await window.apiRequest('/api/posts/film-rate', { method: 'POST', body: JSON.stringify({ titleId: id, rating: k }) });
+    document.querySelectorAll(`.pc-rate[data-rate-film="${id}"]`).forEach((r) => { if (r !== row) { r.querySelectorAll('[data-rate]').forEach((x) => { const on = Number(x.dataset.rate) <= k; x.classList.toggle('on', on); x.textContent = on ? '★' : '☆'; }); r.querySelector('span').textContent = 'Your rating'; } });
+  } catch (x) { paint(was); } finally { delete row.dataset.busy; }
+}, true);
 function filmHref(film) { return film.id ? `movie.html?id=${film.id}` : `movie.html?title=${encodeURIComponent(film.title)}`; }
 
 // a post is where people meet (COMMUNITY-PLAN: connect): one tap to ask its author to be friends
@@ -284,7 +302,18 @@ export function attachPostCardHandlers(container, { onDeleted } = {}) {
     const menu = card.querySelector('.pc-menu');
     if (menuBtn) { const open = menu.hidden; container.querySelectorAll('.pc-menu').forEach((m) => { m.hidden = true; }); menu.hidden = !open; return; }
     const photo = e.target.closest('[data-post-photo]');
-    if (photo) {   // one tap: a photo opens, a video's sound toggles; two quick taps: like
+    // one tap on a video: Reels, at this video and this moment, at once (founder 12-15) — its own controls keep their jobs
+    // two quick taps: like or unlike (never a pause, founder 12-15)
+    if (photo && photo.querySelector('video, herae-embed') && !e.target.closest('[data-vp], .vp-seek')) {
+      if (Date.now() - (photo._skipTap || 0) < 400) return;
+      clearTimeout(photo._timer);
+      if (Date.now() - (photo._t || 0) < 250) { photo._t = 0; toggleLike(card); return; }
+      photo._t = Date.now();
+      photo._timer = setTimeout(() => { const post = postById(card.dataset.postId); const v = photo.querySelector('video, herae-embed'); if (!post || !v) return;
+        v.pause(); openReels(post, photo.dataset.embKey || (post.media || [])[Number(photo.dataset.postPhoto)]?.url, { at: v.currentTime || 0 }); }, 250);
+      return;
+    }
+    if (photo) {   // one tap: a photo opens; two quick taps: like
       clearTimeout(photo._timer);
       if (Date.now() - (photo._t || 0) < 300) { photo._t = 0; doubleTapLike(card); return; }
       photo._t = Date.now();

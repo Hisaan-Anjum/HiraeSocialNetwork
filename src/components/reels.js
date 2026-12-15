@@ -190,14 +190,18 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
       try { await window.apiRequest(`/api/posts/${p.id}/like`, { method: 'POST' }); } catch (x) { like.classList.toggle('is-on', !on); } return; }
     if (e.target.closest('.rl-send') && p) { openSendSheet(p, { over: true }); return; }
     if (e.target.closest('.rl-save') && p) { openSaveSheet(p, { over: true }); return; }   // Save to… a playlist (founder 12-15)
-    const sl = e.target.closest('.rl-slide'); if (sl && !e.target.closest('[data-vp], .vp-seek')) tapVideo(sl);
+    // one tap: pause or play; two quick taps: like or unlike, never a pause (founder 12-15)
+    const sl = e.target.closest('.rl-slide'); if (!sl || e.target.closest('[data-vp], .vp-seek')) return;
+    clearTimeout(sl._tapT);
+    if (Date.now() - (sl._t || 0) < 250) { sl._t = 0; const l = d && d._u.post && d.querySelector('.rl-like'); if (l) l.click(); return; }
+    sl._t = Date.now(); sl._tapT = setTimeout(() => tapVideo(sl), 250);
   });
   async function vote3(p, vote) { const box = vote.closest('.pc-poll'); if (box.dataset.busy) return; box.dataset.busy = '1';
     try { const { poll } = await window.apiRequest(`/api/posts/${p.id}/vote`, { method: 'POST', body: JSON.stringify({ choice: Number(vote.dataset.choice) }) }); p.poll = poll;
       el.querySelectorAll(`.rl-item`).forEach((d) => { if (d._u.post === p) { const b = d.querySelector('.rl-info .rl-poll'); if (b) b.innerHTML = renderPoll(poll); }; });
       const sb = el.querySelector('.rl-sheet .rl-poll'); if (sb) sb.innerHTML = renderPoll(poll); }
     catch (x) { delete box.dataset.busy; } }
-  list.addEventListener('dblclick', (e) => { const d = e.target.closest('.rl-item'); if (!d || !d._u.post || !e.target.closest('.rl-slide')) return; const l = d.querySelector('.rl-like'); if (!l.classList.contains('is-on')) l.click(); });
+
 
   // "… more" or the comments button: one sheet over the video (it keeps playing) — the whole post, then its comments, as on
   // TikTok. Back or a tap above it closes it.
@@ -215,7 +219,14 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
     // as on TikTok (founder 12-15): the video moves up and shrinks into the space above the comments, still playing
     el.appendChild(sh); requestAnimationFrame(() => { sh.classList.add('is-in'); d.classList.add('is-sheet'); el.classList.add('has-sheet'); });
     const rel = lockScroll(() => shut());
-    function shut() { sh.classList.remove('is-in'); d.classList.remove('is-sheet'); el.classList.remove('has-sheet'); setTimeout(() => sh.remove(), 220); rel(); }
+    function shut() { sh.classList.remove('is-in'); d.classList.remove('is-sheet'); el.classList.remove('has-sheet'); setTimeout(() => sh.remove(), 220); rel(); drag.off(); }
+    // pulled down by its handle or header, it follows the finger and closes past ~90 px (founder 12-15: "slide down easily")
+    const drag = (() => { const sheet = sh.querySelector('.rl-sheet'); let y0 = null, dy = 0;
+      const down = (x) => { if (!x.target.closest('.rl-grab, .rl-sh-head') || x.target.closest('.rl-sh-x')) return; y0 = x.clientY; dy = 0; sheet.style.transition = 'none'; };
+      const move = (x) => { if (y0 == null) return; dy = Math.max(0, x.clientY - y0); sheet.style.transform = dy ? `translateY(${dy}px)` : ''; };
+      const up = () => { if (y0 == null) return; y0 = null; sheet.style.transition = ''; sheet.style.transform = ''; if (dy > 90) shut(); };
+      sheet.addEventListener('pointerdown', down); addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+      return { off: () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); } }; })();
     sh.addEventListener('click', (x) => {
       if (x.target === sh || x.target.closest('.rl-sh-x')) { shut(); return; }
       const vl = x.target.closest('.pc-vlink'); if (vl) { const em = embedsOf(p).find((y) => `${y.p}:${y.id}` === vl.dataset.embKey); if (em) openLinkMenu(em, {}); return; }
