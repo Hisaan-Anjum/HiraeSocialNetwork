@@ -120,8 +120,15 @@ function mediaBehaviour(container) {
     const set = () => { const w = m.naturalWidth || m.videoWidth, h = m.naturalHeight || m.videoHeight; if (w && h) el.style.setProperty('--ig-ar', String(Math.min(1.91, Math.max(m.tagName === 'VIDEO' ? 0.7 : 0.8, w / h)))); };
     if ((m.naturalWidth || m.videoWidth)) set(); else m.addEventListener(m.tagName === 'VIDEO' ? 'loadedmetadata' : 'load', set, { once: true }); };
   // half a screen before it arrives, the clip in front loads in full: it plays the moment it's reached (founder 12-07)
-  const soon = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((en) => { if (!en.isIntersecting) return;
-    const v = en.target.querySelectorAll('.pc-slide')[slideAt(en.target.querySelector('.pc-track'))]?.querySelector('video, herae-embed'); if (v) v.preload = 'auto'; }), { rootMargin: '50% 0px' }) : null;
+  const soon = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((en) => {
+    if (!en.isIntersecting) { en.target.querySelectorAll('herae-embed').forEach((w) => { if (w._warm && !en.target._vis && !w.paused) w.pause(); }); return; }   // a warmed clip scrolled past: stops
+    const ig = en.target, v = ig.querySelectorAll('.pc-slide')[slideAt(ig.querySelector('.pc-track'))]?.querySelector('video, herae-embed'); if (!v) return; v.preload = 'auto';
+    // a YouTube clip loads nothing until it's told to play (12-15: 0.8-1 s to start, even preloaded): it starts silently while it's
+    // still on its way, and stops at its first frames — when it's reached, its start is already there
+    if (v.tagName === 'HERAE-EMBED' && v.dataset.p === 'youtube' && v.paused && !v._warm && !ig._vis) { v._warm = 1; v.muted = true;
+      // on a phone it keeps going (silent): a new play or seek would bring YouTube's own controls back for 3 s when it's reached
+      if (!matchMedia('(pointer: coarse)').matches) v.addEventListener('playing', () => { if (!ig._vis) { v.pause(); v.currentTime = 0; } }, { once: true });
+      v.play(); } }), { rootMargin: '50% 0px' }) : null;
   const watch = () => { mountStatic(container); container.querySelectorAll('.pc-ig:not([data-io])').forEach((el) => { el.dataset.io = '1'; shape(el); if (io) io.observe(el); if (near) near.observe(el); if (soon) soon.observe(el); }); };
   new MutationObserver(watch).observe(container, { childList: true, subtree: true }); watch();
   container.addEventListener('scroll', (e) => {   // swiping: the counter, the dots, and which video plays
