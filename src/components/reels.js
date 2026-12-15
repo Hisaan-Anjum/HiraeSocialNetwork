@@ -116,7 +116,7 @@ export function openReels(start = null, key = null, { list: only = null } = {}) 
       <div class="rl-info">
         <a class="rl-who" href="user.html?u=${encodeURIComponent(p.username)}">${avatar(p)}<span>${escapeHtml(p.displayName || p.username)}</span></a>
         ${cap.html ? `<p class="rl-text">${cap.html}${cap.cut ? '<button type="button" class="rl-more">… more</button>' : ''}</p>` : ''}
-        <div class="rl-poll">${renderPoll(p.poll)}</div>${filmHtml(p)}
+        ${p.poll ? '<button type="button" class="rl-more rl-poll-btn">Poll · tap to vote</button>' : ''}${filmHtml(p)}
       </div>
       <div class="rl-rail">
         <button type="button" class="rl-act rl-like${mine ? ' is-on' : ''}" aria-pressed="${mine}" aria-label="Like"><span class="rl-ico">${icon('heart', 26)}</span><span class="rl-n">${count(likes)}</span></button>
@@ -191,7 +191,7 @@ export function openReels(start = null, key = null, { list: only = null } = {}) 
   });
   async function vote3(p, vote) { const box = vote.closest('.pc-poll'); if (box.dataset.busy) return; box.dataset.busy = '1';
     try { const { poll } = await window.apiRequest(`/api/posts/${p.id}/vote`, { method: 'POST', body: JSON.stringify({ choice: Number(vote.dataset.choice) }) }); p.poll = poll;
-      el.querySelectorAll(`.rl-item`).forEach((d) => { if (d._u.post === p) d.querySelector('.rl-poll').innerHTML = renderPoll(poll); });
+      el.querySelectorAll(`.rl-item`).forEach((d) => { if (d._u.post === p) { const b = d.querySelector('.rl-info .rl-poll'); if (b) b.innerHTML = renderPoll(poll); }; });
       const sb = el.querySelector('.rl-sheet .rl-poll'); if (sb) sb.innerHTML = renderPoll(poll); }
     catch (x) { delete box.dataset.busy; } }
   list.addEventListener('dblclick', (e) => { const d = e.target.closest('.rl-item'); if (!d || !d._u.post || !e.target.closest('.rl-slide')) return; const l = d.querySelector('.rl-like'); if (!l.classList.contains('is-on')) l.click(); });

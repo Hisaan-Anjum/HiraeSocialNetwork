@@ -34,8 +34,8 @@ export function embedsOf(post) {
 
 function src(e) {
   const o = ORIGIN[e.p];
-  if (e.p === 'youtube') return `${o}/embed/${e.id}?enablejsapi=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&modestbranding=1&playsinline=1&rel=0&mute=1&origin=${encodeURIComponent(location.origin)}${e.start ? `&start=${e.start}` : ''}`;
-  if (e.p === 'tiktok') return `${o}/player/v1/${e.id}?controls=0&progress_bar=0&play_button=0&volume_control=0&fullscreen_button=0&timestamp=0&loop=1&autoplay=0&music_info=0&description=0&rel=0&native_context_menu=0&closed_caption=0`;
+  if (e.p === 'youtube') return `${o}/embed/${e.id}?enablejsapi=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&modestbranding=1&playsinline=1&rel=0&cc_load_policy=0&mute=1&origin=${encodeURIComponent(location.origin)}${e.start ? `&start=${e.start}` : ''}`;
+  if (e.p === 'tiktok') return `${o}/player/v1/${e.id}?controls=0&progress_bar=0&play_button=0&volume_control=0&fullscreen_button=0&timestamp=0&loop=1&autoplay=1&music_info=0&description=0&rel=0&native_context_menu=0&closed_caption=0`;
   if (e.p === 'instagram') return `${o}/${e.kind === 'p' ? 'p' : 'reel'}/${e.id}/embed/`;
   const page = e.tall ? `https://www.facebook.com/reel/${e.id}` : `https://www.facebook.com/watch/?v=${e.id}`;
   return `${o}/plugins/video.php?href=${encodeURIComponent(page)}&show_text=false&width=500`;
@@ -43,7 +43,7 @@ function src(e) {
 function frame(e) {
   const f = document.createElement('iframe');
   f.title = `${NAMES[e.p]} video`; f.src = src(e);
-  f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
+  f.setAttribute('sandbox', `allow-scripts allow-same-origin allow-presentation${e.p === 'tiktok' ? ' allow-popups' : ''}`);
   f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; f.referrerPolicy = 'strict-origin-when-cross-origin';
   f.setAttribute('loading', 'lazy');
   return f;
@@ -62,7 +62,7 @@ export function embedSlide(e, k, n) {
       <herae-embed data-p="${e.p}" data-id="${e.id}" data-start="${e.start}"${e.tall ? ' data-tall="1"' : ''}></herae-embed>${playerControls()}</div>`;
 }
 /** The carousel's shape when it starts with a linked video: its platform's (Shorts, TikTok, Reels stand tall). */
-export const embedShape = (e) => (e.tall || e.p === 'instagram' ? 9 / 16 : 16 / 9);
+export const embedShape = (e) => (e.tall || e.p === 'instagram' || e.p === 'tiktok' ? 9 / 16 : 16 / 9);
 /** A carousel of linked videos only (the composer's preview). */
 export function renderEmbeds(list) {
   if (!list.length) return '';
@@ -162,13 +162,8 @@ class HeraeEmbed extends HTMLElement {
     // Reels: the bars are cropped off instead (no seconds lost under a cover). On a touch screen YouTube still puts its own
     // pause button in the frame's centre for ~3 s after it starts or is told anything (12-15, even autoplaying): Herae's own
     // button goes over exactly that spot for those seconds (.is-shield), then fades
-    if (this.dataset.nocover) { this.classList.add('is-live');
-      if (this._e.p === 'youtube' && matchMedia('(pointer: coarse)').matches) { this.classList.add('is-shield'); clearTimeout(this._shT); this._shT = setTimeout(() => this.classList.remove('is-shield'), 3200); }
-      return; }
-    if (this._coveredOnce) { if (!this._paused) this.classList.add('is-live'); return; }   // only a video's first start is covered: never again
-    this._coveredOnce = true;
-    clearTimeout(this._liveT); this.classList.remove('is-live'); this.classList.add('is-covering');
-    this._liveT = setTimeout(() => { this.classList.remove('is-covering'); if (!this._paused) this.classList.add('is-live'); }, this._e.p === 'youtube' ? 3200 : 1200);
+    if (!this._paused) { this.classList.add('is-live'); this._liveT = 1; }
+    if (this._e.p === 'youtube' && matchMedia('(pointer: coarse)').matches) { this.classList.add('is-shield'); clearTimeout(this._shT); this._shT = setTimeout(() => this.classList.remove('is-shield'), 3200); }
   }
   _apply() {
     if (!this._ready) return; if (this._sentMute !== this._muted) { this._sentMute = this._muted; this._cmd(this._muted ? 'mute' : 'unmute'); }
@@ -204,7 +199,7 @@ class HeraeEmbed extends HTMLElement {
   _on(d) {
     if (this._e.p === 'youtube') {
       if (d.event === 'onReady' || (d.event === 'initialDelivery' && !this._ready)) {
-        if (!this._ready) { this._ready = true; this._sentWant = null; for (const ev of ['onStateChange', 'onError']) this._post({ event: 'command', func: 'addEventListener', args: [ev], id: 1, channel: 'widget' }); this._fire('canplay'); this._apply(); }
+        if (!this._ready) { this._ready = true; this._sentWant = null; for (const ev of ['onStateChange', 'onError']) this._post({ event: 'command', func: 'addEventListener', args: [ev], id: 1, channel: 'widget' }); this._post({ event: 'command', func: 'unloadModule', args: ['captions'], id: 1, channel: 'widget' }); this._fire('canplay'); this._apply(); }
       }
       const i = d.info && typeof d.info === 'object' ? d.info : null;
       if (d.event === 'onStateChange') this._state(num(d.info, -9));

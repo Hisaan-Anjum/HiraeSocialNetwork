@@ -4573,6 +4573,7 @@ body.rl-open .an-top, body.rl-open .hap-bar, body.rl-open .an-plan, body.rl-open
 .rl-text.is-open { -webkit-line-clamp: 14; max-height: 42vh; overflow-y: auto; }
 .rl-text .pc-vlink { font-size: .86em; padding: 1px 9px 1px 7px; text-shadow: none; vertical-align: 0; } .rl-tag { color: #fff; font-weight: 700; text-decoration: none; }
 .rl-more { background: none; border: 0; padding: 2px 0 0; color: rgba(255, 255, 255, .82); font: inherit; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+.rl-poll-btn { display: block; margin-top: 8px; padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, .25); border: 1px solid rgba(255, 255, 255, .3); color: #fff; font-size: 13px; }
 .rl-poll:empty { display: none; } .rl-poll { margin-top: 10px; max-width: 340px; text-shadow: none; }
 .rl .pc-poll { margin: 0; } .rl .pc-opt { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .28); color: #fff; backdrop-filter: blur(8px); }
 .rl .pc-opt i { background: rgba(255, 255, 255, .22); } .rl .pc-opt.is-mine { border-color: #ff4d8d; } .rl .pc-poll-n { color: rgba(255, 255, 255, .75); }
@@ -4617,7 +4618,8 @@ body.rl-open .an-top, body.rl-open .hap-bar, body.rl-open .an-plan, body.rl-open
 
 /* Reels (founder 12-14: no seconds lost under a cover): a tall reel frame shows YouTube's title bar and its logo / more-videos bar at
    its very top and bottom, away from the video in the middle; the frame reaches past the reel there, so those bars are never seen */
-.rl herae-embed[data-p="youtube"] iframe { top: -96px; height: calc(100% + 192px); }
+herae-embed[data-p="youtube"] iframe { top: -96px; height: calc(100% + 192px); }   /* YouTube's title bar and logo sit outside the box: only the video shows (posts and Reels) */
+herae-embed[data-p="tiktok"] iframe { top: -240px; height: calc(100% + 480px); }   /* TikTok's name, logo and like/comment buttons: outside the box (12-15, measured) */
 .rl-text { cursor: pointer; }
 
 .ss2-person { position: relative; } .ss2-tick { position: absolute; top: 40px; left: calc(50% + 14px); width: 22px; height: 22px; border-radius: 50%; background: #d61f69; color: #fff; display: none; place-items: center; border: 2px solid var(--card, #fff); }
