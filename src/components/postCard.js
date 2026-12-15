@@ -64,6 +64,13 @@ function renderMedia(post) {
 }
 
 const slideAt = (track) => Math.round(track.scrollLeft / (track.clientWidth || 1));
+/** A slide's own shape (width / height), kept between 9:16 and 1.91:1; null while it isn't known yet. */
+function slideShape(sl) {
+  if (!sl) return null; const e = sl.querySelector('herae-embed'), m = sl.querySelector('img, video');
+  const pic = e && e.dataset.tall === '1' && e.querySelector('.emb-poster img'), own = pic && pic.naturalWidth ? pic.naturalWidth / pic.naturalHeight : 0;
+  const ar = e ? (own || (e.dataset.tall === '1' || e.dataset.p === 'tiktok' ? 9 / 16 : 16 / 9)) : m ? (m.naturalWidth || m.videoWidth) / (m.naturalHeight || m.videoHeight) : NaN;
+  return Number.isFinite(ar) && ar > 0 ? Math.min(1.91, Math.max(0.5625, ar)) : null;
+}
 // the slide in view plays (sound as last chosen) while the post is on screen; every other video waits
 function playIn(ig) {
   const at = slideAt(ig.querySelector('.pc-track'));
@@ -95,7 +102,9 @@ function mediaBehaviour(container) {
   container.addEventListener('error', (e) => {
     if (e.target.tagName !== 'HERAE-EMBED') return; e.stopImmediatePropagation();
     const sl = e.target.closest('.pc-slide'), card = sl && sl.closest('.post-card'), ig = sl && sl.closest('.pc-ig'); if (!sl) return;
-    const key = sl.dataset.embKey; sl.remove();
+    const key = sl.dataset.embKey;
+    if (e.target.dataset.p === 'tiktok') { const id = e.target.dataset.id; sl.classList.add('is-tt-out'); sl.innerHTML = `<a class="emb-card emb-card-tt" href="https://www.tiktok.com/video/${encodeURIComponent(id)}" target="_blank" rel="noopener"><span class="emb-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span><b>Watch on TikTok</b></a>`; return; }
+    sl.remove();
     if (card) card.querySelectorAll(`.pc-vlink[data-emb-key="${CSS.escape(key)}"]:not(.is-na)`).forEach((c) => { c.classList.add('is-na'); c.insertAdjacentHTML('beforeend', '<span class="pc-vlink-na">Video not available</span>'); });
     const left = ig ? ig.querySelectorAll('.pc-slide').length : 0;
     if (ig && !left) { ig.remove(); return; }
@@ -112,10 +121,13 @@ function mediaBehaviour(container) {
   }, true);
   // a screen and a half ahead the first clip starts loading, so it plays the moment it's reached
   const near = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((en) => { if (!en.isIntersecting) return;
-    const v = en.target.querySelector('video, herae-embed'); if (v && v.preload === 'none') v.preload = 'metadata'; near.unobserve(en.target); }), { rootMargin: '100% 0px' }) : null;   // its start only (see carousel.js)
+    const v = en.target.querySelector('video, herae-embed'); if (v && v.preload === 'none' && v.dataset.p !== 'tiktok') v.preload = 'metadata'; near.unobserve(en.target); }), { rootMargin: '100% 0px' }) : null;   // TikTok only when it's about to show (it limits requests, 12-15)   // its start only (see carousel.js)
   // the post takes its first picture's own shape, kept between Instagram's 4:5 (tall) and 1.91:1 (wide) — a wide shot
   // lost its sides in a square (founder 12-07: "should look like Instagram")
-  const shape = (el) => { if (el.classList.contains('pc-emb-ig')) return;   // a linked video's shape is its platform's (embedPlayer.js)
+  const shape = (el) => { if (el.classList.contains('pc-emb-ig')) {   // a linked video: its platform's shape, a Short its own (from its tall picture)
+      const pic = el.querySelector('.pc-slide:first-child herae-embed[data-tall="1"] .emb-poster img'); if (!pic) return;
+      const set = () => { if (pic.naturalWidth) el.style.setProperty('--ig-ar', String(Math.min(1, Math.max(0.5625, pic.naturalWidth / pic.naturalHeight)))); };
+      if (pic.complete) set(); else pic.addEventListener('load', set, { once: true }); return; }
     const m = el.querySelector('.pc-slide img, .pc-slide video'); if (!m) return;
     const set = () => { const w = m.naturalWidth || m.videoWidth, h = m.naturalHeight || m.videoHeight; if (w && h) el.style.setProperty('--ig-ar', String(Math.min(1.91, Math.max(m.tagName === 'VIDEO' ? 0.7 : 0.8, w / h)))); };
     if ((m.naturalWidth || m.videoWidth)) set(); else m.addEventListener(m.tagName === 'VIDEO' ? 'loadedmetadata' : 'load', set, { once: true }); };
@@ -137,6 +149,9 @@ function mediaBehaviour(container) {
     const c = ig.querySelector('.pc-count'); if (c) c.textContent = `${at + 1}/${t.children.length}`;
     ig.querySelectorAll('.pc-dots i').forEach((d, k) => d.classList.toggle('on', k === at));
     playIn(ig);
+    // each item its own shape (founder 12-15: "don't keep fixed dimensions, change according to the video"): when the swipe settles,
+    // the carousel takes the shape of the one in view — a Short tall, a YouTube video wide, a photo its own
+    clearTimeout(t._shapeT); t._shapeT = setTimeout(() => { const ar = slideShape(t.children[slideAt(t)]); if (ar) { ig.style.setProperty('--ig-ar', String(ar)); ig.classList.toggle('is-tall', ar < 1); } }, 140);
   }, true);
 }
 /** Two taps on a video: like it, or unlike it if it was liked (founder 12-15); the heart bursts only for a like. */

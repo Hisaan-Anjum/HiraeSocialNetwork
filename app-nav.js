@@ -678,3 +678,21 @@
 
 // the header's Reels button: on the home page Reels open in place (memories.js sets heraeOpenReels); elsewhere it goes there
 document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('.an-reels'); if (a && window.heraeOpenReels) { e.preventDefault(); window.heraeOpenReels(); } });
+
+// Every bottom sheet closes when pulled down (founder 12-15: "whenever you use these sliders they should always slide down
+// easily"): from its top (the handle and the title row) it follows the finger; past ~90 px it closes through its own close
+// button (each sheet closes its own way), otherwise it springs back. Reels' sheet has its own (reels.js).
+(() => {
+  const SHEETS = '.ss2, .pf-sheet, .share-card';
+  const CLOSE = '.ss2-x, .pf-x, .share-close, [data-lm="close"], [aria-label="Close"]';
+  let sh = null, y0 = 0, dy = 0;
+  addEventListener('pointerdown', (e) => {
+    const s = e.target.closest && e.target.closest(SHEETS); if (!s) return;
+    if (e.clientY - s.getBoundingClientRect().top > 76 || e.target.closest(CLOSE)) return;   // the top of the sheet only
+    sh = s; y0 = e.clientY; dy = 0; s.style.transition = 'none';
+  }, true);
+  addEventListener('pointermove', (e) => { if (!sh) return; dy = Math.max(0, e.clientY - y0); sh.style.transform = dy ? `translateY(${dy}px)` : ''; }, { passive: true });
+  const up = () => { if (!sh) return; const s = sh; sh = null; s.style.transition = ''; s.style.transform = '';
+    if (dy > 90) { const x = s.querySelector(CLOSE); if (x) x.click(); else if (s.parentElement) s.parentElement.click(); } };
+  addEventListener('pointerup', up); addEventListener('pointercancel', up);
+})();

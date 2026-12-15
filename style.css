@@ -4698,3 +4698,13 @@ herae-embed[data-p="tiktok"] iframe { top: -240px; height: calc(100% + 480px); }
 .cmp-linkrow-go { display: inline-flex; align-items: center; gap: 5px; border: 0; border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 13px; font-weight: 700; background: var(--accent, #d61f69); color: #fff; cursor: pointer; }
 .cmp-hl mark.cmp-hl-link { background: rgba(23, 19, 28, .1); color: var(--ink, #1a1020); }
 .pf-title { font-weight: 800; font-size: 17px; color: var(--ink, #1a1020); align-self: center; }
+.ss2 > :first-child, .ss2-head, .pf-grab, .pf-head, .share-card > :first-child, .share-head { touch-action: none; }   /* a sheet's top pulls it down (app-nav.js) */
+/* a Short in a post: YouTube puts it at the top of its player, so only the bottom is cropped (12-15: it sat high, black under it) */
+.post-card herae-embed[data-p="youtube"][data-tall="1"] iframe { top: 0; height: calc(100% + 96px); }
+.emb-card-tt { --emb-c: rgba(37, 244, 238, .35); text-decoration: none; }
+/* Reels: Herae's loader while a platform's own sign is covered (embedPlayer.js _cover) */
+.rl herae-embed.is-covering::after { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; z-index: 3;
+  border: 3px solid rgba(255, 255, 255, .25); border-top-color: #ff2d6f; animation: vp-turn .8s linear infinite; pointer-events: none; }
+/* a post on a phone shows its video whole (founder 12-15: "all the videos in posts get cropped wrong"): YouTube's own drawing is
+   under Herae's loader for its seconds there (embedPlayer.js _cover), so nothing needs cutting off */
+@media (pointer: coarse) { .post-card herae-embed[data-p="youtube"] iframe, .post-card herae-embed[data-p="youtube"][data-tall="1"] iframe { top: 0; height: 100%; } }

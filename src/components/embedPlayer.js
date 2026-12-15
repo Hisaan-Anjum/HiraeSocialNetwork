@@ -17,7 +17,7 @@ const ORIGIN = { youtube: 'https://www.youtube-nocookie.com', tiktok: 'https://w
 /** A YouTube video's picture: a Short's own tall one (1080×1920, no bars; founder 12-15 "compelling thumbnails"), else the standard. */
 export const ytPic = (e) => `https://i.ytimg.com/vi/${e.id}/${e.tall ? 'oardefault' : 'hqdefault'}.jpg`;
 export const NAMES = { youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram', facebook: 'Facebook' };
-const DRIVEN = new Set(['youtube', 'tiktok', 'facebook']);
+export const DRIVEN = new Set(['youtube', 'tiktok', 'facebook']);   // the one list (Reels uses it too: 12-15 its own copy left Facebook out)
 // Facebook (founder 12-15, "only Herae's player, no exceptions"): its official player API runs on player.herae.app, an address of its
 // own with nothing of Herae's on it (no sign-in, no storage), framed here; it answers in numbers and is told play / pause / mute / seek
 const FB_PLAYER = 'https://player.herae.app';
@@ -153,8 +153,8 @@ class HeraeEmbed extends HTMLElement {
     if (this._e.p === 'youtube') {
       const f = { play: 'playVideo', pause: 'pauseVideo', mute: 'mute', unmute: 'unMute', seek: 'seekTo', rate: 'setPlaybackRate' }[what];
       this._post({ event: 'command', func: f, args: what === 'seek' ? [v, true] : what === 'rate' ? [v] : [], id: 1, channel: 'widget' });
-      if (what !== 'pause' && what !== 'rate') this._cover();
-    } else if (this._e.p === 'facebook') { if (what !== 'rate') this._post({ c: what, v }); if (what !== 'pause') this._cover();
+      if (what === 'play' || what === 'seek') this._cover();   // sound on/off draws nothing
+    } else if (this._e.p === 'facebook') { if (what !== 'rate') this._post({ c: what, v }); if (what !== 'pause' && what !== 'rate') this._cover(what === 'unmute' || what === 'mute');
     } else {
       const t = { play: 'play', pause: 'pause', mute: 'mute', unmute: 'unMute', seek: 'seekTo' }[what]; if (!t) return;   // TikTok has no speeds
       this._post(what === 'seek' ? { type: t, value: v, 'x-tiktok-player': true } : { type: t, 'x-tiktok-player': true });
@@ -164,17 +164,21 @@ class HeraeEmbed extends HTMLElement {
   // A platform player draws its own controls for ~3 s after it starts, resumes, or is told anything (play, sound, seek): the
   // picture and Herae's loader cover exactly those seconds, then the live video shows (founder 12-14: nothing but the video and
   // Herae's controls).
-  _cover() {
-    // Reels: the bars are cropped off instead (no seconds lost under a cover). On a touch screen YouTube still puts its own
-    // pause button in the frame's centre for ~3 s after it starts or is told anything (12-15, even autoplaying): Herae's own
-    // button goes over exactly that spot for those seconds (.is-shield), then fades
-    // a post on a phone (founder 12-15): YouTube's controls sit over a wide video's picture for ~3 s after it starts or is told
-    // anything, where no crop reaches — the post's own picture stays over those seconds (posts play silent, so nothing is heard)
-    if (!this.dataset.nocover && this._e.p === 'youtube' && matchMedia('(pointer: coarse)').matches) { clearTimeout(this._liveT); this.classList.remove('is-live');
-      this._liveT = setTimeout(() => { if (!this._paused) this.classList.add('is-live'); }, 3200); return; }
-    // Facebook shows its own controls for its first seconds and after any command (sound on included, 12-15): the picture covers them
-    if (!this._paused) { if (this._e.p === 'facebook') { clearTimeout(this._liveT); this.classList.remove('is-live'); this._liveT = setTimeout(() => { if (!this._paused) this.classList.add('is-live'); }, 3000); } else { this.classList.add('is-live'); this._liveT = 1; } }
-    if (this._e.p === 'youtube' && matchMedia('(pointer: coarse)').matches) { this.classList.add('is-shield'); clearTimeout(this._shT); this._shT = setTimeout(() => this.classList.remove('is-shield'), 3200); }
+  // Herae's loader over what a platform draws on its own (founder 12-15: "whenever the loading indicator is finished the video
+  // should start without any of these", measured): on a phone YouTube draws its pause sign ~3 s after any start, resume or jump
+  // (sound on/off doesn't), Facebook its controls ~3 s after a command. For those seconds the picture and Herae's loader stay and
+  // the video is silent; then the picture goes and the sound comes back — nothing over it, nothing heard under the loader.
+  _cover(keepSound) {
+    const yt = this._e.p === 'youtube' && matchMedia('(pointer: coarse)').matches, fb = this._e.p === 'facebook';
+    if (!yt && !fb) { if (!this._paused) { this.classList.add('is-live'); this._liveT = 1; } return; }
+    clearTimeout(this._liveT); this.classList.remove('is-live'); if (!this._paused) this.classList.add('is-covering');
+    if (!keepSound && !this._muted && !this._hush) { this._hush = true; this._raw('mute'); }
+    this._liveT = setTimeout(() => { this.classList.remove('is-covering'); if (this._paused) return; this.classList.add('is-live');
+      if (this._hush) { this._hush = false; if (!this._muted) this._raw('unmute'); } }, yt ? 4200 : 3000);   // measured 12-15: YouTube's title and sign stay ~4 s after playback starts (re-timed from the 'playing' state)
+  }
+  _raw(what) {   // a sound command with no side effects (no cover): sound on/off draws nothing on YouTube
+    if (this._e.p === 'youtube') this._post({ event: 'command', func: what === 'mute' ? 'mute' : 'unMute', args: [], id: 1, channel: 'widget' });
+    else if (this._e.p === 'facebook') this._post({ c: what });
   }
   _apply() {
     if (!this._ready) return; if (this._seekWhenReady) { const t = this._seekWhenReady; this._seekWhenReady = 0; this._cmd('seek', t); }   // a moment asked for before it was ready (Reels from a post)
@@ -211,7 +215,7 @@ class HeraeEmbed extends HTMLElement {
   _on(d) {
     if (this._e.p === 'youtube') {
       if (d.event === 'onReady' || (d.event === 'initialDelivery' && !this._ready)) {
-        if (!this._ready) { this._ready = true; this._sentWant = null; for (const ev of ['onStateChange', 'onError']) this._post({ event: 'command', func: 'addEventListener', args: [ev], id: 1, channel: 'widget' }); this._post({ event: 'command', func: 'unloadModule', args: ['captions'], id: 1, channel: 'widget' }); this._fire('canplay'); this._apply(); }
+        if (!this._ready) { this._ready = true; this._sentWant = null; for (const ev of ['onStateChange', 'onError']) this._post({ event: 'command', func: 'addEventListener', args: [ev], id: 1, channel: 'widget' }); this._post({ event: 'command', func: 'unloadModule', args: ['captions'], id: 1, channel: 'widget' }); this._post({ event: 'command', func: 'unloadModule', args: ['cc'], id: 1, channel: 'widget' }); this._post({ event: 'command', func: 'setOption', args: ['captions', 'track', {}], id: 1, channel: 'widget' }); this._fire('canplay'); this._apply(); }
       }
       const i = d.info && typeof d.info === 'object' ? d.info : null;
       if (d.event === 'onStateChange') this._state(num(d.info, -9));

@@ -11,13 +11,12 @@ import { icon } from '../lib/icons.js';
 import { escapeHtml, formatRelative } from '../lib/util.js';
 import { lockScroll } from '../lib/scrollLock.js';
 import { playerControls, attachPlayers, tapVideo } from './videoPlayer.js';
-import { embedsOf, labelOf, UNAVAILABLE, ytPic } from './embedPlayer.js';
+import { embedsOf, labelOf, UNAVAILABLE, ytPic, DRIVEN } from './embedPlayer.js';
 import { postById, renderPoll, renderFilm } from './postCard.js';
 import { openLinkMenu } from './linkMenu.js';
 import { openSendSheet, openWatchSheet } from './sendSheet.js';
 import { openSaveSheet } from './playlists.js';
 
-const DRIVEN = new Set(['youtube', 'tiktok']);
 const CAPTION = 90;   // characters on the reel itself; the rest is one tap away
 const keyOf = (m) => (m.p ? `${m.p}:${m.id}` : m.url);
 const count = (n) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : n ? String(n) : '');

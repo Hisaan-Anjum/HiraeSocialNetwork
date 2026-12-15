@@ -983,12 +983,12 @@
         sharedPosts.get(id).then((p) => {
           card.textContent = '';
           if (!p || !p.id) { card.classList.add('is-gone'); card.append(el('span', { class: 'c-post-gone' }, 'This post isn’t available.')); return; }
-          const hasReel = (p.media || []).some((x) => x.kind === 'video') || (p.embeds || []).some((e) => e.p === 'youtube' || e.p === 'tiktok') || !!p.youtube;
+          const hasReel = (p.media || []).some((x) => x.kind === 'video') || (p.embeds || []).some((e) => e.p === 'youtube' || e.p === 'tiktok' || e.p === 'facebook') || !!p.youtube;
           if (hasReel) card.href = `memories.html#reel-${p.id}`;   // a reel opens in Reels, at it (founder 12-15)
           const vid = (p.media || []).find((x) => x.kind === 'video'), pic = (p.media || []).find((x) => x.kind === 'photo');
           const yt = (p.embeds || p.youtube && [{ p: 'youtube', id: p.youtube.id }] || []).find((e) => e.p === 'youtube');
           const thumb = vid ? mediaUrl(vid.posterUrl || '') : yt ? `https://i.ytimg.com/vi/${yt.id}/${yt.tall ? 'oardefault' : 'hqdefault'}.jpg` : pic ? mediaUrl(pic.url) : p.film && p.film.posterUrl ? mediaUrl(p.film.posterUrl) : '';
-          const isVideo = !!(vid || (p.embeds || []).some((e) => e.p === 'youtube' || e.p === 'tiktok') || p.youtube);
+          const isVideo = !!(vid || (p.embeds || []).some((e) => e.p === 'youtube' || e.p === 'tiktok' || e.p === 'facebook') || p.youtube);
           // who posted it (founder 12-15: "include OP"): a Page's post shows the Page, as Instagram shows the account
           const pg = p.group && p.group.kind === 'page' ? p.group : null, who = pg ? pg.name : (p.displayName || p.username), face = pg ? pg.logoUrl : p.avatarUrl;
           const head = el('span', { class: 'c-post-who' }, face ? el('img', { src: mediaUrl(face), alt: '' }) : el('span', { class: 'c-post-av' }, (who || '?')[0].toUpperCase()), el('b', {}, who));
