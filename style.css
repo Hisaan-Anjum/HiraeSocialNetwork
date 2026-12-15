@@ -4647,3 +4647,5 @@ herae-embed[data-p="tiktok"] iframe { top: -240px; height: calc(100% + 480px); }
 .frs-tabs { display: flex; gap: 6px; margin: 0 0 14px; padding: 4px; border-radius: 999px; background: rgba(23, 19, 28, .06); width: fit-content; }
 .frs-tab { border: 0; background: none; padding: 8px 18px; border-radius: 999px; font: inherit; font-weight: 700; font-size: 14.5px; color: var(--ink-2, #5b5563); cursor: pointer; }
 .frs-tab.is-on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+/* a film's trailer (founder 12-15) */
+.movie-trailer { margin: 18px 12px 6px; } .movie-trailer .pc-ig { margin: 0; border-radius: 16px; overflow: hidden; }

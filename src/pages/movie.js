@@ -13,6 +13,8 @@ import { attachCarouselHandlers } from '../components/carousel.js';
 import { renderMovieDetail, renderSimilarGrid } from '../components/movieDetail.js';
 import { initSearch } from '../components/search.js';
 import { mountComposer } from '../components/composer.js';
+import { renderEmbeds, checked } from '../components/embedPlayer.js';
+import { attachPlayers, tapVideo } from '../components/videoPlayer.js';
 import { renderPostCard, attachPostCardHandlers } from '../components/postCard.js';
 import { attachReactionHandlers } from '../components/reactions.js';
 import { renderStars } from '../components/starRating.js';
@@ -139,6 +141,13 @@ async function load() {
         <span class="movie-modal-msg" id="movieActionMsg"></span>
       </div>`;
     contentEl.innerHTML = renderMovieDetail(rec, { similar: [], actionsHtml });   // recommendations and reviews are mounted below
+    // the film's trailer (founder 12-15), in Herae's player: a tap plays it with sound
+    const tr = res.trailer && checked({ ...res.trailer, start: 0, link: `https://youtu.be/${res.trailer.id}` });
+    if (tr) { const sec = document.createElement('section'); sec.className = 'movie-trailer'; sec.innerHTML = `<h2 class="recs-title">Trailer</h2>${renderEmbeds([tr])}`;
+      const at = contentEl.querySelector('.movie-hero'); if (at) at.after(sec); else contentEl.prepend(sec);   // full width, under the film's header
+      attachPlayers(sec);
+      sec.addEventListener('click', (x) => { if (x.target.closest('[data-vp], .vp-seek')) return; const sl = x.target.closest('.pc-slide'); if (!sl) return;
+        const v = sl.querySelector('herae-embed'); if (v && v.paused) v.muted = false; tapVideo(sl); }); }
     if ((rec.watchLinks || []).length) import('../watchlist/providers.js').then((m) => m.refreshAvailability(rec, contentEl)).catch(() => {});
 
     // "Add to…" (founder 10-23): a shared watchlist, a suggestion in a chat, or my own watchlist.
