@@ -11,7 +11,7 @@ import { icon } from '../lib/icons.js';
 import { escapeHtml, formatRelative } from '../lib/util.js';
 import { lockScroll } from '../lib/scrollLock.js';
 import { playerControls, attachPlayers, tapVideo } from './videoPlayer.js';
-import { embedsOf, labelOf, UNAVAILABLE } from './embedPlayer.js';
+import { embedsOf, labelOf, UNAVAILABLE, ytPic } from './embedPlayer.js';
 import { postById, renderPoll, renderFilm } from './postCard.js';
 import { openLinkMenu } from './linkMenu.js';
 import { openSendSheet, openWatchSheet } from './sendSheet.js';
@@ -31,7 +31,7 @@ function player(m) {
   return `<video src="${escapeHtml(window.mediaUrl(m.url))}" poster="${escapeHtml(window.mediaUrl(m.posterUrl || ''))}" playsinline preload="auto"></video>`;
 }
 function poster(m) {
-  const u = m.p === 'youtube' ? `https://i.ytimg.com/vi/${m.id}/hqdefault.jpg` : m.p ? '' : window.mediaUrl(m.posterUrl || '');
+  const u = m.p === 'youtube' ? ytPic(m) : m.p ? '' : window.mediaUrl(m.posterUrl || '');
   return u ? `<img class="rl-poster" src="${escapeHtml(u)}" alt="" referrerpolicy="no-referrer">` : '';
 }
 const avatar = (p, cls = '') => (p.avatarUrl ? `<img class="rl-av ${cls}" src="${escapeHtml(window.mediaUrl(p.avatarUrl))}" alt="">`
@@ -94,7 +94,7 @@ export function openReels(start = null, key = null, { list: only = null } = {}) 
   document.body.appendChild(el); document.body.classList.add('rl-open');
   const list = el.querySelector('.rl-list'); attachPlayers(list);
   const release = lockScroll(() => close());
-  function close() { clearInterval(watchTick); reportWatch(watching); watching = null; list.querySelectorAll('video').forEach((v) => { v.pause(); v.removeAttribute('src'); v.load(); }); el.remove(); release(); document.body.classList.remove('rl-open');
+  function close() { if (/^#reel-/.test(location.hash)) history.replaceState(history.state, '', location.pathname + location.search); clearInterval(watchTick); reportWatch(watching); watching = null; list.querySelectorAll('video').forEach((v) => { v.pause(); v.removeAttribute('src'); v.load(); }); el.remove(); release(); document.body.classList.remove('rl-open');
     document.removeEventListener('keydown', keys); if (location.hash === '#reels') history.replaceState(history.state, '', location.pathname + location.search); }
   el.querySelector('.rl-close').onclick = close;
 
@@ -158,7 +158,8 @@ export function openReels(start = null, key = null, { list: only = null } = {}) 
     watching.max = Math.max(watching.max, t); watching.last = t; }, 500);
   const focus = (i) => {
     { const d0 = list.children[i]; if (!watching || watching.d !== d0) { reportWatch(watching); watching = d0 && d0._u.post ? { id: d0._u.post.id, d: d0, max: 0, dur: 0, last: 0 } : null; } }
-    at = i; [...list.children].forEach((d, k) => { if (Math.abs(k - i) <= 1) { if (k === i) playIn(d, true); else { const sl = d.querySelector('.rl-slide'); mount(sl, vidsOf(d)[0]); const v = sl.querySelector('video, herae-embed'); if (v) v.pause(); d.querySelectorAll('.rl-slide:not(:first-child)').forEach(unmount); } }
+    at = i; { const u = list.children[i] && list.children[i]._u; if (u && u.post && u.post.id) history.replaceState(history.state, '', `#reel-${u.post.id}`); }   // back from a film: this same reel (founder 12-15)
+    [...list.children].forEach((d, k) => { if (Math.abs(k - i) <= 1) { if (k === i) playIn(d, true); else { const sl = d.querySelector('.rl-slide'); mount(sl, vidsOf(d)[0]); const v = sl.querySelector('video, herae-embed'); if (v) v.pause(); d.querySelectorAll('.rl-slide:not(:first-child)').forEach(unmount); } }
       else d.querySelectorAll('.rl-slide').forEach(unmount); });
     clearTimeout(seenTimer); const d = list.children[i]; if (d && d._u.post) seenTimer = setTimeout(() => markSeen(d._u.post.id), 1500);
     if (units.length - i < 4) load();
@@ -251,10 +252,12 @@ export async function mountReelsShelf(box) {
   let r; try { r = await window.apiRequest('/api/posts/reels'); } catch (e) { return; }
   const list = (r.posts || []).map((p) => ({ p, v: videosOf(p)[0] })).filter((x) => x.v).slice(0, 12);
   if (!list.length) return;
-  const pic = (m) => (m.p === 'youtube' ? `https://i.ytimg.com/vi/${m.id}/hqdefault.jpg` : !m.p ? window.mediaUrl(m.posterUrl || '') : '');
+  const pic0 = (m) => (m.p === 'youtube' ? ytPic(m) : !m.p ? window.mediaUrl(m.posterUrl || '') : '');
+  // a TikTok (no picture of its own we may use): the film's poster, never just words
+  const pic = (m, p) => pic0(m) || (p && p.film && p.film.posterUrl ? window.mediaUrl(p.film.posterUrl) : '');
   box.innerHTML = `<div class="rs-head"><b>${icon('play', 16)} Reels</b><button type="button" class="rs-all">See all ${icon('chevronRight', 14)}</button></div>
     <div class="rs-row">${list.map(({ p, v }, i) => `<button type="button" class="rs-card" data-i="${i}" aria-label="Reel by ${escapeHtml(p.displayName || p.username)}">
-      ${pic(v) ? `<img src="${escapeHtml(pic(v))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : !v.p && v.url ? `<video src="${escapeHtml(window.mediaUrl(v.url))}#t=0.5" muted playsinline preload="metadata"></video>` : `<span class="rs-text">${escapeHtml(((p.body || '').replace(/https?:\/\/\S+/g, '').trim() || (p.film && p.film.title) || '').slice(0, 70))}</span>`}<span class="rs-play" aria-hidden="true">${icon('play', 20)}</span>
+      ${pic(v, p) ? `<img src="${escapeHtml(pic(v, p))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : !v.p && v.url ? `<video src="${escapeHtml(window.mediaUrl(v.url))}#t=0.5" muted playsinline preload="metadata"></video>` : `<span class="rs-text">${escapeHtml(((p.body || '').replace(/https?:\/\/\S+/g, '').trim() || (p.film && p.film.title) || '').slice(0, 70))}</span>`}<span class="rs-play" aria-hidden="true">${icon('play', 20)}</span>
       <span class="rs-who">${avatar(p, 'sm')}<span>${escapeHtml(p.displayName || p.username)}</span></span></button>`).join('')}</div>`;
   box.hidden = false;
   box.addEventListener('click', (e) => {

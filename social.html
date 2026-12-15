@@ -984,7 +984,7 @@
           if (hasReel) card.href = `memories.html#reel-${p.id}`;   // a reel opens in Reels, at it (founder 12-15)
           const vid = (p.media || []).find((x) => x.kind === 'video'), pic = (p.media || []).find((x) => x.kind === 'photo');
           const yt = (p.embeds || p.youtube && [{ p: 'youtube', id: p.youtube.id }] || []).find((e) => e.p === 'youtube');
-          const thumb = vid ? mediaUrl(vid.posterUrl || '') : yt ? `https://i.ytimg.com/vi/${yt.id}/hqdefault.jpg` : pic ? mediaUrl(pic.url) : '';
+          const thumb = vid ? mediaUrl(vid.posterUrl || '') : yt ? `https://i.ytimg.com/vi/${yt.id}/${yt.tall ? 'oardefault' : 'hqdefault'}.jpg` : pic ? mediaUrl(pic.url) : p.film && p.film.posterUrl ? mediaUrl(p.film.posterUrl) : '';
           const isVideo = !!(vid || (p.embeds || []).some((e) => e.p === 'youtube' || e.p === 'tiktok') || p.youtube);
           const head = el('span', { class: 'c-post-who' }, p.avatarUrl ? el('img', { src: mediaUrl(p.avatarUrl), alt: '' }) : el('span', { class: 'c-post-av' }, (p.displayName || p.username || '?')[0].toUpperCase()), el('b', {}, p.displayName || p.username));
           // the author in a strip above the picture, as Instagram does (over it, they clashed with words in the picture)

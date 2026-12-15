@@ -1090,8 +1090,8 @@ function updatePost(id, changes) {
   return apiRequest(`/api/posts/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(changes) });
 }
 // A film's reviews and posts: catalogue films by id, any other film by its title. First page carries { summary }.
-function getFilmPosts(film, cursor, limit) {
-  const c = [cursor != null ? `cursor=${encodeURIComponent(cursor)}` : '', limit ? `limit=${Number(limit)}` : ''].filter(Boolean).join('&');
+function getFilmPosts(film, cursor, limit, kind) {
+  const c = [cursor != null ? `cursor=${encodeURIComponent(cursor)}` : '', limit ? `limit=${Number(limit)}` : '', kind === 'reviews' || kind === 'posts' ? `kind=${kind}` : ''].filter(Boolean).join('&');
   return film && film.id ? apiRequest(`/api/posts/film/${encodeURIComponent(film.id)}${c ? `?${c}` : ''}`)
     : apiRequest(`/api/posts/film?title=${encodeURIComponent((film && film.title) || '')}${c ? `&${c}` : ''}`);
 }

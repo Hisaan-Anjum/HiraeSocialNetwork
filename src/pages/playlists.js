@@ -27,7 +27,7 @@ async function one() {
   let r; try { r = await apiRequest(`/api/playlists/${id}`); } catch (e) { root.innerHTML = `<div class="gr-empty">${icon('lock', 26)}<b>This playlist isn’t available</b><span>It may be private, or gone.</span><a class="btn btn-primary" href="playlists.html">Your playlists</a></div>`; return; }
   const l = r.playlist, posts = r.posts || []; document.title = `${l.name} — Herae`;
   const first = posts.find((p) => (p.media || []).some((m) => m.kind === 'video' || m.kind === 'photo') || (p.embeds || []).length);
-  const pic = first ? ((first.media || []).find((m) => m.kind === 'video') || {}).posterUrl || ((first.embeds || []).find((e) => e.p === 'youtube') ? `https://i.ytimg.com/vi/${first.embeds.find((e) => e.p === 'youtube').id}/hqdefault.jpg` : ((first.media || [])[0] || {}).url) : null;
+  const pic = first ? ((first.media || []).find((m) => m.kind === 'video') || {}).posterUrl || ((first.embeds || []).find((e) => e.p === 'youtube') ? (({ id, tall }) => `https://i.ytimg.com/vi/${id}/${tall ? 'oardefault' : 'hqdefault'}.jpg`)(first.embeds.find((e) => e.p === 'youtube')) : ((first.media || [])[0] || {}).url) : null;
   root.innerHTML = `<section class="pl-hero"><span class="pl-cover big">${cover(pic)}</span><div><div class="page-title">${escapeHtml(l.name)}</div>
       <div class="page-sub">${escapeHtml(l.owner.name)} · ${posts.length} post${posts.length === 1 ? '' : 's'} · ${l.privacy === 'public' ? 'Public' : 'Private'}</div>
       <div class="pl-acts"><button type="button" class="btn btn-primary" data-pl="play"${posts.length ? '' : ' disabled'}>${icon('play', 16)} Play all</button>

@@ -4643,3 +4643,7 @@ herae-embed[data-p="tiktok"] iframe { top: -240px; height: calc(100% + 480px); }
    there and the video narrows to its own shape, centred */
 .pc-ig .pc-slide { max-height: calc(100svh - 190px); }
 .pc-ig .pc-slide herae-embed { left: 50%; right: auto; width: min(100%, calc((100svh - 190px) * var(--ig-ar, 1))); transform: translateX(-50%); }
+/* the film page: Reviews | Posts (founder 12-15) */
+.frs-tabs { display: flex; gap: 6px; margin: 0 0 14px; padding: 4px; border-radius: 999px; background: rgba(23, 19, 28, .06); width: fit-content; }
+.frs-tab { border: 0; background: none; padding: 8px 18px; border-radius: 999px; font: inherit; font-weight: 700; font-size: 14.5px; color: var(--ink-2, #5b5563); cursor: pointer; }
+.frs-tab.is-on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }

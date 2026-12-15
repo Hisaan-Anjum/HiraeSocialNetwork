@@ -14,6 +14,8 @@ import { playerControls } from './videoPlayer.js';
 
 const CHECK = { youtube: /^[A-Za-z0-9_-]{11}$/, tiktok: /^\d{15,21}$/, instagram: /^[A-Za-z0-9_-]{5,40}$/, facebook: /^\d{5,20}$/ };
 const ORIGIN = { youtube: 'https://www.youtube-nocookie.com', tiktok: 'https://www.tiktok.com', instagram: 'https://www.instagram.com', facebook: 'https://www.facebook.com' };
+/** A YouTube video's picture: a Short's own tall one (1080×1920, no bars; founder 12-15 "compelling thumbnails"), else the standard. */
+export const ytPic = (e) => `https://i.ytimg.com/vi/${e.id}/${e.tall ? 'oardefault' : 'hqdefault'}.jpg`;
 export const NAMES = { youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram', facebook: 'Facebook' };
 const DRIVEN = new Set(['youtube', 'tiktok']);
 /** Linked videos their platform refused on this page ("youtube:id"): Reels and later cards skip them. */
@@ -101,7 +103,7 @@ class HeraeEmbed extends HTMLElement {
     this._e = e;
     if (!this._poster) {   // the picture until it plays (TikTok's comes from its player: black with a spinner till then)
       this._poster = document.createElement('div'); this._poster.className = 'emb-poster';
-      if (e.p === 'youtube') { const i = new Image(); i.alt = ''; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.src = `https://i.ytimg.com/vi/${e.id}/hqdefault.jpg`; this._poster.appendChild(i); }
+      if (e.p === 'youtube') { const i = new Image(); i.alt = ''; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.src = ytPic(e); this._poster.appendChild(i); }
       this.appendChild(this._poster);
     }
   }
