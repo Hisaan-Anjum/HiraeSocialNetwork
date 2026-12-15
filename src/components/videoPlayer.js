@@ -21,7 +21,7 @@ export function paintSound(slide) {
 }
 function sound(on) {   // one choice for every video on the page (the nights' clips share it: window.heraeSoundOn)
   window.heraeSoundOn = on;
-  document.querySelectorAll('.pc-slide.is-video').forEach((sl) => { const v = videoOf(sl); if (v) v.muted = !on; paintSound(sl); });
+  document.querySelectorAll('.pc-slide.is-video').forEach((sl) => { sl._sound = on; const v = videoOf(sl); if (v) v.muted = !on; paintSound(sl); });   // _sound: a post keeps the sound it was given (the feed starts silent)
 }
 function flash(slide, html) { const b = slide.querySelector('.vp-big'); if (!b) return; b.innerHTML = html; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
 function toggle(slide) {

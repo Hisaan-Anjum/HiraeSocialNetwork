@@ -168,7 +168,12 @@ class HeraeEmbed extends HTMLElement {
     // Reels: the bars are cropped off instead (no seconds lost under a cover). On a touch screen YouTube still puts its own
     // pause button in the frame's centre for ~3 s after it starts or is told anything (12-15, even autoplaying): Herae's own
     // button goes over exactly that spot for those seconds (.is-shield), then fades
-    if (!this._paused) { if (this._e.p === 'facebook') { clearTimeout(this._liveT); this._liveT = setTimeout(() => { if (!this._paused) this.classList.add('is-live'); }, 1500); } else { this.classList.add('is-live'); this._liveT = 1; } }
+    // a post on a phone (founder 12-15): YouTube's controls sit over a wide video's picture for ~3 s after it starts or is told
+    // anything, where no crop reaches — the post's own picture stays over those seconds (posts play silent, so nothing is heard)
+    if (!this.dataset.nocover && this._e.p === 'youtube' && matchMedia('(pointer: coarse)').matches) { clearTimeout(this._liveT); this.classList.remove('is-live');
+      this._liveT = setTimeout(() => { if (!this._paused) this.classList.add('is-live'); }, 3200); return; }
+    // Facebook shows its own controls for its first seconds and after any command (sound on included, 12-15): the picture covers them
+    if (!this._paused) { if (this._e.p === 'facebook') { clearTimeout(this._liveT); this.classList.remove('is-live'); this._liveT = setTimeout(() => { if (!this._paused) this.classList.add('is-live'); }, 3000); } else { this.classList.add('is-live'); this._liveT = 1; } }
     if (this._e.p === 'youtube' && matchMedia('(pointer: coarse)').matches) { this.classList.add('is-shield'); clearTimeout(this._shT); this._shT = setTimeout(() => this.classList.remove('is-shield'), 3200); }
   }
   _apply() {

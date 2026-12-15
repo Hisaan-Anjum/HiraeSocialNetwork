@@ -581,7 +581,7 @@ function paintFilterBar() {
         paintFilterBar(); resetFeed(); return; }
       if (e.target.closest('.pf-btn')) openFilterSheet(); }); }
   const chips = filterChips();
-  bar.innerHTML = `<div class="pf-chips">${chips.map(([k, l]) => `<button type="button" class="pf-chip" data-clear="${k}" aria-label="Remove ${escapeHtml(l)}">${escapeHtml(l)} <span aria-hidden="true">×</span></button>`).join('')}${chips.length > 1 ? '<button type="button" class="pf-clear" data-clear="all">Clear</button>' : ''}</div>
+  bar.innerHTML = `<div class="pf-chips">${chips.length ? '' : '<span class="pf-title">Posts and nights</span>'}${chips.map(([k, l]) => `<button type="button" class="pf-chip" data-clear="${k}" aria-label="Remove ${escapeHtml(l)}">${escapeHtml(l)} <span aria-hidden="true">×</span></button>`).join('')}${chips.length > 1 ? '<button type="button" class="pf-clear" data-clear="all">Clear</button>' : ''}</div>
     <button type="button" class="pf-btn${chips.length ? ' is-on' : ''}" aria-label="Filter what you see">${FILTER_ICON}${chips.length ? '<i class="pf-dot"></i>' : ''}</button>`;
 }
 function openFilterSheet() {
@@ -644,8 +644,10 @@ async function loadMore(isFirstPage = false) {
   state.loading = true;
   sentinelEl.classList.remove('hidden');
   if (!sentinelEl.querySelector('button')) sentinelEl.textContent = 'Loading more…';
+  const mine = feed;   // a load for a timeline that has since been replaced (a filter changed meanwhile) is dropped
   try {
-    const items = await feed.next();
+    const items = await mine.next();
+    if (mine !== feed) return;
     state.done = feed.done;
     if (isFirstPage && !items.length) {
       const isMe = state.profile?.isMe;
@@ -668,7 +670,7 @@ async function loadMore(isFirstPage = false) {
     if (isFirstPage) contentEl.innerHTML = renderErrorState(escapeHtml(err.message));
     sentinelEl.classList.add('hidden');
   } finally {
-    state.loading = false;
+    if (mine === feed) state.loading = false;
   }
   // a short page never reaches the sentinel: keep going while it is on screen
   if (!state.done && sentinelEl.getBoundingClientRect().top < window.innerHeight + 400) loadMore(false);

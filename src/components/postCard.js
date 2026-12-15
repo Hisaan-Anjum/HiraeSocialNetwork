@@ -69,7 +69,7 @@ function playIn(ig) {
   const at = slideAt(ig.querySelector('.pc-track'));
   ig.querySelectorAll('.pc-slide').forEach((sl, k) => { const v = sl.querySelector('video, herae-embed'); if (!v) return;
     if (document.fullscreenElement === sl) return;
-    if (ig._vis && k === at && !document.querySelector('.rl')) { if (sl._held || sl._scrub || (navigator.connection && navigator.connection.saveData)) return; v.preload = 'auto'; v.muted = !window.heraeSoundOn; paintSound(sl); v.play().catch(() => {}); }
+    if (ig._vis && k === at && !document.querySelector('.rl')) { if (sl._held || sl._scrub || (navigator.connection && navigator.connection.saveData)) return; v.preload = 'auto'; v.muted = !sl._sound; paintSound(sl); v.play().catch(() => {}); }   // the feed plays silent, as Instagram's (founder 12-15); its sound button, or Reels, for sound
     else { v.pause(); sl._held = false; sl.classList.remove('is-held'); if (ig._vis && Math.abs(k - at) === 1) v.preload = 'auto'; } });   // the slides either side ready for a swipe
 }
 function mediaBehaviour(container) {
