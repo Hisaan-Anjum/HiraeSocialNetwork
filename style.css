@@ -4639,3 +4639,7 @@ herae-embed[data-p="tiktok"] iframe { top: -240px; height: calc(100% + 480px); }
 .rs-who { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 1; display: flex; align-items: center; gap: 6px; color: #fff; font-size: 12px; font-weight: 700; text-align: left; }
 .rs-who span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .rs-who .rl-av.sm { width: 22px; height: 22px; font-size: 10px; border: 1.5px solid #fff; }
 .rs-card:focus-visible { outline: 3px solid var(--accent, #d61f69); outline-offset: 2px; }
+/* founder 12-15: a post's video never taller than the screen less the bars, so all of it shows while scrolling: the slide stops
+   there and the video narrows to its own shape, centred */
+.pc-ig .pc-slide { max-height: calc(100svh - 190px); }
+.pc-ig .pc-slide herae-embed { left: 50%; right: auto; width: min(100%, calc((100svh - 190px) * var(--ig-ar, 1))); transform: translateX(-50%); }
