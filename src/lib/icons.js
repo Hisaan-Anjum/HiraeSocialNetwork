@@ -49,6 +49,8 @@ export const PATHS = {
   arrowLeft: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
   chevronRight: '<path d="m9 5 7 7-7 7"/>',
   chevronLeft: '<path d="m15 5-7 7 7 7"/>',
+  chevronUp: '<path d="m5 15 7-7 7 7"/>',
+  chevronDown: '<path d="m5 9 7 7 7-7"/>',
   more: '<circle cx="5.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18.5" cy="12" r="1.2"/>',
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.2"/>',
   thumbUp: '<path d="M7.5 10.5v9.5H4.5v-9.5zM7.5 10.5 11 3.5a2.2 2.2 0 0 1 2.5 2.5L13 9.5h5.5a2 2 0 0 1 2 2.4l-1.4 6.5a2 2 0 0 1-2 1.6H7.5"/>',

@@ -72,6 +72,7 @@ function slideShape(sl) {
   return Number.isFinite(ar) && ar > 0 ? Math.min(1.91, Math.max(0.5625, ar)) : null;
 }
 // the slide in view plays (sound as last chosen) while the post is on screen; every other video waits
+function pcToast(text) { const t = document.createElement('div'); t.className = 'ss2-toast'; t.setAttribute('role', 'status'); t.innerHTML = `${icon('check', 16)} ${escapeHtml(text)}`; document.body.appendChild(t); setTimeout(() => t.remove(), 1800); }
 function playIn(ig) {
   const at = slideAt(ig.querySelector('.pc-track'));
   ig.querySelectorAll('.pc-slide').forEach((sl, k) => { const v = sl.querySelector('video, herae-embed'); if (!v) return;
@@ -121,7 +122,10 @@ function mediaBehaviour(container) {
   }, true);
   // a screen and a half ahead the first clip starts loading, so it plays the moment it's reached
   const near = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((en) => { if (!en.isIntersecting) return;
-    const v = en.target.querySelector('video, herae-embed'); if (v && v.preload === 'none' && v.dataset.p !== 'tiktok') v.preload = 'metadata'; near.unobserve(en.target); }), { rootMargin: '100% 0px' }) : null;   // TikTok only when it's about to show (it limits requests, 12-15)   // its start only (see carousel.js)
+    const v = en.target.querySelector('video, herae-embed'); if (v && v.preload === 'none' && v.dataset.p !== 'tiktok') v.preload = 'metadata'; }), { rootMargin: '100% 0px' }) : null;
+  // eight screens away, a linked video's player goes (founder 12-16: slow phones; at three, scrolling back met cold players); near again, it comes back (above)
+  const far = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) return;
+    en.target.querySelectorAll('herae-embed').forEach((w) => { if (w.paused && w.unload) w.unload(); }); }), { rootMargin: '800% 0px' }) : null;   // TikTok only when it's about to show (it limits requests, 12-15)   // its start only (see carousel.js)
   // the post takes its first picture's own shape, kept between Instagram's 4:5 (tall) and 1.91:1 (wide) — a wide shot
   // lost its sides in a square (founder 12-07: "should look like Instagram")
   const shape = (el) => { if (el.classList.contains('pc-emb-ig')) {   // a linked video: its platform's shape, a Short its own (from its tall picture)
@@ -137,11 +141,13 @@ function mediaBehaviour(container) {
     const ig = en.target, v = ig.querySelectorAll('.pc-slide')[slideAt(ig.querySelector('.pc-track'))]?.querySelector('video, herae-embed'); if (!v) return; v.preload = 'auto';
     // a YouTube clip loads nothing until it's told to play (12-15: 0.8-1 s to start, even preloaded): it starts silently while it's
     // still on its way, and stops at its first frames — when it's reached, its start is already there
-    if (v.tagName === 'HERAE-EMBED' && v.dataset.p === 'youtube' && v.paused && !v._warm && !ig._vis) { v._warm = 1; v.muted = true;
+    // (not on a data-saver or 2G line: there the clip on screen gets the whole connection)
+    const slow = navigator.connection && (navigator.connection.saveData || /2g/.test(navigator.connection.effectiveType || ''));
+    if (!slow && v.tagName === 'HERAE-EMBED' && /^(youtube|facebook)$/.test(v.dataset.p) && v.paused && !v._warm && !ig._vis) { v._warm = 1; v.muted = true;
       // on a phone it keeps going (silent): a new play or seek would bring YouTube's own controls back for 3 s when it's reached
       if (!matchMedia('(pointer: coarse)').matches) v.addEventListener('playing', () => { if (!ig._vis) { v.pause(); v.currentTime = 0; } }, { once: true });
       v.play(); } }), { rootMargin: '50% 0px' }) : null;
-  const watch = () => { mountStatic(container); container.querySelectorAll('.pc-ig:not([data-io])').forEach((el) => { el.dataset.io = '1'; shape(el); if (io) io.observe(el); if (near) near.observe(el); if (soon) soon.observe(el); }); };
+  const watch = () => { mountStatic(container); container.querySelectorAll('.pc-ig:not([data-io])').forEach((el) => { el.dataset.io = '1'; shape(el); if (io) io.observe(el); if (near) near.observe(el); if (far) far.observe(el); if (soon) soon.observe(el); }); };
   new MutationObserver(watch).observe(container, { childList: true, subtree: true }); watch();
   container.addEventListener('scroll', (e) => {   // swiping: the counter, the dots, and which video plays
     const t = e.target; if (!t.classList || !t.classList.contains('pc-track')) return;
@@ -244,7 +250,7 @@ export function renderPostCard(post, opts) {   // opts.focus: a comment's id, sh
   const person = { username: post.username, avatarUrl: post.avatarUrl };
   return `
   <article class="feed-card post-card${post.pinned ? ' is-pinned' : ''}" data-post-id="${post.id}" data-post-owner="${escapeHtml(post.username)}" data-link-note="${escapeHtml(linkAudience(post))}"${g ? ` data-group="${escapeHtml(g.slug)}"` : ''}${post.poll && post.poll.url ? ` data-poll-url="${escapeHtml(post.poll.url)}${post.poll.mine == null ? '' : `/${post.poll.mine}`}"` : ''} data-post-json='${escapeHtml(JSON.stringify({ id: post.id, visibility: post.visibility, media: (post.media || []).map((x) => ({ u: x.url, k: x.kind, p: x.posterUrl || null })) }))}'>
-    ${post.pinned ? `<div class="pc-why pc-pinned">${icon('tack', 13)} Pinned by the moderators</div>` : ''}${post.why ? `<div class="pc-why">Because ${escapeHtml(post.why)}</div>` : ''}
+    ${post.pinned ? `<div class="pc-why pc-pinned">${icon('tack', 13)} ${g && g.kind !== 'page' ? 'Pinned by the moderators' : 'Pinned'}</div>` : ''}${post.why ? `<div class="pc-why">Because ${escapeHtml(post.why)}</div>` : ''}
     <header class="pc-head">
       ${led ? `<div class="pc-duo"><a class="pc-page-mark" href="${gHref}" aria-hidden="true" tabindex="-1">${g.logoUrl ? `<img src="${escapeHtml(g.logoUrl)}" alt="">` : escapeHtml(g.name.trim().charAt(0).toUpperCase())}</a>${renderAvatarLink(person, { size: 'sm' })}</div>`
         : renderAvatarLink(person, { size: 'md' })}
@@ -263,7 +269,8 @@ export function renderPostCard(post, opts) {   // opts.focus: a comment's id, sh
           <button type="button" role="menuitem" data-post-act="saveto">${icon('bookmark', 16)} <span>Save to playlist…</span></button>
           ${post.likes.count ? `<button type="button" role="menuitem" data-post-act="likes">${icon('heart', 16)} Who liked it</button>` : ''}
           <button type="button" role="menuitem" data-post-act="copy">${icon('link', 16)} <span>Copy link</span></button>
-          ${g && g.manages ? `<button type="button" role="menuitem" data-post-act="pin">${icon('tack', 16)} ${post.pinned ? 'Unpin' : 'Pin to the top'}</button>` : ''}
+          ${(g && g.manages) || (post.isMine && !g) ? `<button type="button" role="menuitem" data-post-act="pin">${icon('tack', 16)} ${post.pinned ? 'Unpin' : g ? 'Pin to the top' : 'Pin to your page'}</button>` : ''}
+          ${post.pinned && ((g && g.manages) || (post.isMine && !g)) ? `<button type="button" role="menuitem" data-post-act="pinup">${icon('chevronUp', 16)} Move up</button><button type="button" role="menuitem" data-post-act="pindown">${icon('chevronDown', 16)} Move down</button>` : ''}
           ${post.isMine || (g && g.manages) ? `<button type="button" role="menuitem" data-post-act="lock">${icon('chat', 16)} ${post.locked ? 'Turn comments on' : 'Turn off comments'}</button>` : ''}
           ${g && g.manages && !post.isMine ? `<button type="button" role="menuitem" data-post-act="modrm" class="pc-danger">${icon('trash', 16)} Remove from the ${g.kind === 'page' ? 'page' : 'group'}</button>` : ''}
           ${post.isMine ? `
@@ -375,13 +382,24 @@ export function attachPostCardHandlers(container, { onDeleted } = {}) {
       return;
     }
     if (act.dataset.postAct === 'share') { const p = postById(id); if (p) openSendSheet(p, { note: card.dataset.linkNote }); else sharePost(id, act, card.dataset.pollUrl, card.dataset.linkNote); return; }   // send it to someone in messages, or copy / other apps (founder 12-14)
+    if (act.dataset.postAct === 'pinup' || act.dataset.postAct === 'pindown') {   // the order of the pins (founder 12-16)
+      menu.hidden = true; const up = act.dataset.postAct === 'pinup';
+      try { await window.apiRequest(`/api/posts/${encodeURIComponent(id)}/pin-move`, { method: 'POST', body: JSON.stringify({ dir: up ? 'up' : 'down' }) });
+        const sib = up ? card.previousElementSibling : card.nextElementSibling;
+        if (sib && sib.classList.contains('is-pinned')) { if (up) sib.before(card); else sib.after(card); card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+        pcToast(up ? 'Moved up' : 'Moved down');
+      } catch (err) { window.alert(err.message); }
+      return;
+    }
     if (['pin', 'lock', 'modrm'].includes(act.dataset.postAct)) {   // moderators (and, for comments off, the author)
       menu.hidden = true; const slugG = card.dataset.group; const enc = encodeURIComponent(id);
       try {
         if (act.dataset.postAct === 'modrm') { if (!window.confirm('Remove this post? Its author is not told who removed it; the other moderators see it in the log.')) return; await window.apiRequest(`/api/groups/${encodeURIComponent(slugG)}/posts/${enc}`, { method: 'DELETE' }); card.remove(); return; }
-        const r = act.dataset.postAct === 'pin' ? await window.apiRequest(`/api/groups/${encodeURIComponent(slugG)}/posts/${enc}/pin`, { method: 'POST' }) : await window.apiRequest(`/api/posts/${enc}/lock`, { method: 'POST' });
-        const { post } = await window.getPost(id); card.outerHTML = renderPostCard(post);
-        if (r.pinned !== undefined) window.alert(r.pinned ? 'Pinned. It stays at the top of the group.' : 'Unpinned.');
+        const r = await window.apiRequest(`/api/posts/${enc}/${act.dataset.postAct === 'pin' ? 'pin' : 'lock'}`, { method: 'POST' });
+        const { post } = await window.getPost(id); if (r.pinned !== undefined) post.pinned = r.pinned || undefined;   // a single post carries no pin of its own page
+        const tmp = document.createElement('div'); tmp.innerHTML = renderPostCard(post); const fresh = tmp.firstElementChild; card.replaceWith(fresh);
+        if (r.pinned) { const list = fresh.parentElement, first = list && [...list.children].find((x) => x !== fresh && x.classList.contains('post-card')); if (first && first !== fresh) first.before(fresh); }   // on top, as it will be
+        if (r.pinned !== undefined) pcToast(r.pinned ? (card.dataset.group ? 'Pinned to the top' : 'Pinned to your page') : 'Unpinned');
       } catch (err) { window.alert(err.message); }
       return;
     }

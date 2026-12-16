@@ -91,6 +91,11 @@ document.addEventListener('click', (x) => { const c = x.target.closest && x.targ
 
 // One listener for every frame: a message counts only from a frame we made, from its platform's own origin.
 const byWindow = new Map();
+// the line is back: what couldn't load, loads; what should be playing, plays (12-16: after a drop YouTube stayed paused)
+addEventListener('online', () => document.querySelectorAll('herae-embed').forEach((e) => { if (e._f && !e._ready) { e._tries = 0; e.load(); } else if (e._want === 'play' && e._lastState !== 1) { e._stuck = 0; e._sentWant = null; e._apply(); } }));
+// a video that should be playing and isn't (a stall, a drop, a player that stopped by itself): play again at 5 s, a fresh player at
+// 12 s (not while it's still loading — that's progress on a slow line). One check a second, only for the one or two meant to play.
+setInterval(() => { if (navigator.onLine !== false) document.querySelectorAll('herae-embed').forEach((e) => e._watchdog && e._watchdog()); }, 1000);
 addEventListener('message', (m) => {
   const el = byWindow.get(m.source); if (!el || m.origin !== (el._e.p === 'facebook' ? FB_PLAYER : ORIGIN[el._e.p])) return;
   let d = m.data; if (typeof d === 'string') { if (d.length > 20000) return; try { d = JSON.parse(d); } catch (x) { return; } }
@@ -116,8 +121,9 @@ class HeraeEmbed extends HTMLElement {
   set muted(v) {
     this._muted = !!v; if (!this._ready || this._sentMute === this._muted) return;   // not ready: sent once it is; no change: no command (each one shows YouTube's controls on a phone)
     this._sentMute = this._muted; this._cmd(v ? 'mute' : 'unmute');
-    // unmuting a playing video: the browser may pause it (the tap was ours, not the frame's): play it again, with sound
-    if (!v && this._want === 'play') { this._unmutedAt = Date.now(); this._cmd('play'); }
+    // unmuting a playing video: the browser (or Facebook) may pause it: _state plays it again, or silent if it won't. Never a play
+    // command on top (12-16: on a phone each one brings YouTube's title, pause sign and logo back over the video for seconds)
+    if (!v && this._want === 'play') this._unmutedAt = Date.now();
   }
   get currentTime() { return this._t; }
   set currentTime(s) { this._t = Math.max(0, num(s)); if (!this._ready) this._seekWhenReady = this._t; this._cmd('seek', this._t); this._fire('timeupdate'); this._fire('seeked'); }
@@ -131,9 +137,21 @@ class HeraeEmbed extends HTMLElement {
   get videoHeight() { return this._e && this._e.tall ? 16 : 9; }
   play() { this._want = 'play'; this._mount(); this._apply(); return Promise.resolve(); }
   pause() { this._want = 'pause'; this._apply(); }
-  load() { if (this._f) { byWindow.delete(this._f.contentWindow); this._f.remove(); this._f = null; } this._ready = false; this._sentMute = true; this._mount(); }
+  /** Far off screen: its player goes (a long feed on a slow phone kept dozens alive); the picture stays, and it comes back near. */
+  unload() {
+    if (!this._f) return; clearTimeout(this._readyT); clearTimeout(this._liveT); byWindow.delete(this._f.contentWindow); this._f.remove(); this._f = null;
+    if (this._t > 0) this._seekWhenReady = this._t; this._ready = false; this._sentWant = null; this._sentMute = true; this._preload = 'none'; this._warm = 0;
+    this.classList.remove('is-live'); if (!this._paused) { this._paused = true; this._fire('pause'); }
+  }
+  load() { this._ccOff = 0; if (this._f) { byWindow.delete(this._f.contentWindow); this._f.remove(); this._f = null; } this._ready = false; this._sentMute = true; this._mount(); }
 
+  _watchdog() {
+    if (!this._f || !this._ready || this._want !== 'play' || this._lastState === 1 || this._e.p === 'tiktok' || document.hidden) { this._stuck = 0; return; }
+    this._stuck = (this._stuck || 0) + 1;
+    if (this._stuck === 5) { this._sentWant = null; this._apply(); } else if (this._stuck >= 12 && this._lastState !== 3) { this._stuck = 0; this._reload(); }
+  }
   _fire(n) { if (n === 'error' && this._e) UNAVAILABLE.add(`${this._e.p}:${this._e.id}`); this.dispatchEvent(new Event(n)); }
+  _reload() { if (this._t > 0) this._seekWhenReady = this._t; this._sentWant = null; this._paused = true; this.classList.remove('is-live'); this.load(); }   // _want stays: it plays again once ready
   _mount() {
     if (this._f || !this._e) return;
     const f = frame(this._e); f.removeAttribute('loading'); if (this._e.p === 'facebook') f.src = f.src.replace(/&w=\d+/, `&w=${Math.round(this.clientWidth || 500)}`);
@@ -146,42 +164,41 @@ class HeraeEmbed extends HTMLElement {
       hello();
     });
     this._fire('waiting');
+    // a line that dropped or crawled while it loaded (12-16: "connection drops … everything handled"): a player that never got
+    // ready is loaded again — when the line is back, or after a while — never a loader forever
+    clearTimeout(this._readyT); const wait = 12000 * ((this._tries || 0) + 1);
+    this._readyT = setTimeout(() => { if (this._f === f && !this._ready && this._e.p !== 'tiktok' && navigator.onLine !== false && (this._tries = (this._tries || 0) + 1) <= 3) this.load(); }, wait);
   }
   _post(msg) { try { this._f && this._f.contentWindow && this._f.contentWindow.postMessage(this._e.p === 'youtube' ? JSON.stringify(msg) : msg, this._e.p === 'facebook' ? FB_PLAYER : ORIGIN[this._e.p]); } catch (x) { /* gone */ } }
   _cmd(what, v) {
-    if (!this._ready) return;
+    if (!this._ready) return; if (what === 'mute' || what === 'unmute') this._soundAt = Date.now();   // Facebook's own report waits for it (_on)
     if (this._e.p === 'youtube') {
       const f = { play: 'playVideo', pause: 'pauseVideo', mute: 'mute', unmute: 'unMute', seek: 'seekTo', rate: 'setPlaybackRate' }[what];
       this._post({ event: 'command', func: f, args: what === 'seek' ? [v, true] : what === 'rate' ? [v] : [], id: 1, channel: 'widget' });
       if (what === 'play' || what === 'seek') this._cover();   // sound on/off draws nothing
-    } else if (this._e.p === 'facebook') { if (what !== 'rate') this._post({ c: what, v }); if (what !== 'pause' && what !== 'rate') this._cover(what === 'unmute' || what === 'mute');
+    } else if (this._e.p === 'facebook') {
+      if (what === 'rate') return;
+      this._post({ c: what, v }); if (what === 'play' || what === 'seek') this._cover();
     } else {
       const t = { play: 'play', pause: 'pause', mute: 'mute', unmute: 'unMute', seek: 'seekTo' }[what]; if (!t) return;   // TikTok has no speeds
       this._post(what === 'seek' ? { type: t, value: v, 'x-tiktok-player': true } : { type: t, 'x-tiktok-player': true });
       if (what !== 'pause') this._cover();
     }
   }
-  // A platform player draws its own controls for ~3 s after it starts, resumes, or is told anything (play, sound, seek): the
-  // picture and Herae's loader cover exactly those seconds, then the live video shows (founder 12-14: nothing but the video and
-  // Herae's controls).
-  // Herae's loader over what a platform draws on its own (founder 12-15: "whenever the loading indicator is finished the video
-  // should start without any of these", measured): on a phone YouTube draws its pause sign ~3 s after any start, resume or jump
-  // (sound on/off doesn't), Facebook its controls ~3 s after a command. For those seconds the picture and Herae's loader stay and
-  // the video is silent; then the picture goes and the sound comes back — nothing over it, nothing heard under the loader.
-  _cover(keepSound) {
-    const yt = this._e.p === 'youtube' && matchMedia('(pointer: coarse)').matches, fb = this._e.p === 'facebook';
-    if (!yt && !fb) { if (!this._paused) { this.classList.add('is-live'); this._liveT = 1; } return; }
-    clearTimeout(this._liveT); this.classList.remove('is-live'); if (!this._paused) this.classList.add('is-covering');
-    if (!keepSound && !this._muted && !this._hush) { this._hush = true; this._raw('mute'); }
-    this._liveT = setTimeout(() => { this.classList.remove('is-covering'); if (this._paused) return; this.classList.add('is-live');
-      if (this._hush) { this._hush = false; if (!this._muted) this._raw('unmute'); } }, yt ? 4200 : 3000);   // measured 12-15: YouTube's title and sign stay ~4 s after playback starts (re-timed from the 'playing' state)
-  }
-  _raw(what) {   // a sound command with no side effects (no cover): sound on/off draws nothing on YouTube
-    if (this._e.p === 'youtube') this._post({ event: 'command', func: what === 'mute' ? 'mute' : 'unMute', args: [], id: 1, channel: 'widget' });
-    else if (this._e.p === 'facebook') this._post({ c: what });
+  // The picture shows the moment the video plays (founder 12-16: a 4-s cover made everything slow, and turning the sound back on
+  // without a tap made the browser pause it). Only Facebook keeps a short cover over its own controls; sound is never touched here.
+  // On a phone, YouTube's own pause sign shows ~3 s after a start — the warm-up (postCard.js) starts videos before they're reached,
+  // so that time has passed by the time you see them.
+  _cover() {
+    if (this._e.p !== 'facebook') { if (!this._paused) { this.classList.add('is-live'); this._liveT = 1; } return; }
+    clearTimeout(this._liveT); this.classList.remove('is-live');
+    this._liveT = setTimeout(() => { if (!this._paused) this.classList.add('is-live'); }, 1500);
   }
   _apply() {
     if (!this._ready) return; if (this._seekWhenReady) { const t = this._seekWhenReady; this._seekWhenReady = 0; this._cmd('seek', t); }   // a moment asked for before it was ready (Reels from a post)
+    // a Facebook player that hasn't played yet won't start with sound, even just after a tap (12-16, measured): it starts
+    // silent at once rather than after a refusal 1.5 s later (one tap on the sound button, as on Instagram)
+    if (this._e.p === 'facebook' && this._want === 'play' && !this._muted && !this._played) { this._muted = true; this._fire('volumechange'); }
     if (this._sentMute !== this._muted) { this._sentMute = this._muted; this._cmd(this._muted ? 'mute' : 'unmute'); }
     if (this._want !== this._sentWant) { this._sentWant = this._want; this._cmd(this._want); }   // only a change is sent (each command shows a phone player's controls)
     // a browser won't start a video WITH sound unless it was tapped: then it starts muted, as Instagram does (one tap for sound)
@@ -195,12 +212,16 @@ class HeraeEmbed extends HTMLElement {
   _state(s) {   // -1 not started, 0 ended, 1 playing, 2 paused, 3 loading, 5 ready
     // founder 12-14: nothing but the video and Herae's controls. A platform player shows its own controls for its first seconds of
     // playing and while paused: the video's picture (and Herae's loader) covers those moments; the live video shows once they're gone.
-    this._lastState = s;
+    this._lastState = s; if (s === 1) { this._retries = 0; this._played = true; }
+    // captions again once it plays: YouTube turns an uploader's default captions on at playback, after the ready-time "off" (12-16, a trailer)
+    if (s === 1 && this._e.p === 'youtube' && !this._ccOff) { this._ccOff = 1; for (const a of [['unloadModule', ['captions']], ['unloadModule', ['cc']], ['setOption', ['captions', 'track', {}]]]) this._post({ event: 'command', func: a[0], args: a[1], id: 1, channel: 'widget' }); }   // playing again: a later hiccup gets its fresh player too
     if (s === 1 || s === 2 || s === 0) this._sentWant = s === 1 ? 'play' : 'pause';   // what the player really does now
     if (s === 1) { const was = this._paused; this._paused = false; if (was) this._fire('play'); this._fire('playing'); if (was || !this._liveT) this._cover(); }
-    else if (s === 2) { clearTimeout(this._liveT); this._liveT = 0; this.classList.remove('is-live', 'is-covering');
+    else if (s === 2) { clearTimeout(this._liveT); this._liveT = 0; this.classList.remove('is-live');
       if (this._want === 'play' && Date.now() - (this._unmutedAt || 0) < 1500) {   // paused by the unmute: once more, and if it won't, muted
-        if (!this._retried) { this._retried = true; this._cmd('play'); return; }
+        if (!this._retried) { this._retried = true; this._cmd('play');
+          // no answer (Facebook stays paused, 12-16): silent then, but never stuck
+          setTimeout(() => { if (this._want === 'play' && this._lastState !== 1) { this._muted = true; this._sentMute = true; this._cmd('mute'); this._cmd('play'); this._fire('volumechange'); } }, 900); return; }
         this._muted = true; this._sentMute = true; this._cmd('mute'); this._cmd('play'); this._fire('volumechange'); this._unmutedAt = 0; return;
       }
       this._retried = false; if (!this._paused) { this._paused = true; this._fire('pause'); } }
@@ -219,7 +240,8 @@ class HeraeEmbed extends HTMLElement {
       }
       const i = d.info && typeof d.info === 'object' ? d.info : null;
       if (d.event === 'onStateChange') this._state(num(d.info, -9));
-      if (d.event === 'onError') { this._fire('error'); }
+      // 5 is YouTube's passing playback hiccup (a slow line, a busy phone), not a missing video: a fresh player, at the same second (12-16: it took a working video out of its post)
+      if (d.event === 'onError') { if (num(d.info, 0) === 5 && (this._retries = (this._retries || 0) + 1) <= 2) this._reload(); else this._fire('error'); }
       if (i) {
         if ('playerState' in i) this._state(num(i.playerState, -9));
         if ('videoLoadedFraction' in i) { this._frac = Math.min(1, Math.max(0, num(i.videoLoadedFraction))); this._fire('progress'); }
@@ -231,7 +253,10 @@ class HeraeEmbed extends HTMLElement {
     if (this._e.p === 'facebook') { if (d.hfb !== 1) return;
       if (d.ready === 1 && !this._ready) { this._ready = true; this._sentWant = null; this._fire('canplay'); this._apply(); }
       if (d.err === 1) { this._fire('error'); return; }
-      if (num(d.s, -9) !== this._lastState) this._state(num(d.s, -9)); this._time(num(d.t, NaN), num(d.d, NaN)); return; }
+      if (num(d.s, -9) !== this._lastState) this._state(num(d.s, -9)); this._time(num(d.t, NaN), num(d.d, NaN));
+      // Facebook decides about sound itself (12-16: it sometimes refuses it, even after a tap): its own answer is what the button shows
+      if ((d.m === 0 || d.m === 1) && Date.now() - (this._soundAt || 0) > 1500 && (d.m === 1) !== this._muted) { this._muted = this._sentMute = d.m === 1; this._fire('volumechange'); }
+      return; }
     if (d['x-tiktok-player'] !== true) return;
     if (d.type === 'onPlayerReady') { this._ready = true; this._sentWant = null; this._fire('canplay'); this._apply(); }
     else if (d.type === 'onStateChange') this._state(num(d.value, -9));

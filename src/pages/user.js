@@ -623,9 +623,9 @@ function resetFeed() {
   state.loading = false;
   state.sessionsSeen = [];
   state.recapDone = false;
-  const seenSessions = new Set();
+  const seenSessions = new Set(); const box = { pins: [] };   // their pinned posts, above the timeline (founder 12-16)
   feed = timeline([
-    ...(state.filter.show === 'moments' || state.filter.withMe ? [] : [{ kind: 'post', at: (p) => toMs(p.createdAt), fetch: async (c) => { const r = await getUserPosts(target, c, filterQs('post')); return { items: r.posts, nextCursor: r.nextCursor }; } }]),
+    ...(state.filter.show === 'moments' || state.filter.withMe ? [] : [{ kind: 'post', at: (p) => toMs(p.createdAt), fetch: async (c) => { const r = await getUserPosts(target, c, [filterQs('post'), 'pins=1'].filter(Boolean).join('&')); if (r.pinned) box.pins = r.pinned; return { items: r.posts, nextCursor: r.nextCursor }; } }]),
     ...(state.filter.show === 'posts' ? [] : [{ kind: 'night', at: (g) => toMs(g.lastActivityAt), fetch: async (c) => {
       const r = await getPostsByUser(target, c, filterQs('night'));
       // one card per night; a night split across two pages shows once
@@ -634,6 +634,7 @@ function resetFeed() {
       return { items: items.sort((a, b) => toMs(b.lastActivityAt) - toMs(a.lastActivityAt)), nextCursor: r.nextCursor };
     } }]),
   ]);
+  feed.box = box;
   contentEl.innerHTML = renderFeedSkeletons(2);
   sentinelEl.classList.remove('hidden');
   loadMore(true);
@@ -649,7 +650,8 @@ async function loadMore(isFirstPage = false) {
     const items = await mine.next();
     if (mine !== feed) return;
     state.done = feed.done;
-    if (isFirstPage && !items.length) {
+    const pins = isFirstPage && mine.box ? mine.box.pins : [];
+    if (isFirstPage && !items.length && !pins.length) {
       const isMe = state.profile?.isMe;
       if (filterChips().length) { contentEl.innerHTML = renderEmptyState('search', 'Nothing matches these filters.'); sentinelEl.classList.add('hidden'); return; }
       contentEl.innerHTML = renderEmptyState('edit', isMe
@@ -661,7 +663,7 @@ async function loadMore(isFirstPage = false) {
     const nights = items.filter((x) => x.kind === 'night').map((x) => x.item);
     state.sessionsSeen = state.sessionsSeen.concat(nights);
     nights.forEach(registerSessionForPanel);
-    const html = items.map((x) => (x.kind === 'post' ? renderPostCard(x.item) : renderSessionCard(x.item))).join('');
+    const html = pins.map((p) => renderPostCard(p)).join('') + items.map((x) => (x.kind === 'post' ? renderPostCard(x.item) : renderSessionCard(x.item))).join('');
     if (isFirstPage) contentEl.innerHTML = html;
     else contentEl.insertAdjacentHTML('beforeend', html);
     if (state.done) sentinelEl.textContent = "That's everything";

@@ -45,13 +45,15 @@ export function renderCommentLine(c) {
     <div class="comment-line" data-comment-id="${c.id}">
       ${renderAvatarLink({ username: c.username, avatarUrl: c.avatarUrl }, { size: 'sm' })}
       <div class="comment-body">
-        <span class="comment-author">${renderUserLink(c.username)}${c.official ? ' <span class="herae-tag">Herae team</span>' : ''}${ROLE[c.role] ? ` <span class="herae-tag role-tag">${ROLE[c.role]}</span>` : ''}</span>
+        <span class="comment-author">${renderUserLink(c.username)}${c.official ? ' <span class="herae-tag">Herae team</span>' : ''}${ROLE[c.role] ? ` <span class="herae-tag role-tag">${ROLE[c.role]}</span>` : ''}${c.pinned ? ` <span class="comment-pinned">${icon('tack', 12)} Pinned</span>` : ''}</span>
         <span class="comment-text">${social(c) ? withMentions(escapeHtml(c.text), c.mentionsAll) : escapeHtml(c.text)}</span>
         ${social(c) ? `<div class="comment-foot"><button type="button" class="cv cv-up${c.myVote === 1 ? ' is-on' : ''}" data-v="1" aria-label="Up vote" aria-pressed="${c.myVote === 1}">${ARROW(true)}</button><b class="cv-n">${Number(c.up) || 0}</b><button type="button" class="cv cv-down${c.myVote === -1 ? ' is-on' : ''}" data-v="-1" aria-label="Down vote" aria-pressed="${c.myVote === -1}">${ARROW(false)}</button><b class="cv-d"${c.down ? '' : ' hidden'}>${Number(c.down) || 0}</b>
           <button type="button" class="c-reply" data-user="${escapeHtml(c.username)}">Reply</button><time>${escapeHtml(formatRelative(c.createdAt))}</time>${c.canEdit || c.mine ? '' : '<button type="button" class="c-report">Report</button>'}</div>` : ''}
       </div>
-      ${c.canEdit || c.canRemove ? `
+      ${c.canEdit || c.canRemove || c.canPin ? `
         <div class="comment-actions">
+          ${c.canPin ? `<button class="comment-pin-btn icon-btn${c.pinned ? ' is-on' : ''}" title="${c.pinned ? 'Unpin' : 'Pin to the top'}" aria-label="${c.pinned ? 'Unpin this comment' : 'Pin this comment to the top'}">${icon('tack', 15)}</button>` : ''}
+          ${c.canPin && c.pinned ? `<button class="comment-pinmove icon-btn" data-dir="up" title="Move up" aria-label="Move this pinned comment up">${icon('chevronUp', 15)}</button><button class="comment-pinmove icon-btn" data-dir="down" title="Move down" aria-label="Move this pinned comment down">${icon('chevronDown', 15)}</button>` : ''}
           ${c.canEdit ? `<button class="comment-edit-btn icon-btn" title="Edit comment" aria-label="Edit comment">${icon('edit', 15)}</button>` : ''}
           <button class="comment-delete-btn icon-btn" title="${c.mod ? 'Remove (moderator)' : 'Delete comment'}" aria-label="${c.mod ? 'Remove this comment as a moderator' : 'Delete comment'}">${icon('trash', 15)}</button>
         </div>` : ''}
@@ -69,8 +71,8 @@ function renderThread(c, replies = [], line = renderCommentLine) {
 function threads(comments, keep = false) {
   const ids = new Set(comments.map((c) => c.id)); const roots = comments.filter((c) => !c.parentId || !ids.has(c.parentId));
   const repliedIn = new Set(comments.filter((c) => c.canEdit && c.parentId && ids.has(c.parentId)).map((c) => c.parentId));
-  const tier = (c) => (c.canEdit ? 0 : repliedIn.has(c.id) ? 1 : 2);
-  const order = keep ? roots : best(roots).sort((a, b) => tier(a) - tier(b) || (tier(a) === 0 ? b.id - a.id : 0));
+  const tier = (c) => (c.pinned ? -1 : c.canEdit ? 0 : repliedIn.has(c.id) ? 1 : 2);   // pinned threads lead, in their order (founder 12-16)
+  const order = keep ? roots : best(roots).sort((a, b) => tier(a) - tier(b) || (tier(a) === -1 ? (b.pinAt || 0) - (a.pinAt || 0) : tier(a) === 0 ? b.id - a.id : 0));
   return order.map((c) => ({ c, replies: comments.filter((r) => r.parentId === c.id) }));
 }
 function renderCommentsList(comments) {
@@ -84,7 +86,7 @@ const SORTS = [['top', 'Popular'], ['new', 'Newest'], ['old', 'Oldest']];
 // reply, with the way to the rest. Opening the whole list hides them.
 function renderTopComments(comments, key, focus, count = comments.length) {
   if (!comments.length) return '';
-  const plain = (c) => renderCommentLine({ ...c, canEdit: false, canRemove: false, mine: c.canEdit });
+  const plain = (c) => renderCommentLine({ ...c, canEdit: false, canRemove: false, canPin: false, mine: c.canEdit });
   // opened from a notification: that comment, instead of the best two (founder 12-11); a reply comes with what it answers
   const it = focus && social(comments[0]) ? comments.find((c) => c.id === focus) : null;
   if (focus && social(comments[0]) && !it) return `<div class="comments-top" data-post-id="${key}"><div class="comment-gone">That comment isn’t there any more.</div>${count ? `<button type="button" class="comments-all">View all ${count} comments</button>` : ''}<button type="button" class="comments-all comments-add">Write a comment…</button></div>`;
@@ -352,6 +354,17 @@ export function attachReactionHandlers(container) {
         alert(err.message);
         saveEdit.disabled = false;
       }
+      return;
+    }
+
+    const pinBtn = e.target.closest('.comment-pin-btn, .comment-pinmove');
+    if (pinBtn) {   // a post's author (or a moderator) pins comments to the top, several, in their order (founder 12-16)
+      const line = pinBtn.closest('.comment-line'); const pid = (line.closest('[data-post-id]') || {}).dataset?.postId; if (!pid) return;
+      const move = pinBtn.classList.contains('comment-pinmove'); pinBtn.disabled = true;
+      try {
+        await window.apiRequest(`/api/posts/${encodeURIComponent(pid)}/comments/${encodeURIComponent(line.dataset.commentId)}/${move ? 'pin-move' : 'pin'}`, { method: 'POST', ...(move ? { body: JSON.stringify({ dir: pinBtn.dataset.dir }) } : {}) });
+        const block = line.closest('.comments-block'); if (block && block.dataset.paged === '1') await loadComments(block, true);
+      } catch (err) { alert(err.message); pinBtn.disabled = false; }
       return;
     }
 
