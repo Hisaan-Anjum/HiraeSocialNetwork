@@ -4698,12 +4698,10 @@ herae-embed[data-p="tiktok"] iframe { top: -240px; height: calc(100% + 480px); }
 .cmp-hl mark.cmp-hl-link { background: rgba(23, 19, 28, .1); color: var(--ink, #1a1020); }
 .pf-title { font-weight: 800; font-size: 17px; color: var(--ink, #1a1020); align-self: center; }
 .ss2 > :first-child, .ss2-head, .pf-grab, .pf-head, .share-card > :first-child, .share-head { touch-action: none; }   /* a sheet's top pulls it down (app-nav.js) */
-/* a Short in a post: YouTube puts it at the top of its player, so only the bottom is cropped (12-15: it sat high, black under it) */
-.post-card herae-embed[data-p="youtube"][data-tall="1"] iframe { --yt-h: calc(100% + 96px); top: 0; height: var(--yt-h); }
 .emb-card-tt { --emb-c: rgba(37, 244, 238, .35); text-decoration: none; }
 /* a post on a phone shows its video whole (founder 12-15: "all the videos in posts get cropped wrong"): YouTube's own drawing is
    started ahead of view by the warm-up (postCard.js), so YouTube's own start sign has gone by the time it's seen */
-@media (pointer: coarse) { .post-card herae-embed[data-p="youtube"] iframe, .post-card herae-embed[data-p="youtube"][data-tall="1"] iframe, .movie-trailer herae-embed[data-p="youtube"] iframe { --yt-h: 100%; top: 0; height: var(--yt-h); } }   /* a film's trailer too (12-16: on a phone it sat small at the top of its box) */
+/* (12-16 night) posts and trailers on phones now take exactly what Reels do — the bars cropped off, the player drawn at 2× (founder: "Reels don't have the YouTube controls issue, copy that exactly into posts") */
 /* breathing room between a post's words, its video names, the film and "Rate it" (founder 12-16: "give the buttons a bit of space") */
 .pc-body .pc-vlink, .rl .pc-vlink { margin: 6px 4px; padding: 5px 13px 5px 10px; }   /* founder 12-16: "more margins for the YouTube, TikTok, Facebook button" */
 .pc-body:has(.pc-vlink), .rl-text:has(.pc-vlink) { line-height: 1.8; }
@@ -4722,5 +4720,15 @@ herae-embed[data-p="tiktok"] iframe { top: -240px; height: calc(100% + 480px); }
 .ss2-acts .ss2-act { flex-direction: column; gap: 4px; min-height: 64px; padding: 8px 6px; border-radius: 18px; font-size: 13px; line-height: 1.2; white-space: normal; text-align: center; }
 /* sharp video (founder 12-16: "the quality is bad, it should be adaptive"): YouTube picks its quality from the player's size, and
    a phone-width player got 360p. On a good line the player is drawn at twice the size and shrunk back: YouTube streams for the
-   bigger player (still adaptive — it steps down by itself when the line slows); its own signs come out half as big too */
-html.emb-hq herae-embed[data-p="youtube"] iframe { width: 200%; height: calc(var(--yt-h, 100%) * 2); transform: scale(.5); transform-origin: 0 0; }
+   bigger player (still adaptive — it steps down by itself when the line slows); its own signs come out half as big too.
+   Not for Shorts: YouTube's phone layout drew them small at the top of a 2x frame (screenshots 12-16) */
+html.emb-hq herae-embed[data-p="youtube"]:not([data-tall="1"]) iframe { width: 200%; height: calc(var(--yt-h, 100%) * 2); transform: scale(.5); transform-origin: 0 0; }
+/* Facebook refused sound (a phone gives it only to a tap inside Facebook's frame): for a few seconds the next tap reaches
+   Facebook's own video (embedPlayer.js _tapThrough) */
+.fb-tap-hint { display: none; position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 6; padding: 8px 14px; border-radius: 999px;
+  background: rgba(0, 0, 0, .72); color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; pointer-events: none; }
+.fb-tap .fb-tap-hint { display: block; animation: vp-fade-in .2s ease-out; }
+.fb-tap herae-embed iframe { pointer-events: auto; }
+.fb-tap .vp, .fb-tap .emb-poster, .fb-tap .vp-big { pointer-events: none; }
+.fb-tap .vp [data-vp], .fb-tap .vp-seek { pointer-events: auto; }
+@keyframes vp-fade-in { from { opacity: 0; } to { opacity: 1; } }

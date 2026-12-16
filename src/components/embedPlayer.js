@@ -42,7 +42,7 @@ function src(e) {
   if (e.p === 'youtube') return `${o}/embed/${e.id}?enablejsapi=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&modestbranding=1&playsinline=1&rel=0&cc_load_policy=0&mute=1&origin=${encodeURIComponent(location.origin)}${e.start ? `&start=${e.start}` : ''}`;
   if (e.p === 'tiktok') return `${o}/player/v1/${e.id}?controls=0&progress_bar=0&play_button=0&volume_control=0&fullscreen_button=0&timestamp=0&loop=1&autoplay=1&music_info=0&description=0&rel=0&native_context_menu=0&closed_caption=0`;
   if (e.p === 'instagram') return `${o}/${e.kind === 'p' ? 'p' : 'reel'}/${e.id}/embed/`;
-  return `${FB_PLAYER}/fb.html#v=${e.id}${e.tall ? '&tall=1' : ''}&w=500${document.documentElement.classList.contains('emb-hq') ? '&s=2' : ''}`;   // s=2: sharp on a good line
+  return `${FB_PLAYER}/fb.html#v=${e.id}${e.tall ? '&tall=1' : ''}&w=500`;
 }
 function frame(e) {
   const f = document.createElement('iframe');
@@ -154,6 +154,12 @@ class HeraeEmbed extends HTMLElement {
     const loading = this._lastState === 3, again = loading ? 10 : 5, fresh = loading ? 20 : 12;
     if (this._stuck === again) { this._sentWant = null; this._apply(); } else if (this._stuck >= fresh) { this._stuck = 0; this._reload(); }
   }
+  _tapThrough(on = true) {
+    const sl = this.closest('.pc-slide, .rl-slide'); if (!sl) return; clearTimeout(this._ttT);
+    sl.classList.toggle('fb-tap', on); if (!on) return;
+    if (!sl.querySelector('.fb-tap-hint')) sl.insertAdjacentHTML('beforeend', '<div class="fb-tap-hint" role="status">Tap the video for sound</div>');
+    this._ttT = setTimeout(() => sl.classList.remove('fb-tap'), 8000);
+  }
   _fire(n) { if (n === 'error' && this._e) UNAVAILABLE.add(`${this._e.p}:${this._e.id}`); this.dispatchEvent(new Event(n)); }
   _reload() { if (this._t > 0) this._seekWhenReady = this._t; this._sentWant = null; this._paused = true; this.classList.remove('is-live'); this.load(); }   // _want stays: it plays again once ready
   _mount() {
@@ -193,7 +199,11 @@ class HeraeEmbed extends HTMLElement {
   // miss even a second … never compromise user experience or speed … if nothing works leave the origin's controls as is"). A
   // platform may draw its own controls for its first seconds; the warm-ups (postCard.js, reels.js) load each video ahead, stop it
   // on its first frame and rewind it, so it starts at once and from its very start when it's reached.
-  _cover() { if (!this._paused) { this.classList.add('is-live'); this._liveT = 1; } }
+  _cover() {
+    if (this._e.p !== 'facebook') { if (!this._paused) { this.classList.add('is-live'); this._liveT = 1; } return; }
+    // Facebook draws its play button for a blink as it starts (founder 12-16, Reels): the picture stays 0.25 s more — nothing missed
+    clearTimeout(this._liveT); this._liveT = setTimeout(() => { if (!this._paused) this.classList.add('is-live'); }, 250);
+  }
   _apply() {
     if (!this._ready) return; if (this._seekWhenReady) { const t = this._seekWhenReady; this._seekWhenReady = 0; this._cmd('seek', t); }   // a moment asked for before it was ready (Reels from a post)
     // a Facebook player that hasn't played yet won't start with sound, even just after a tap (12-16, measured): it starts
@@ -226,8 +236,8 @@ class HeraeEmbed extends HTMLElement {
       if (this._want === 'play' && Date.now() - (this._unmutedAt || 0) < 1500) {   // paused by the unmute: once more, and if it won't, muted
         if (!this._retried) { this._retried = true; this._cmd('play');
           // no answer (Facebook stays paused, 12-16): silent then, but never stuck
-          setTimeout(() => { if (this._want === 'play' && this._lastState !== 1) { this._muted = true; this._sentMute = true; this._cmd('mute'); this._cmd('play'); this._fire('volumechange'); } }, 900); return; }
-        this._muted = true; this._sentMute = true; this._cmd('mute'); this._cmd('play'); this._fire('volumechange'); this._unmutedAt = 0; return;
+          setTimeout(() => { if (this._want === 'play' && this._lastState !== 1) { this._muted = true; this._sentMute = true; this._cmd('mute'); this._cmd('play'); this._fire('volumechange'); if (this._e.p === 'facebook') this._tapThrough(); } }, 900); return; }
+        this._muted = true; this._sentMute = true; this._cmd('mute'); this._cmd('play'); this._fire('volumechange'); this._unmutedAt = 0; if (this._e.p === 'facebook') this._tapThrough(); return;
       }
       this._retried = false; if (!this._paused) { this._paused = true; this._fire('pause'); } }
     else if (s === 3) this._fire('waiting');
@@ -260,7 +270,10 @@ class HeraeEmbed extends HTMLElement {
       if (d.err === 1) { this._fire('error'); return; }
       if (num(d.s, -9) !== this._lastState) this._state(num(d.s, -9)); this._time(num(d.t, NaN), num(d.d, NaN));
       // Facebook decides about sound itself (12-16: it sometimes refuses it, even after a tap): its own answer is what the button shows
-      if ((d.m === 0 || d.m === 1) && Date.now() - (this._soundAt || 0) > 1500 && (d.m === 1) !== this._muted) { this._muted = this._sentMute = d.m === 1; this._fire('volumechange'); }
+      if ((d.m === 0 || d.m === 1) && Date.now() - (this._soundAt || 0) > 1500 && (d.m === 1) !== this._muted) {
+        const refused = d.m === 1 && !this._muted; this._muted = this._sentMute = d.m === 1; this._fire('volumechange');
+        // a phone gives sound only to a tap inside Facebook's own frame: the next tap goes straight to Facebook's video (12-16)
+        if (refused) this._tapThrough(); else this._tapThrough(false); }
       return; }
     if (d['x-tiktok-player'] !== true) return;
     if (d.type === 'onPlayerReady') { this._ready = true; this._sentWant = null; this._fire('canplay'); this._apply(); }
