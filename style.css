@@ -4617,7 +4617,7 @@ body.rl-open .an-top, body.rl-open .hap-bar, body.rl-open .an-plan, body.rl-open
 
 /* Reels (founder 12-14: no seconds lost under a cover): a tall reel frame shows YouTube's title bar and its logo / more-videos bar at
    its very top and bottom, away from the video in the middle; the frame reaches past the reel there, so those bars are never seen */
-herae-embed[data-p="youtube"] iframe { top: -96px; height: calc(100% + 192px); }   /* YouTube's title bar and logo sit outside the box: only the video shows (posts and Reels) */
+herae-embed[data-p="youtube"] iframe { --yt-h: calc(100% + 192px); top: -96px; height: var(--yt-h); }   /* YouTube's title bar and logo sit outside the box: only the video shows (posts and Reels) */
 herae-embed[data-p="tiktok"] iframe { top: -240px; height: calc(100% + 480px); }   /* TikTok's name, logo and like/comment buttons: outside the box (12-15, measured) */
 .rl-text { cursor: pointer; }
 
@@ -4699,11 +4699,11 @@ herae-embed[data-p="tiktok"] iframe { top: -240px; height: calc(100% + 480px); }
 .pf-title { font-weight: 800; font-size: 17px; color: var(--ink, #1a1020); align-self: center; }
 .ss2 > :first-child, .ss2-head, .pf-grab, .pf-head, .share-card > :first-child, .share-head { touch-action: none; }   /* a sheet's top pulls it down (app-nav.js) */
 /* a Short in a post: YouTube puts it at the top of its player, so only the bottom is cropped (12-15: it sat high, black under it) */
-.post-card herae-embed[data-p="youtube"][data-tall="1"] iframe { top: 0; height: calc(100% + 96px); }
+.post-card herae-embed[data-p="youtube"][data-tall="1"] iframe { --yt-h: calc(100% + 96px); top: 0; height: var(--yt-h); }
 .emb-card-tt { --emb-c: rgba(37, 244, 238, .35); text-decoration: none; }
 /* a post on a phone shows its video whole (founder 12-15: "all the videos in posts get cropped wrong"): YouTube's own drawing is
    started ahead of view by the warm-up (postCard.js), so YouTube's own start sign has gone by the time it's seen */
-@media (pointer: coarse) { .post-card herae-embed[data-p="youtube"] iframe, .post-card herae-embed[data-p="youtube"][data-tall="1"] iframe, .movie-trailer herae-embed[data-p="youtube"] iframe { top: 0; height: 100%; } }   /* a film's trailer too (12-16: on a phone it sat small at the top of its box) */
+@media (pointer: coarse) { .post-card herae-embed[data-p="youtube"] iframe, .post-card herae-embed[data-p="youtube"][data-tall="1"] iframe, .movie-trailer herae-embed[data-p="youtube"] iframe { --yt-h: 100%; top: 0; height: var(--yt-h); } }   /* a film's trailer too (12-16: on a phone it sat small at the top of its box) */
 /* breathing room between a post's words, its video names, the film and "Rate it" (founder 12-16: "give the buttons a bit of space") */
 .pc-body .pc-vlink, .rl .pc-vlink { margin: 6px 4px; padding: 5px 13px 5px 10px; }   /* founder 12-16: "more margins for the YouTube, TikTok, Facebook button" */
 .pc-body:has(.pc-vlink), .rl-text:has(.pc-vlink) { line-height: 1.8; }
@@ -4720,3 +4720,7 @@ herae-embed[data-p="tiktok"] iframe { top: -240px; height: calc(100% + 480px); }
 .ss2-acts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(96px, 1fr); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
 .ss2-acts::-webkit-scrollbar { display: none; }
 .ss2-acts .ss2-act { flex-direction: column; gap: 4px; min-height: 64px; padding: 8px 6px; border-radius: 18px; font-size: 13px; line-height: 1.2; white-space: normal; text-align: center; }
+/* sharp video (founder 12-16: "the quality is bad, it should be adaptive"): YouTube picks its quality from the player's size, and
+   a phone-width player got 360p. On a good line the player is drawn at twice the size and shrunk back: YouTube streams for the
+   bigger player (still adaptive — it steps down by itself when the line slows); its own signs come out half as big too */
+html.emb-hq herae-embed[data-p="youtube"] iframe { width: 200%; height: calc(var(--yt-h, 100%) * 2); transform: scale(.5); transform-origin: 0 0; }

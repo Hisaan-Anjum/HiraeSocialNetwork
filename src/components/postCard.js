@@ -73,11 +73,22 @@ function slideShape(sl) {
 }
 // the slide in view plays (sound as last chosen) while the post is on screen; every other video waits
 function pcToast(text) { const t = document.createElement('div'); t.className = 'ss2-toast'; t.setAttribute('role', 'status'); t.innerHTML = `${icon('check', 16)} ${escapeHtml(text)}`; document.body.appendChild(t); setTimeout(() => t.remove(), 1800); }
+/** Loads a linked video ahead: it plays silently until its first frame, then waits there, back at its start — when it's reached
+ *  it starts at once and nothing of it was missed (founder 12-16). away(): it's still not the one to play. */
+function warmUp(v, away) {
+  if (v._warm) return; v._warm = 1; v.muted = true; const from = Number(v.dataset.start) || 0;
+  // back to its start only if it got further than a moment (12-16: a jump right after the pause left YouTube buffering for ever)
+  v.addEventListener('playing', () => { v._warmDone = 1; if (away()) { v.pause(); if (v.currentTime - from > 1) v.currentTime = from; } }, { once: true }); v.play();
+}
 function playIn(ig) {
   const at = slideAt(ig.querySelector('.pc-track'));
   ig.querySelectorAll('.pc-slide').forEach((sl, k) => { const v = sl.querySelector('video, herae-embed'); if (!v) return;
     if (document.fullscreenElement === sl) return;
     if (ig._vis && k === at && !document.querySelector('.rl')) { if (sl._held || sl._scrub || (navigator.connection && navigator.connection.saveData)) return; v.preload = 'auto'; v.muted = !sl._sound; paintSound(sl); v.play().catch(() => {}); }   // the feed plays silent, as Instagram's (founder 12-15); its sound button, or Reels, for sound
+    // on a good line a carousel's linked videos either side load too, and wait on their first frame: a swipe starts one at once,
+    // from its start (founder 12-16: fast, never a second missed)
+    else if (ig._vis && Math.abs(k - at) === 1 && v.tagName === 'HERAE-EMBED' && /^(youtube|facebook)$/.test(v.dataset.p) && document.documentElement.classList.contains('emb-hq') && !document.querySelector('.rl')) {
+      const track = ig.querySelector('.pc-track'), away = () => !(ig._vis && slideAt(track) === k); warmUp(v, away); if (v._warmDone && !v.paused && away()) v.pause(); }
     else { v.pause(); sl._held = false; sl.classList.remove('is-held'); if (ig._vis && Math.abs(k - at) === 1) v.preload = 'auto'; } });   // the slides either side ready for a swipe
 }
 function mediaBehaviour(container) {
@@ -143,10 +154,7 @@ function mediaBehaviour(container) {
     // still on its way, and stops at its first frames — when it's reached, its start is already there
     // (not on a data-saver or 2G line: there the clip on screen gets the whole connection)
     const slow = navigator.connection && (navigator.connection.saveData || /2g/.test(navigator.connection.effectiveType || ''));
-    if (!slow && v.tagName === 'HERAE-EMBED' && /^(youtube|facebook)$/.test(v.dataset.p) && v.paused && !v._warm && !ig._vis) { v._warm = 1; v.muted = true;
-      // on a phone it keeps going (silent): a new play or seek would bring YouTube's own controls back for 3 s when it's reached
-      if (!matchMedia('(pointer: coarse)').matches) v.addEventListener('playing', () => { if (!ig._vis) { v.pause(); v.currentTime = 0; } }, { once: true });
-      v.play(); } }), { rootMargin: '50% 0px' }) : null;
+    if (!slow && v.tagName === 'HERAE-EMBED' && /^(youtube|facebook)$/.test(v.dataset.p) && v.paused && !ig._vis) warmUp(v, () => !ig._vis); }), { rootMargin: '150% 0px' }) : null;
   const watch = () => { mountStatic(container); container.querySelectorAll('.pc-ig:not([data-io])').forEach((el) => { el.dataset.io = '1'; shape(el); if (io) io.observe(el); if (near) near.observe(el); if (far) far.observe(el); if (soon) soon.observe(el); }); };
   new MutationObserver(watch).observe(container, { childList: true, subtree: true }); watch();
   container.addEventListener('scroll', (e) => {   // swiping: the counter, the dots, and which video plays

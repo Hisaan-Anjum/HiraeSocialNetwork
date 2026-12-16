@@ -152,7 +152,7 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
   // plays and stops at its first frames, so a swipe starts it at once (founder 12-16: "plays instantly"). Not on a 2G / data-saver line.
   const warm = (v, i) => { if (!v || v.tagName !== 'HERAE-EMBED' || v._warm || !/^(youtube|facebook)$/.test(v.dataset.p)) return;
     const c = navigator.connection; if (c && (c.saveData || /2g/.test(c.effectiveType || ''))) return;
-    v._warm = 1; v.muted = true; v.addEventListener('playing', () => { if (at !== i) v.pause(); }, { once: true }); v.play(); };
+    v._warm = 1; v.muted = true; v.addEventListener('playing', () => { if (at !== i) { v.pause(); const from = Number(v.dataset.start) || 0; if (v.currentTime - from > 1) v.currentTime = from; } }, { once: true }); v.play(); };   /* back at its start: nothing missed */
   const playIn = (d, on) => { const k = slideIn(d), vids = vidsOf(d);
     d.querySelectorAll('.rl-slide').forEach((sl, j) => { if (on && Math.abs(j - k) <= 1) mount(sl, vids[j]); else if (!on || Math.abs(j - k) > 1) unmount(sl);
       const v = sl.querySelector('video, herae-embed'); if (!v) return;
