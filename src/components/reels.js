@@ -156,7 +156,7 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
   const playIn = (d, on) => { const k = slideIn(d), vids = vidsOf(d);
     d.querySelectorAll('.rl-slide').forEach((sl, j) => { if (on && Math.abs(j - k) <= 1) mount(sl, vids[j]); else if (!on || Math.abs(j - k) > 1) unmount(sl);
       const v = sl.querySelector('video, herae-embed'); if (!v) return;
-      if (on && j === k) { if (startAt) { v.currentTime = startAt; startAt = 0; } v.muted = !window.heraeSoundOn || v.dataset.p === 'facebook'; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); }   /* Facebook starts silent (it refuses sound without a tap in its own frame, 12-16): one tap for sound */ else { v.pause(); if (v.currentTime) v.currentTime = 0; } });
+      if (on && j === k) { if (startAt) { v.currentTime = startAt; startAt = 0; } v.muted = !window.heraeSoundOn; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); }   /* one choice for every reel (founder 12-16): sound on for one is on for all */ else { v.pause(); if (v.currentTime) v.currentTime = 0; } });
     const c = d.querySelector('.rl-count'); if (c) c.textContent = `${k + 1}/${vids.length}`; d.querySelectorAll('.rl-dots i').forEach((x, j) => x.classList.toggle('on', j === k)); };
   let seenTimer = 0; let watching = null;
   const watchTick = setInterval(() => { if (!watching) return; const v = watching.d.querySelector('.rl-slide video, .rl-slide herae-embed'); if (!v) return;

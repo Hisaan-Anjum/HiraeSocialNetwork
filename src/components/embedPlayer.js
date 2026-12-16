@@ -121,7 +121,7 @@ class HeraeEmbed extends HTMLElement {
   get muted() { return this._muted; }
   set muted(v) {
     this._muted = !!v; this._unmuteOnPlay = false; if (!this._ready || this._sentMute === this._muted) return;   // not ready: sent once it is; no change: no command (each one shows YouTube's controls on a phone)
-    if (!v && this._paused && this._e.p === 'youtube') { this._unmuteOnPlay = true; return; }   // paused: its sound comes the moment it plays (_state, 12-16)
+    if (!v && this._paused && /^(youtube|facebook)$/.test(this._e.p)) { this._unmuteOnPlay = true; return; }   // paused: its sound comes the moment it plays (_state, 12-16)
     this._sentMute = this._muted; this._cmd(v ? 'mute' : 'unmute');
     // unmuting a playing video: the browser (or Facebook) may pause it: _state plays it again, or silent if it won't. Never a play
     // command on top (12-16: on a phone each one brings YouTube's title, pause sign and logo back over the video for seconds)
@@ -148,7 +148,9 @@ class HeraeEmbed extends HTMLElement {
   load() { this._ccOff = 0; if (this._f) { byWindow.delete(this._f.contentWindow); this._f.remove(); this._f = null; } this._ready = false; this._sentMute = true; this._mount(); }
 
   _watchdog() {
-    if (!this._f || !this._ready || this._want !== 'play' || this._lastState === 1 || this._e.p === 'tiktok' || document.hidden) { this._stuck = 0; return; }
+    // "playing" with a clock that doesn't move is stuck too (12-16: after a drop a player said playing, frozen at 0.39 s)
+    const frozen = this._lastState === 1 && this._t === this._wdT; this._wdT = this._t;
+    if (!this._f || !this._ready || this._want !== 'play' || (this._lastState === 1 && !frozen) || this._e.p === 'tiktok' || document.hidden) { this._stuck = 0; return; }
     this._stuck = (this._stuck || 0) + 1;
     // still "loading" is progress on a slow line — but not for ever (12-16: a player stuck loading after a jump never moved again)
     const loading = this._lastState === 3, again = loading ? 10 : 5, fresh = loading ? 20 : 12;
@@ -206,13 +208,10 @@ class HeraeEmbed extends HTMLElement {
   }
   _apply() {
     if (!this._ready) return; if (this._seekWhenReady) { const t = this._seekWhenReady; this._seekWhenReady = 0; this._cmd('seek', t); }   // a moment asked for before it was ready (Reels from a post)
-    // a Facebook player that hasn't played yet won't start with sound, even just after a tap (12-16, measured): it starts
-    // silent at once rather than after a refusal 1.5 s later (one tap on the sound button, as on Instagram)
-    if (this._e.p === 'facebook' && this._want === 'play' && !this._muted && !this._played) { this._muted = true; this._fire('volumechange'); }
     // a paused YouTube player told "sound on, then play" can sit loading for seconds (12-16, Reels after a swipe): it starts
     // silent and its sound comes the moment it plays (_state)
     if (this._sentMute !== this._muted) {
-      if (!this._muted && this._paused && this._want === 'play' && this._e.p === 'youtube') this._unmuteOnPlay = true;
+      if (!this._muted && this._paused && this._want === 'play' && /^(youtube|facebook)$/.test(this._e.p)) this._unmuteOnPlay = true;
       else { this._sentMute = this._muted; this._cmd(this._muted ? 'mute' : 'unmute'); } }
     if (this._want !== this._sentWant) { this._sentWant = this._want; this._cmd(this._want); }   // only a change is sent (each command shows a phone player's controls)
     // a browser won't start a video WITH sound unless it was tapped: then it starts muted, as Instagram does (one tap for sound)
