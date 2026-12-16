@@ -76,7 +76,9 @@ function pcToast(text) { const t = document.createElement('div'); t.className = 
 /** Loads a linked video ahead: it plays silently until its first frame, then waits there, back at its start — when it's reached
  *  it starts at once and nothing of it was missed (founder 12-16). away(): it's still not the one to play. */
 function warmUp(v, away) {
-  if (v._warm) return; v._warm = 1; v.muted = true; const from = Number(v.dataset.start) || 0;
+  // not a Short: a Short paused on its first frame and played later comes with YouTube's channel / title / like panel over it, and
+  // it starts no sooner (12-16, screenshots + timings) — Shorts start fresh when reached, as in Reels
+  if (v._warm || v.dataset.tall === '1' && v.dataset.p === 'youtube') return; v._warm = 1; v.muted = true; const from = Number(v.dataset.start) || 0;
   // back to its start only if it got further than a moment (12-16: a jump right after the pause left YouTube buffering for ever)
   v.addEventListener('playing', () => { v._warmDone = 1; if (away()) { v.pause(); if (v.currentTime - from > 1) v.currentTime = from; } }, { once: true }); v.play();
 }
@@ -148,7 +150,7 @@ function mediaBehaviour(container) {
     if ((m.naturalWidth || m.videoWidth)) set(); else m.addEventListener(m.tagName === 'VIDEO' ? 'loadedmetadata' : 'load', set, { once: true }); };
   // half a screen before it arrives, the clip in front loads in full: it plays the moment it's reached (founder 12-07)
   const soon = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((en) => {
-    if (!en.isIntersecting) { en.target.querySelectorAll('herae-embed').forEach((w) => { if (w._warm && !en.target._vis && !w.paused) w.pause(); }); return; }   // a warmed clip scrolled past: stops
+    if (!en.isIntersecting) { en.target.querySelectorAll('herae-embed').forEach((w) => { if (w._warm && !en.target._vis && !w.paused) w.pause(); if (w.dataset.tall === '1' && w.dataset.p === 'youtube' && w.unload) w.unload(); }); return; }   /* a Short off screen: its player goes, fresh when back */   // a warmed clip scrolled past: stops
     const ig = en.target, v = ig.querySelectorAll('.pc-slide')[slideAt(ig.querySelector('.pc-track'))]?.querySelector('video, herae-embed'); if (!v) return; v.preload = 'auto';
     // a YouTube clip loads nothing until it's told to play (12-15: 0.8-1 s to start, even preloaded): it starts silently while it's
     // still on its way, and stops at its first frames — when it's reached, its start is already there

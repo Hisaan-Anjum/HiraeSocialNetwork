@@ -142,7 +142,8 @@ class HeraeEmbed extends HTMLElement {
   /** Far off screen: its player goes (a long feed on a slow phone kept dozens alive); the picture stays, and it comes back near. */
   unload() {
     if (!this._f) return; clearTimeout(this._readyT); clearTimeout(this._liveT); byWindow.delete(this._f.contentWindow); this._f.remove(); this._f = null;
-    if (this._t > 0) this._seekWhenReady = this._t; this._ready = false; this._sentWant = null; this._sentMute = true; this._preload = 'none'; this._warm = 0; this._warmDone = 0;
+    if (this._e.p === 'youtube' && this._e.tall) this._t = 0; else if (this._t > 0) this._seekWhenReady = this._t;   /* a Short starts again from its start, as Shorts do */
+    this._ready = false; this._sentWant = null; this._sentMute = true; this._preload = 'none'; this._warm = 0; this._warmDone = 0;
     this.classList.remove('is-live'); if (!this._paused) { this._paused = true; this._fire('pause'); }
   }
   load() { this._ccOff = 0; if (this._f) { byWindow.delete(this._f.contentWindow); this._f.remove(); this._f = null; } this._ready = false; this._sentMute = true; this._mount(); }
