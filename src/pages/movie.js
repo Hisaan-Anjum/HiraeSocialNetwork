@@ -15,8 +15,9 @@ import { initSearch } from '../components/search.js';
 import { mountComposer } from '../components/composer.js';
 import { renderEmbeds, checked, ytPic } from '../components/embedPlayer.js';
 import { attachPlayers, tapVideo } from '../components/videoPlayer.js';
-import { renderPostCard, attachPostCardHandlers } from '../components/postCard.js';
+import { renderPostCard, attachPostCardHandlers, postById } from '../components/postCard.js';
 import { attachReactionHandlers } from '../components/reactions.js';
+import { brandMark, brandOf } from '../watchlist/providers.js';
 import { renderStars } from '../components/starRating.js';
 import { mountNudgePopup } from '../components/community.js';
 
@@ -65,6 +66,23 @@ async function openTrailers(rec, slide) {
 // ── Shared by the signed-out and signed-in film page (founder 12-17: "trailer, reels, group suggestions, then reviews/posts", every block
 // looking like the app's own: the Reels row of Home, the swipe cards of "People you may know", the On Herae tabs) ──
 
+// the tabs' numbers (founder 12-17): Reviews 3 · Posts 12
+function tabCounts(sec, reviews, posts) {
+  for (const [k, n] of [['reviews', reviews], ['posts', posts]]) { const t = sec.querySelector(`.frs-tab[data-kind="${k}"]`); if (!t || n == null) continue;
+    let b = t.querySelector('.frs-n'); if (!b) { b = document.createElement('span'); b.className = 'frs-n'; t.appendChild(b); } b.textContent = n > 99 ? '99+' : String(n); b.hidden = !n; }   // none: no badge
+}
+// after switching tabs, the first one is in view (founder 12-17)
+function toFirst(list) { const c = list.querySelector('.post-card, .frs-empty'); if (c) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+// a post's video on the film page opens Reels at that post (founder 12-17); its controls work in place
+function videoToReels(box) {
+  box.addEventListener('click', async (e) => {
+    const sl = e.target.closest('.pc-slide.is-video'); if (!sl || e.target.closest('[data-vp], .vp-seek, .pc-nav')) return;
+    const card = sl.closest('.post-card'), p = card && postById(card.dataset.postId); if (!p) return;
+    e.preventDefault(); e.stopPropagation(); sl.querySelector('herae-embed, video')?.pause();
+    window.heraeSoundOn = true; window.heraeSoundChosen = true;
+    const { openReels } = await import('../components/reels.js'); openReels(p);
+  }, true);
+}
 function filmOf(rec) { return { id: rec.id, title: rec.title, year: rec.releaseYear || null, posterUrl: rec.posterUrl || null }; }
 function clipPic(c) { return c.p === 'youtube' ? (c.tall ? ytPic(c) : `https://i.ytimg.com/vi/${encodeURIComponent(c.id)}/hq720.jpg`) : c.p === 'tiktok' ? `/api/embed-thumb/tiktok/${encodeURIComponent(c.id)}` : ''; }
 
@@ -195,7 +213,7 @@ async function loadPublic() {
   // sign-up and comes back to it done: a like or a comment on that post (post.html do=…), the rest to these reviews
   const lists = {}, loadKind = async (kind) => { const l = rv.querySelector(`.frs-list[data-kind="${kind}"]`); if (lists[kind]) return; lists[kind] = 1;
     let r = null; try { r = await (await fetch(`/api/public/film/${encodeURIComponent(rec.id)}/posts?kind=${kind}`)).json(); } catch (e) { r = null; }
-    const posts = (r && r.posts) || [];
+    const posts = (r && r.posts) || []; if (r && r.counts) tabCounts(rv, r.counts.reviews, r.counts.posts);
     l.innerHTML = posts.length ? posts.map(renderPostCard).join('') : kind === 'reviews'
       ? `<div class="frs-empty">${icon('star', 22)}<b>No reviews yet</b><span>Be the first to say what you thought of ${escapeHtml(rec.title)}.</span></div>`
       : `<div class="frs-empty">${icon('film', 22)}<b>No posts yet</b><span>Share a scene, a thought or a question about ${escapeHtml(rec.title)}.</span></div>`;
@@ -208,15 +226,18 @@ async function loadPublic() {
     const pid = card.dataset.postId, act = ctl.closest('.like-btn') ? 'like' : /comment/.test(ctl.className + ' ' + (ctl.parentElement ? ctl.parentElement.className : '')) ? 'comment' : null;
     location.href = `/signup.html?next=${encodeURIComponent(act ? `post.html?id=${pid}&do=${act}` : `movie.html?id=${rec.id}#reviews`)}`; };
   rv.querySelectorAll('.frs-list').forEach((l) => { l.addEventListener('click', gate, true); l.addEventListener('focusin', gate, true);
-    l.addEventListener('click', (x) => { if (x.target.closest('[data-vp], .vp-seek, .pc-nav')) return; const sl = x.target.closest('.pc-slide'); if (sl) tapVideo(sl); }); });
+    videoToReels(l); });
   attachReactionHandlers(rv);   // the comments open read only (the public list); writing goes through the gate above
   loadKind('reviews');
   rv.querySelector('.frs-tabs').addEventListener('click', (e) => { const b = e.target.closest('.frs-tab'); if (!b) return;
     rv.querySelectorAll('.frs-tab').forEach((t) => { const on = t === b; t.classList.toggle('is-on', on); t.setAttribute('aria-selected', on); });
-    rv.querySelectorAll('.frs-list').forEach((l) => { l.hidden = l.dataset.kind !== b.dataset.kind; }); loadKind(b.dataset.kind); });
+    rv.querySelectorAll('.frs-list').forEach((l) => { l.hidden = l.dataset.kind !== b.dataset.kind; });
+    Promise.resolve(loadKind(b.dataset.kind)).then(() => toFirst(rv.querySelector(`.frs-list[data-kind="${b.dataset.kind}"]`))); });
   // then where to watch it
   const links = (rec.watchLinks || []).filter((l) => l && /^https:\/\//.test(l.url || ''));
-  if (links.length) add(`<h2 class="recs-title" id="where">Where to watch ${escapeHtml(rec.title)}</h2><div class="pub-where">${links.map((l) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener nofollow">${escapeHtml(l.name || l.provider)}<span>${l.available === true ? 'streams in your country' : l.available === false ? 'not in your country' : 'check your country'}</span></a>`).join('')}</div>`, 'pub-sec');
+  // the same chips as “Find it on”, with each service's mark (founder 12-17)
+  if (links.length) add(`<h2 class="recs-title" id="where">Where to watch ${escapeHtml(rec.title)}</h2><div class="wp-grid">${links.map((l) => { const b = brandOf(l);
+    return `<a class="wp-chip${l.available === false ? ' wp-off' : ''}" href="${escapeHtml(l.url)}" target="_blank" rel="noopener nofollow" style="--wp-bg:${b.color};--wp-fg:${b.fg}"><span class="wp-chip-name">${brandMark(l, 20)}${escapeHtml(b.name)}</span>${l.available === true ? '<small>Streams in your country</small>' : l.available === false ? '<small>Not in your country</small>' : ''}</a>`; }).join('')}</div>`, 'pub-sec');
   mountReviewsJump();   // the same "Reviews ↓" as signed in
   // someone arriving starts at the trailer, every time (founder 12-17); they can scroll up to the header
   const focusOn = trSec || document.getElementById('film-reels') || rv;
@@ -242,6 +263,7 @@ async function mountReviews(film) {
     <div class="frs-compose"></div><div class="frs-list feed-list"></div><button type="button" class="btn btn-ghost frs-more" hidden>Show more</button>`;
   contentEl.appendChild(sec);
   const list = sec.querySelector('.frs-list'), more = sec.querySelector('.frs-more');
+  videoToReels(list);
   let cursor = null, kind = 'reviews';
   const me = await window.getUserProfile(auth.username).catch(() => null);
   mountComposer(sec.querySelector('.frs-compose'), { me: { username: auth.username, avatarUrl: me && me.avatarUrl }, from: 'film', film, keepFilm: true,
@@ -252,6 +274,7 @@ async function mountReviews(film) {
     const k = kind; const r = await window.getFilmPosts(film, first ? null : cursor, first ? 5 : 10, k); if (k !== kind) return;   // a tab changed meanwhile   // the top 5 first (founder 12-13), then 10 at a time
     cursor = r.nextCursor;
     if (first && r.summary) {
+      tabCounts(sec, r.summary.rated || 0, Math.max(0, (r.summary.posts || 0) - (r.summary.rated || 0)));
       sec.querySelector('.frs-sum').innerHTML = r.summary.rated ? `${renderStars(Math.round(r.summary.avg), { size: 'sm' })} <b>${escapeHtml(r.summary.avg)}</b> · ${r.summary.rated} rating${r.summary.rated === 1 ? '' : 's'}` : '';
     }
     if (first && !r.posts.length) list.innerHTML = kind === 'reviews' ? `<div class="frs-empty">${icon('star', 22)}<b>No reviews yet</b><span>Rate it and say what you thought. Reviews set to Public also show on the film’s page.</span></div>`
@@ -265,7 +288,7 @@ async function mountReviews(film) {
   more.addEventListener('click', go);
   sec.querySelector('.frs-tabs').addEventListener('click', (e) => { const b = e.target.closest('.frs-tab'); if (!b || b.dataset.kind === kind) return; kind = b.dataset.kind;
     sec.querySelectorAll('.frs-tab').forEach((t) => { const on = t === b; t.classList.toggle('is-on', on); t.setAttribute('aria-selected', on); });
-    list.innerHTML = ''; cursor = null; page(true).catch(() => {}); });
+    list.innerHTML = ''; cursor = null; page(true).then(() => toFirst(list)).catch(() => {}); });
   if ('IntersectionObserver' in window) new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) go(); }, { rootMargin: '500px 0px' }).observe(more);
   await page(true).catch(() => { list.innerHTML = ''; });
   if (location.hash === '#reviews') sec.scrollIntoView({ block: 'start' });

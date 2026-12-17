@@ -14,7 +14,12 @@ import { coverInner, wireCover } from '../components/cover.js';
 import { cropImage } from '../components/cropDialog.js';
 
 const { requireAuth, apiRequest, getUserProfile } = window;
-const auth = requireAuth();
+// Signed out (founder 12-17: "make public groups and pages publicly accessible"): a public group or Page, and the directory, read only;
+// anything that needs an account goes through sign-up (and profile) and comes back to it done — Join/Follow (in=1), a like or a
+// comment on that post (post.html do=…), anything else back to this page.
+const pub = !(window.getAuth && window.getAuth());
+if (pub) window.heraePublic = true;
+const auth = pub ? null : requireAuth();
 const root = document.getElementById('groupsRoot');
 const slug = (new URLSearchParams(location.search).get('g') || '').toLowerCase().slice(0, 64);
 const linkToken = (new URLSearchParams(location.search).get('t') || '').slice(0, 64);   // the group's link (unlisted/private)
@@ -29,7 +34,7 @@ const W = KIND === 'page'
       start: 'Start a group', create: 'Create group', yours: 'Your groups', forYou: 'Groups for you', noun: 'group', join: 'Join group', joined: 'Joined',
       members: 'Members', search: 'Search groups: a film, a genre, a language…', none: 'No groups yet.', write: (n) => `Write something to ${n}…`, leave: 'Leave group', remove: 'Delete group' };
 const CATEGORIES = ['Film club', 'Cinema', 'Creator', 'Fan page', 'Festival', 'Podcast', 'Critic', 'Community', 'Other'];
-const api = (path, opts) => apiRequest(`/api/groups${path}${KIND === 'page' && /^(\?|$)/.test(path) ? `${path.includes('?') ? '&' : '?'}kind=page` : ''}`, opts);
+const api = (path, opts) => apiRequest(`/api/${pub ? 'public/' : ''}groups${path}${KIND === 'page' && /^(\?|$)/.test(path) ? `${path.includes('?') ? '&' : '?'}kind=page` : ''}`, opts);
 // Groups v2 (founder 12-06): who can join, the themes, the roles
 const VIS = { public: ['globe', 'Public', 'Anyone on Herae can see the posts and join'], private: ['lock', 'Private', 'Listed in Groups; only members see inside; you approve who joins'],
   unlisted: ['link', 'Unlisted', 'Never listed or searchable; only people you invite, by username or link, can join'] };
@@ -359,6 +364,7 @@ function memberRow(g, m) {
   </div>`;
 }
 async function loadPeek(g) {
+  if (pub) return;   // who the members are is for signed-in people
   const el = root.querySelector('.gr-peek-list'); if (!el) return;
   try { const r = await api(`/${encodeURIComponent(g.slug)}/members?limit=5`); el.innerHTML = r.members.map((m) => memberRow(g, m)).join(''); } catch (x) { /* the count still shows */ }
 }
@@ -523,7 +529,34 @@ async function onGroupClick(e, g) {
   }
 }
 
-if (auth) (slug ? renderGroup() : renderIndex()).catch(() => { root.innerHTML = '<p class="h-empty">Something went wrong. Reload the page.</p>'; });
+if (pub) mountPublic();
+if (auth || pub) (slug ? renderGroup() : renderIndex()).catch(() => { root.innerHTML = '<p class="h-empty">Something went wrong. Reload the page.</p>'; });
+
+function mountPublic() {
+  try { sessionStorage.setItem('herae_android_pop', '1'); } catch (e) { /* private mode */ }   // someone from a search gets the group, not an app sheet
+  const here = () => { const q = new URLSearchParams(location.search); ['in', 'joined', 'party'].forEach((k) => q.delete(k)); const s2 = q.toString(); return `${W.file}${s2 ? `?${s2}` : ''}`; };
+  const join = (next) => `/signup.html?next=${encodeURIComponent(next)}`;
+  document.querySelector('.s-tabs')?.remove();
+  const top = document.createElement('header'); top.className = 'pub-top';
+  top.innerHTML = `<a class="pub-top-brand" href="/" aria-label="Herae, home"><img src="/herae-logo.svg" alt="herae"></a>
+    <span class="pub-top-r"><a class="btn btn-ghost" href="/login.html?next=${encodeURIComponent(here())}">Log in</a><a class="btn btn-primary" href="${join(here())}">Sign up free</a></span>`;
+  document.body.prepend(top);
+  const gate = (e) => {
+    const t = e.target;
+    if (t.closest('[data-vp], .vp-seek, .pc-nav, .pc-slide, .comment-toggle-btn, .comments-more, .comments-sort, .replies-more')) return;   // watching and reading stay open
+    const a = t.closest('a[href]'); if (a && !a.closest('[data-g], .pymk-btn')) return;   // links work
+    const ctl = t.closest('button, input, textarea, select, label, [role="button"], [data-g], [data-join]'); if (!ctl) return;
+    e.preventDefault(); e.stopPropagation(); if (e.type === 'focusin') ctl.blur();
+    const card = ctl.closest('.post-card'), pid = card && card.dataset.postId;
+    let next = here();
+    if (pid && ctl.closest('.like-btn')) next = `post.html?id=${pid}&do=like`;
+    else if (pid && /comment/.test(`${ctl.className} ${(ctl.parentElement || {}).className || ''}`)) next = `post.html?id=${pid}&do=comment`;
+    else if (ctl.closest('[data-g="join"]') && slug) next = `${W.file}?g=${encodeURIComponent(slug)}&in=1`;
+    else if (ctl.closest('[data-join]')) next = `${W.file}?g=${encodeURIComponent(ctl.closest('[data-join]').dataset.join)}&in=1`;
+    location.href = join(next);
+  };
+  root.addEventListener('click', gate, true); root.addEventListener('focusin', gate, true);
+}
 mountNudgePopup();   // one community suggestion, at most every 2 hours (founder 12-06)
 
 // Mod tools, like Reddit's (founder 12-12): the reports about this group's posts and comments (keep or remove), what the

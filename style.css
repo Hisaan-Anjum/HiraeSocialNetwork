@@ -2202,6 +2202,9 @@ html { scroll-behavior: smooth; }
   transition: transform .14s ease, filter .14s ease;
 }
 .wp-chip:hover { transform: translateY(-2px); filter: brightness(1.08); }
+.wp-chip { box-shadow: 0 4px 14px rgba(0, 0, 0, .12); text-align: left; text-decoration: none; display: inline-block; }
+.wp-chip-name { display: inline-flex; align-items: center; gap: 9px; font-size: 15px; } .wp-chip small { margin: 3px 0 0; }   /* the note lines up under the name */
+.wp-logo { flex: none; display: block; } .wp-logo-l { display: inline-grid; place-items: center; border-radius: 6px; background: rgba(255, 255, 255, .22); font-weight: 900; line-height: 1; }
 .wp-note { margin-top: 16px; font-size: 12px; color: var(--ink-faint); line-height: 1.5; }
 .wp-note a { color: inherit; text-decoration: underline; }
 
@@ -4800,3 +4803,11 @@ html.emb-hq herae-embed[data-p="youtube"]:not([data-tall="1"]) iframe { width: 2
 /* Reels / trailers: full height where there's no bottom bar (signed out, the public film page); a community pop-up never covers them (12-17) */
 @media (max-width: 760px) { body.rl-open:not(:has(.an-bottom)) .rl { bottom: 0; } }
 body.rl-open .nudge-pop, body.rl-open .reviews-jump { display: none !important; }
+/* a public group or Page, signed out (12-17): Herae's own top bar with the way in */
+.pub-top{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:10px;height:60px;padding:0 max(14px,calc((100vw - 1120px)/2));background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--border,#ececf0)}
+.pub-top-brand img{display:block;height:28px}.pub-top-r{display:flex;gap:8px}.pub-top-r .btn{min-height:40px;padding:0 16px}
+/* the film page's Reviews | Posts counts (12-17), and the first one clear of the top bar after a switch */
+.frs-n[hidden]{display:none}.frs-n{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:7px;padding:0 6px;border-radius:999px;background:var(--accent,#d61f69);color:#fff;font-size:11.5px;font-weight:800;line-height:1;vertical-align:1px}
+.frs-tab:not(.is-on) .frs-n{background:rgba(23,19,28,.12);color:var(--ink-2,#5b5563)}
+.film-reviews-sec .post-card,.film-reviews-sec .frs-empty{scroll-margin-top:84px}
+.pub-sec > .wp-grid{margin-top:14px}

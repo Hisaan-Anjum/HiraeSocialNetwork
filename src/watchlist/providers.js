@@ -18,13 +18,14 @@
 import { icon } from '../lib/icons.js';
 import { escapeHtml } from '../lib/util.js';
 import { lockScroll } from '../lib/scrollLock.js';
+import { LOGO } from './brandLogos.js';
 
 // Brand colours only — no logo assets. `key` matches what the ingestion writes.
 const BRAND = {
   netflix: { name: 'Netflix', color: '#e50914', fg: '#fff' },
   prime_video: { name: 'Prime Video', color: '#00a8e1', fg: '#04121a' },
   amazon_video: { name: 'Amazon Video', color: '#00a8e1', fg: '#04121a' },
-  apple_tv: { name: 'Apple TV', color: '#f8fafc', fg: '#111' },
+  apple_tv: { name: 'Apple TV', color: '#111', fg: '#fff' },   // Apple's black (a near-white chip vanished on the white card, 12-17)
   hulu: { name: 'Hulu', color: '#1ce783', fg: '#04120a' },
   disney_plus: { name: 'Disney+', color: '#113ccf', fg: '#fff' },
   max: { name: 'Max', color: '#0046ff', fg: '#fff' },
@@ -32,6 +33,14 @@ const BRAND = {
   peacock: { name: 'Peacock', color: '#000', fg: '#fff' },
 };
 const fallback = (link) => ({ name: link.name || 'Watch', color: '#D61F69', fg: '#fff' });
+/** A service's mark (founder 12-17): its logo, or its initial, in `fg` on nothing (the chip or tile around it carries the colour). */
+export function brandMark(link, size = 18) {
+  const L = LOGO[link.provider], b = BRAND[link.provider] || fallback(link);
+  if (L) { const [d, vb] = L, [, , w, h] = vb.split(' ').map(Number), ar = w / h, hh = Math.round(ar > 2 ? size * 0.8 : size), ww = Math.round(Math.min(hh * ar, size * 3.4));
+    return `<svg class="wp-logo" width="${ww}" height="${hh}" viewBox="${vb}" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg>`; }
+  return `<span class="wp-logo wp-logo-l" aria-hidden="true" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.62)}px">${escapeHtml((b.name || '?').replace(/[^A-Za-z0-9]/g, '').charAt(0).toUpperCase())}</span>`;
+}
+export function brandOf(link) { return BRAND[link.provider] || fallback(link); }
 // How a service offers it here (from the availability data); subscription is the default and says nothing.
 const KIND_LABEL = { free: 'Free', addon: 'Add-on', rent: 'Rent', buy: 'Buy' };
 
@@ -87,7 +96,7 @@ export function openWatchPicker(movie, { onPick }) {
         ${links.map((l, i) => {
           const b = BRAND[l.provider] || fallback(l);
           return `<button class="wp-chip${l.available === false ? ' wp-off' : ''}" data-wp="pick" data-i="${i}"
-                    style="--wp-bg:${b.color};--wp-fg:${b.fg}">${escapeHtml(b.name)}${l.available === false ? '<small>Not available in your region</small>' : KIND_LABEL[l.kind] ? `<small>${KIND_LABEL[l.kind]}</small>` : ''}</button>`;
+                    style="--wp-bg:${b.color};--wp-fg:${b.fg}"><span class="wp-chip-name">${brandMark(l, 20)}${escapeHtml(b.name)}</span>${l.available === false ? '<small>Not available in your region</small>' : KIND_LABEL[l.kind] ? `<small>${KIND_LABEL[l.kind]}</small>` : ''}</button>`;
         }).join('')}
       </div>
       <div class="wp-note">Opens the title page on that service. Availability changes over time.${links.some((l) => l.available !== undefined)
