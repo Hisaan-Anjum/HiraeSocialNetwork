@@ -84,7 +84,7 @@ export function mountComposer(el, opts = {}) {
         </div>
         <div class="cmp-emoji" role="listbox" aria-label="Emoji" hidden>${EMOJI.map((e) => `<button type="button" class="cmp-emo" data-emo="${e}">${e}</button>`).join('')}</div>
         ${firstPost ? '<div class="cmp-firstnote">' + icon('globe', 14) + ' <span>Posts are <b>public</b>: anyone signed in to Herae can see them. Tap <b>Public</b> to choose friends or only you, now or any time later.</span></div>' : ''}
-        <div class="cmp-webnote" hidden>${icon('globe', 13)} <span>A public review also appears on the film’s page, without your name.</span></div>
+        <div class="cmp-webnote" hidden>${icon('globe', 13)} <span class="cmp-webnote-t"></span><label class="cmp-anon" title="Others see “A Herae member”, not your name"><input type="checkbox" class="cmp-anon-in"${ed && ed.anonymous ? ' checked' : ''}> Anonymous</label></div>
         <div class="cmp-error" role="alert" hidden></div>
         <div class="cmp-bar">
           <div class="cmp-tools">
@@ -215,8 +215,12 @@ export function mountComposer(el, opts = {}) {
     $('.cmp-aud').innerHTML = `${icon(a.icon, 16)}<span>${a.label}</span>${icon('chevronRight', 14, 'cmp-aud-caret')}`;
     $('.cmp-aud').title = a.help;
     el.querySelectorAll('[data-aud]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.aud === s.visibility)));
-    $('.cmp-webnote').hidden = !(s.film && s.film.id && s.visibility === 'public');   // only catalogue films have a public page
+    // a review is public with the name by default; Anonymous hides it from everyone else (founder 12-17)
+    const wn = $('.cmp-webnote'); wn.hidden = !(s.film && !opts.group && !(ed && ed.group));
+    const an = $('.cmp-anon-in').checked;
+    $('.cmp-webnote-t').textContent = an ? 'Shows as “A Herae member”' : 'Shows with your name';
   };
+  $('.cmp-anon-in').addEventListener('change', () => paintAudience());
   const showError = (msg, upgrade) => {
     errEl.hidden = !msg;
     errEl.innerHTML = msg ? escapeHtml(msg) + (upgrade ? ' <a href="upgrade.html?from=post">See Together</a>' : '') : '';
@@ -308,13 +312,13 @@ export function mountComposer(el, opts = {}) {
       if (ed) {
         const { post } = await updatePost(ed.id, { body: outText(), ...(ed.group ? {} : { visibility: s.visibility }),
           titleId: s.film && s.film.id ? s.film.id : null, filmTitle: s.film && !s.film.id ? s.film.title : null,
-          rating: s.film && s.rating ? s.rating : null, media: s.media.map((m) => m.id).filter(Boolean), style });
+          rating: s.film && s.rating ? s.rating : null, media: s.media.map((m) => m.id).filter(Boolean), style, anonymous: !!$('.cmp-anon-in').checked });
         if (opts.onSaved) opts.onSaved(post);
         return;
       }
       const { post } = await createPost({ body: outText(), visibility: s.visibility,
         titleId: s.film && s.film.id ? s.film.id : null, filmTitle: s.film && !s.film.id ? s.film.title : null,
-        rating: s.film && s.rating ? s.rating : null, media: s.media.map((m) => m.id).filter(Boolean), style, ...(s.poll ? { poll: { options: choices() } } : {}), from: opts.from || null, ...(opts.group ? { group: opts.group.slug } : {}) });
+        rating: s.film && s.rating ? s.rating : null, media: s.media.map((m) => m.id).filter(Boolean), style, anonymous: !!$('.cmp-anon-in').checked, ...(s.poll ? { poll: { options: choices() } } : {}), from: opts.from || null, ...(opts.group ? { group: opts.group.slug } : {}) });
       store.set(POSTED_KEY, '1'); $('.cmp-firstnote')?.remove();
       text.value = ''; prevText = ''; vls = []; paintPreview(); s.media = []; s.film = opts.keepFilm ? s.film : null; s.rating = 0; s.style = {}; s.poll = null; paintPoll();
       $('.cmp-style').hidden = true; $('.cmp-emoji').hidden = true;

@@ -81,7 +81,8 @@ function warmUp(v, away) {
   // Shorts too (12-17, founder: "videos load very slowly" — a Short cold-started in ~1-4 s, warmed in ~0.02 s); its info panel stays outside
   // the box since the posts' taller-frame fix. YouTube shows its own pause sign for ~2 s as a warmed Short starts: founder 12-17, "not a big
   // deal, don't break speed for it" (every way round it was slower or broke playback)
-  if (v._warm || document.querySelector('.rl')) return;   // nothing under Reels starts (12-17) v._warm = 1; v.muted = true; const from = Number(v.dataset.start) || 0;
+  if (v._warm || document.querySelector('.rl')) return;   // nothing under Reels starts (12-17)
+  v._warm = 1; v.muted = true; const from = Number(v.dataset.start) || 0;
   // back to its start only if it got further than a moment (12-16: a jump right after the pause left YouTube buffering for ever)
   v.addEventListener('playing', () => { v._warmDone = 1; if (away()) { v.pause(); if (v.currentTime - from > 1) v.currentTime = from; } }, { once: true }); v.play();
 }
@@ -222,13 +223,13 @@ function rateInner(st, mode, draft) {
   if (!st || !st.rating) return `<div class="pc-rate-ask"><span>Rate it</span>${stars(0)}</div>`;
   if (mode === 'edit') return `<div class="pc-rate-ask"><span>Your rating</span>${stars(draft ? draft.rating : st.rating)}</div>
     <div class="pc-rv-edit"><textarea class="pc-rv-text" rows="2" maxlength="500" placeholder="What did you think? (optional)" aria-label="A few words about it">${escapeHtml(draft ? draft.review : st.review || '')}</textarea>
-      <div class="pc-rv-acts"><button type="button" class="pc-rv-quiet" data-rv="${st.review || st.saved ? 'cancel' : 'skip'}">${st.review || st.saved ? 'Cancel' : 'Skip'}</button><button type="button" class="pc-rv-save" data-rv="save">Save</button></div></div>`;
+      <div class="pc-rv-acts"><label class="pc-rv-anon" title="Others see “A Herae member”, not your name"><input type="checkbox" class="pc-rv-anon-in"${(draft ? draft.anonymous : st.anonymous) ? ' checked' : ''}> Anonymous</label><button type="button" class="pc-rv-quiet" data-rv="${st.review || st.saved ? 'cancel' : 'skip'}">${st.review || st.saved ? 'Cancel' : 'Skip'}</button><button type="button" class="pc-rv-save" data-rv="save">Save</button></div></div>`;
   if (mode === 'del') return `<div class="pc-rv-card is-del"><span>Delete your rating${st.review ? ' and review' : ''}?</span><div class="pc-rv-acts"><button type="button" class="pc-rv-quiet" data-rv="keep">Keep</button><button type="button" class="pc-rv-danger" data-rv="del-yes">Delete</button></div></div>`;
-  return `<div class="pc-rv-card"><div class="pc-rv-head"><span class="pc-rv-stars" aria-label="${st.rating} of 5 stars">${'★'.repeat(st.rating)}<i>${'★'.repeat(5 - st.rating)}</i></span><b>Your review</b>
+  return `<div class="pc-rv-card"><div class="pc-rv-head"><span class="pc-rv-stars" aria-label="${st.rating} of 5 stars">${'★'.repeat(st.rating)}<i>${'★'.repeat(5 - st.rating)}</i></span><b>Your review</b>${st.anonymous ? '<span class="pc-rv-anon-tag">Anonymous</span>' : ''}
       <button type="button" class="pc-rv-ico" data-rv="edit" aria-label="Edit your review">${icon('edit', 15)}</button><button type="button" class="pc-rv-ico" data-rv="del" aria-label="Delete your review">${icon('trash', 15)}</button></div>
     ${st.review ? `<p class="pc-rv-words">${escapeHtml(st.review)}</p>` : '<button type="button" class="pc-rv-add" data-rv="edit">Add a few words</button>'}</div>`;
 }
-const rateRow = (f) => { const id = Number(f.id); if (!filmRate.has(id) && f.myRating) filmRate.set(id, { rating: f.myRating, review: f.myReview || '', saved: true });
+const rateRow = (f) => { const id = Number(f.id); if (!filmRate.has(id) && f.myRating) filmRate.set(id, { rating: f.myRating, review: f.myReview || '', anonymous: !!f.myAnonymous, saved: true });
   return `<div class="pc-rate" data-rate-film="${id}">${rateInner(filmRate.get(id), 'mine')}</div>`; };
 const paintAll = (id, mode = 'mine', except = null) => document.querySelectorAll(`.pc-rate[data-rate-film="${id}"]`).forEach((r) => { if (r !== except) r.innerHTML = rateInner(filmRate.get(id), mode); });
 document.addEventListener('click', async (e) => {
@@ -236,10 +237,10 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-rate], [data-rv]'); e.stopPropagation(); if (!b) return; e.preventDefault();   // inside the box: never the post's own tap
   const id = Number(row.dataset.rateFilm), st = filmRate.get(id); if (row.dataset.busy) return;
   const save = async (body) => { row.dataset.busy = '1'; try { return await window.apiRequest('/api/posts/film-rate', { method: 'POST', body: JSON.stringify({ titleId: id, ...body }) }); } finally { delete row.dataset.busy; } };
-  const draft = () => ({ rating: row.querySelectorAll('[data-rate].on').length, review: (row.querySelector('.pc-rv-text') || {}).value || '' });
+  const draft = () => ({ rating: row.querySelectorAll('[data-rate].on').length, review: (row.querySelector('.pc-rv-text') || {}).value || '', anonymous: !!(row.querySelector('.pc-rv-anon-in') || {}).checked });
   if (b.dataset.rate) { const k = Number(b.dataset.rate);
     if (row.querySelector('.pc-rv-edit')) { row.querySelectorAll('[data-rate]').forEach((x) => { const on = Number(x.dataset.rate) <= k; x.classList.toggle('on', on); x.textContent = on ? '★' : '☆'; }); return; }   // editing: stars change with Save
-    const before = st ? { ...st } : null; filmRate.set(id, { rating: k, review: st ? st.review : '', saved: !!(st && st.saved) });
+    const before = st ? { ...st } : null; filmRate.set(id, { rating: k, review: st ? st.review : '', anonymous: !!(st && st.anonymous), saved: !!(st && st.saved) });
     row.innerHTML = rateInner(filmRate.get(id), 'edit'); paintAll(id, 'mine', row); row.querySelector('.pc-rv-edit').classList.add('is-in');
     try { await save({ rating: k }); } catch (x) { if (before) filmRate.set(id, before); else filmRate.delete(id); paintAll(id); } return; }
   const act = b.dataset.rv;
@@ -247,7 +248,7 @@ document.addEventListener('click', async (e) => {
   if (act === 'skip' || act === 'cancel' || act === 'keep') { if (st) st.saved = true; row.innerHTML = rateInner(st, 'mine'); return; }
   if (act === 'del') { row.innerHTML = rateInner(st, 'del'); return; }
   if (act === 'save') { const d = draft(); if (!d.rating) return; b.disabled = true;
-    try { await save({ rating: d.rating, review: d.review.trim() }); filmRate.set(id, { rating: d.rating, review: d.review.trim(), saved: true }); paintAll(id); }
+    try { await save({ rating: d.rating, review: d.review.trim(), anonymous: d.anonymous }); filmRate.set(id, { rating: d.rating, review: d.review.trim(), anonymous: d.anonymous, saved: true }); paintAll(id); }
     catch (x) { b.disabled = false; const n = row.querySelector('.pc-rv-note') || row.querySelector('.pc-rv-edit').appendChild(Object.assign(document.createElement('p'), { className: 'pc-rv-note' })); n.textContent = x.message || 'That didn’t save. Try again.'; } return; }
   if (act === 'del-yes') { row.dataset.busy = '1';
     try { await window.apiRequest(`/api/posts/film-rate/${id}`, { method: 'DELETE' }); filmRate.delete(id); paintAll(id); } catch (x) { row.innerHTML = rateInner(st, 'mine'); } finally { delete row.dataset.busy; } }
@@ -302,21 +303,22 @@ export function renderPostCard(post, opts) {   // opts.focus: a comment's id, sh
   const g = post.group; const gHref = g ? `${pagePost ? 'pages' : 'groups'}.html?g=${encodeURIComponent(g.slug)}` : '';
   const led = !!g && (pagePost || !(location.pathname.endsWith('/groups.html') && new URLSearchParams(location.search).get('g') === g.slug));
   const person = { username: post.username, avatarUrl: post.avatarUrl };
+  const anon = !!post.anonymous && !post.isMine;   // an anonymous review (founder 12-17): no name, picture or profile for anyone else
   return `
   <article class="feed-card post-card${post.pinned ? ' is-pinned' : ''}" data-post-id="${post.id}" data-post-owner="${escapeHtml(post.username)}" data-link-note="${escapeHtml(linkAudience(post))}"${g ? ` data-group="${escapeHtml(g.slug)}"` : ''}${post.poll && post.poll.url ? ` data-poll-url="${escapeHtml(post.poll.url)}${post.poll.mine == null ? '' : `/${post.poll.mine}`}"` : ''} data-post-json='${escapeHtml(JSON.stringify({ id: post.id, visibility: post.visibility, media: (post.media || []).map((x) => ({ u: x.url, k: x.kind, p: x.posterUrl || null })) }))}'>
     ${post.pinned ? `<div class="pc-why pc-pinned">${icon('tack', 13)} ${g && g.kind !== 'page' ? 'Pinned by the moderators' : 'Pinned'}</div>` : ''}${post.why ? `<div class="pc-why">Because ${escapeHtml(post.why)}</div>` : ''}
     <header class="pc-head">
       ${led ? `<div class="pc-duo"><a class="pc-page-mark" href="${gHref}" aria-hidden="true" tabindex="-1">${g.logoUrl ? `<img src="${escapeHtml(g.logoUrl)}" alt="">` : escapeHtml(g.name.trim().charAt(0).toUpperCase())}</a>${renderAvatarLink(person, { size: 'sm' })}</div>`
-        : renderAvatarLink(person, { size: 'md' })}
+        : anon ? `<span class="avatar avatar-md pc-anon-av" aria-hidden="true">${icon('user', 20)}</span>` : renderAvatarLink(person, { size: 'md' })}
       <div class="pc-who">
         <div class="pc-name">${led ? `<a class="user-link" href="${gHref}">${escapeHtml(g.name)}</a>${!pagePost || g.manages || post.isMine || typeof g.following !== 'boolean' ? '' : pageFollowBtn(g.slug, g.following)}`
-          : `${renderUserLink(post.username, { label: name })}${post.supporter ? ` <span class="pc-supporter" title="Supports Herae with Together">${icon('heart', 12)}</span>` : ''}`}</div>
-        <div class="pc-sub">${!led && post.displayName ? `<span class="pc-handle">@${escapeHtml(post.username)}</span> · ` : ''}${led ? `${renderUserLink(post.username, { label: name, className: 'pc-by' })}${ROLE_TAG[post.role] && !pagePost ? ` <span class="herae-tag role-tag">${ROLE_TAG[post.role]}</span>` : ''} · ` : ''}<time datetime="${escapeHtml(post.createdAt)}">${escapeHtml(formatRelative(post.createdAt))}</time>${post.editedAt ? ' · edited' : ''}
+          : anon ? '<span class="pc-anon">A Herae member</span>' : `${renderUserLink(post.username, { label: name })}${post.supporter ? ` <span class="pc-supporter" title="Supports Herae with Together">${icon('heart', 12)}</span>` : ''}`}</div>
+        <div class="pc-sub">${!led && post.displayName && !anon ? `<span class="pc-handle">@${escapeHtml(post.username)}</span> · ` : ''}${led ? `${renderUserLink(post.username, { label: name, className: 'pc-by' })}${ROLE_TAG[post.role] && !pagePost ? ` <span class="herae-tag role-tag">${ROLE_TAG[post.role]}</span>` : ''} · ` : ''}<time datetime="${escapeHtml(post.createdAt)}">${escapeHtml(formatRelative(post.createdAt))}</time>${post.editedAt ? ' · edited' : ''}
           · ${pagePost ? `<span class="pc-aud">${icon('globe', 13)} Public</span>` : g ? `<span class="pc-aud" title="Posted in this group: its members see it">${icon('users', 13)} Group</span>`
             : post.isMine ? `<button type="button" class="pc-aud pc-aud-btn" data-post-act="audmenu" title="${escapeHtml(a.help)} · tap to change">${icon(a.icon, 13)} ${a.label}</button>`
-            : `<span class="pc-aud" title="${escapeHtml(a.help)}">${icon(a.icon, 13)} ${a.label}</span>`}${post.rising ? ` · <span class="pc-rising">${icon('zap', 12)} Rising</span>` : ''}${post.hidden ? ' · <span class="pc-hidden">Hidden while it’s reviewed</span>' : ''}</div>
+            : `<span class="pc-aud" title="${escapeHtml(a.help)}">${icon(a.icon, 13)} ${a.label}</span>`}${post.anonymous && post.isMine ? ' · <span class="pc-aud" title="Others see “A Herae member”, not your name">Anonymous</span>' : ''}${post.rising ? ` · <span class="pc-rising">${icon('zap', 12)} Rising</span>` : ''}${post.hidden ? ' · <span class="pc-hidden">Hidden while it’s reviewed</span>' : ''}</div>
       </div>
-      ${pagePost ? '' : friendChip(post)}
+      ${pagePost || anon ? '' : friendChip(post)}
       <div class="pc-menu-wrap">
         <button type="button" class="icon-btn pc-menu-btn" aria-label="More" aria-haspopup="menu">${icon('more', 18)}</button>
         <div class="pc-menu" role="menu" hidden>
