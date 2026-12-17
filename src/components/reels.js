@@ -73,7 +73,7 @@ const reportWatch = (w) => { if (!w || !w.id || !window.apiRequest || w.max < 30
   watchT = setTimeout(() => { const items = watchQ.splice(0, 30); window.apiRequest('/api/posts/watched', { method: 'POST', body: JSON.stringify({ items }), keepalive: true }).catch(() => {}); }, 2000); };
 
 /** Open Reels at this post's video (key: the media url or "platform:id" of the one tapped), or at the top of the ranking. */
-export function openReels(start = null, key = null, { list: only = null, at: moment = 0, moment: night = null, onClose = null, trailers = null } = {}) {   // trailers: a film page's trailer scroll [{ id, film }] (12-17)   // night: a video moment to start at (its viewer, tapped again); onClose: what to put back
+export function openReels(start = null, key = null, { list: only = null, at: moment = 0, moment: night = null, onClose = null, trailers = null, title = null } = {}) {   // trailers: a film page's trailer scroll [{ id, film }] (12-17)   // night: a video moment to start at (its viewer, tapped again); onClose: what to put back
   let startAt = Number(moment) > 0 ? Number(moment) : 0;   // full screen from a post: its moment
   if (document.querySelector('.rl')) return;   // already open: a second call must not touch Reels' own videos (12-17: it paused the reel on screen)
   document.querySelectorAll('video, herae-embed').forEach((x) => x.pause());   // nothing under Reels plays (founder 12-15; 12-17: a film page's trailer, the Reels row too)   // only: a playlist's posts, in order (Play all)
@@ -93,7 +93,7 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
   el.innerHTML = `<div class="rl-list"></div>
     <div class="rl-top"><button type="button" class="rl-close" aria-label="Close reels">${icon('arrowLeft', 22)}</button><span class="rl-title">Reels</span><span class="rl-gap"></span></div>
     <div class="rl-empty" hidden><span class="rl-spin" aria-hidden="true"></span></div>`;
-  if (trailers) { const t = el.querySelector('.rl-title'); if (t) t.textContent = 'Trailers'; el.setAttribute('aria-label', 'Trailers'); }   // the film page's trailer scroll
+  if (trailers) { const t = el.querySelector('.rl-title'); if (t) t.textContent = title || 'Trailers'; el.setAttribute('aria-label', title || 'Trailers'); }   // a film page's clips: its own title   // the film page's trailer scroll
   document.body.appendChild(el); document.body.classList.add('rl-open');
   const list = el.querySelector('.rl-list'); attachPlayers(list);
   const release = lockScroll(() => close());
@@ -109,8 +109,8 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
       <div class="rl-shade" aria-hidden="true"></div>`;
     if (u.trailer) {   // a film's trailer (the film page's trailer scroll, founder 12-17): the film, and the way to watch it together
       const f = u.trailer.film;
-      d.innerHTML = `${track}<div class="rl-info"><span class="rl-moment">${icon('film', 14)} Trailer</span>
-        <p class="rl-text"><b>${escapeHtml(f.title)}</b>${f.year ? ` (${f.year})` : ''}</p>
+      d.innerHTML = `${track}<div class="rl-info"><span class="rl-moment">${icon('film', 14)} ${escapeHtml(u.trailer.label || 'Trailer')}</span>
+        <p class="rl-text"><b>${escapeHtml(f.title)}</b>${f.year ? ` (${f.year})` : ''}</p>${u.trailer.caption ? `<p class="rl-text">${escapeHtml(u.trailer.caption.replace(/https?:\/\/\S+/g, '').trim())}</p>` : ''}
         <a class="rl-film" href="movie.html?id=${Number(f.id)}">${f.posterUrl ? `<img class="rl-film-img" src="${escapeHtml(f.posterUrl)}" alt="">` : `<span class="rl-film-ph">${icon('play', 16)}</span>`}<span class="rl-film-t"><b>Watch it together</b></span>${icon('chevronRight', 16)}</a></div>`;
       return d;
     }
@@ -140,7 +140,7 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
     const e = el.querySelector('.rl-empty'); e.hidden = units.length > 0; if (!more && !units.length) e.innerHTML = '<p>No videos yet. Post one and it shows here.</p>'; };
   async function load() {
     if (only) { more = false; only.forEach((p) => addPost(p)); only = null; paint(); return; }   // a playlist: just its reels, nothing ranked after
-    if (trailers) { more = false; trailers.forEach((t) => units.push({ trailer: t, videos: [{ p: 'youtube', id: t.id, start: 0, tall: false }] })); trailers = null; paint(); return; }   // trailers only
+    if (trailers) { more = false; trailers.forEach((t) => units.push({ trailer: t, videos: [{ p: t.p || 'youtube', id: t.id, start: t.start || 0, tall: !!t.tall }] })); trailers = null; paint(); return; }   // trailers only
     if (loading || !more || !window.apiRequest) return; loading = true;
     try {
       const r = await window.apiRequest(`/api/posts/reels${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`); cursor = r.nextCursor; more = !!cursor;

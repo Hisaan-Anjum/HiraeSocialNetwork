@@ -13,7 +13,7 @@ import { attachCarouselHandlers } from '../components/carousel.js';
 import { renderMovieDetail, renderSimilarGrid } from '../components/movieDetail.js';
 import { initSearch } from '../components/search.js';
 import { mountComposer } from '../components/composer.js';
-import { renderEmbeds, checked } from '../components/embedPlayer.js';
+import { renderEmbeds, checked, ytPic } from '../components/embedPlayer.js';
 import { attachPlayers, tapVideo } from '../components/videoPlayer.js';
 import { renderPostCard, attachPostCardHandlers } from '../components/postCard.js';
 import { attachReactionHandlers } from '../components/reactions.js';
@@ -62,35 +62,90 @@ async function openTrailers(rec, slide) {
 // The signed-out view: the app's hero (poster, title, Add to…, Find it on…), the description, the trailer directly above the reviews,
 // the clips, posts and films like it. Every action is a link through sign-in (it's done once they're in); "Log in" brings them back
 // focused on the reviews (founder 12-17).
-// The film's groups (founder 12-17: film-page sign-ups never joined a group and never came back): right under the reviews, where
-// they land after signing up. Signed out, Join goes through sign-up and comes back here with the join done (do=join&g=…).
+// ── Shared by the signed-out and signed-in film page (founder 12-17: "trailer, reels, group suggestions, then reviews/posts", every block
+// looking like the app's own: the Reels row of Home, the swipe cards of "People you may know", the On Herae tabs) ──
+
+function filmOf(rec) { return { id: rec.id, title: rec.title, year: rec.releaseYear || null, posterUrl: rec.posterUrl || null }; }
+function clipPic(c) { return c.p === 'youtube' ? (c.tall ? ytPic(c) : `https://i.ytimg.com/vi/${encodeURIComponent(c.id)}/hq720.jpg`) : c.p === 'tiktok' ? `/api/embed-thumb/tiktok/${encodeURIComponent(c.id)}` : ''; }
+
+// The film's clips as Home's Reels row; a tap opens them full screen, that one first, the others after it.
+function reelsRowHtml(rec, clips) {
+  if (!(clips || []).length) return '';
+  return `<div class="rs-head"><b>${icon('play', 16)} Reels</b><button type="button" class="rs-all">See all ${icon('chevronRight', 14)}</button></div>
+    <div class="rs-row">${clips.map((c, i) => `<button type="button" class="rs-card" data-i="${i}" aria-label="${escapeHtml(c.caption || `A clip from ${rec.title}`)}">
+      <img src="${escapeHtml(clipPic(c))}"${rec.posterUrl ? ` data-alt="${escapeHtml(rec.posterUrl)}"` : ''} alt="" loading="lazy" referrerpolicy="no-referrer"><span class="rs-play" aria-hidden="true">${icon('play', 20)}</span>
+      <span class="rs-who rs-cap"><img class="rs-mark" src="/favicon.svg" alt=""><span>${escapeHtml((c.caption || rec.title).replace(/https?:\/\/\S+/g, '').trim() || rec.title)}</span></span></button>`).join('')}</div>`;
+}
+function mountReelsRow(rec, clips, after) {
+  const html = reelsRowHtml(rec, clips); if (!html) return null;
+  const sec = document.createElement('section'); sec.className = 'rs film-rs'; sec.id = 'film-reels'; sec.innerHTML = html;
+  if (after && after.isConnected) after.after(sec); else contentEl.appendChild(sec);
+  sec.addEventListener('error', (e) => { const i = e.target; if (i.tagName !== 'IMG' || !i.closest('.rs-card') || i.classList.contains('rs-mark')) return; if (i.dataset.alt) { i.src = i.dataset.alt; delete i.dataset.alt; } else i.remove(); }, true);
+  sec.addEventListener('click', async (e) => {
+    const c = e.target.closest('.rs-card'); if (!c && !e.target.closest('.rs-all')) return;
+    const k = c ? Number(c.dataset.i) : 0, order = [...clips.slice(k), ...clips.slice(0, k)];
+    window.heraeSoundOn = true; window.heraeSoundChosen = true;   // a tap asked for it, with its sound
+    const { openReels } = await import('../components/reels.js');
+    openReels(null, null, { title: 'Reels', trailers: order.map((x) => ({ id: x.id, p: x.p, tall: x.tall, start: x.start || 0, label: 'Clip', caption: x.caption, film: filmOf(rec) })) });
+  });
+  return sec;
+}
+
+// The film's groups as swipe cards (founder 12-17, the funnel: film-page sign-ups never joined a group and never came back). Signed out,
+// Join goes through sign-up and comes back here with the join done (do=join&g=…).
 function groupsHtml(rec, groups, signedIn) {
   if (!(groups || []).length) return '';
   const back = (g) => `/signup.html?next=${encodeURIComponent(`movie.html?id=${rec.id}&do=join&g=${g.slug}#film-groups`)}`;
-  return `<h2 class="recs-title">Watch it with people who love films like it</h2><div class="pub-groups">${groups.map((g) => `<div class="pub-group" data-slug="${escapeHtml(g.slug)}">
-    <a class="pub-group-txt" href="/groups.html?g=${encodeURIComponent(g.slug)}"><b>${escapeHtml(g.name)}</b><span>${g.members ? `${g.members} ${g.members === 1 ? 'member' : 'members'} · ` : ''}${escapeHtml(g.about || 'A Herae group')}</span></a>
-    ${signedIn ? `<button type="button" class="btn btn-primary pub-group-join">Join</button>` : `<a class="btn btn-primary" href="${escapeHtml(back(g))}">Join</a>`}</div>`).join('')}</div>`;
+  return `<div class="pf-head">${icon('users', 18)} Groups for people who love films like it</div>
+    <div class="pymk-row">${groups.map((g) => `<div class="pymk pub-group" data-slug="${escapeHtml(g.slug)}">
+      <a class="pymk-main" href="/groups.html?g=${encodeURIComponent(g.slug)}"><span class="gr-mark pymk-mark" data-theme="${escapeHtml(g.theme || 'rose')}">${g.logoUrl ? `<img src="${escapeHtml(window.mediaUrl ? window.mediaUrl(g.logoUrl) : g.logoUrl)}" alt="">` : escapeHtml((g.name || '?').trim().charAt(0).toUpperCase())}</span>
+        <b>${escapeHtml(g.name)}</b><small>${g.members} member${g.members === 1 ? '' : 's'}</small></a>
+      ${signedIn ? '<button type="button" class="btn btn-primary pymk-btn pub-group-join">Join</button>' : `<a class="btn btn-primary pymk-btn" href="${escapeHtml(back(g))}">Join</a>`}</div>`).join('')}</div>
+    <a class="pf-all" href="/groups.html">All groups ${icon('chevronRight', 14)}</a>`;
 }
+function inLink(slug, state) { const a = document.createElement('a'); a.className = 'btn btn-ghost pymk-btn'; a.href = `/groups.html?g=${encodeURIComponent(slug)}`; a.textContent = state === 'requested' ? 'Requested' : 'You’re in · Open'; return a; }
 async function joinGroup(row, slug) {
   const b = row && row.querySelector('.pub-group-join'); if (b) b.disabled = true;
   const r = await window.apiRequest(`/api/groups/${encodeURIComponent(slug)}/join`, { method: 'POST', body: '{}' }).catch(() => null);
   if (!row) return r;
-  if (r && r.state) { const open = document.createElement('a'); open.className = 'btn btn-ghost'; open.href = `/groups.html?g=${encodeURIComponent(slug)}`;
-    open.textContent = r.state === 'member' ? 'You’re in · Open' : 'Requested'; b ? b.replaceWith(open) : row.appendChild(open); row.classList.add('gr-flash'); }
+  if (r && r.state) { const a = inLink(slug, r.state); if (b) b.replaceWith(a); else row.appendChild(a); row.classList.add('gr-flash'); }
   else if (b) b.disabled = false;
   return r;
 }
-async function mountGroups(rec, after) {
-  const d = await fetch(`/api/public/film/${encodeURIComponent(rec.id)}`).then((x) => x.json()).catch(() => null);
-  const html = groupsHtml(rec, d && d.groups, true); if (!html || document.getElementById('film-groups')) return;
-  const sec = document.createElement('section'); sec.className = 'pub-sec'; sec.id = 'film-groups'; sec.innerHTML = html;
-  (after && after.isConnected ? after : contentEl.lastElementChild).after(sec);
+function mountGroups(rec, groups, { before = null, signedIn = true } = {}) {
+  const html = groupsHtml(rec, groups, signedIn); if (!html || document.getElementById('film-groups')) return null;
+  const sec = document.createElement('section'); sec.className = 'feed-card pymk-card film-groups'; sec.id = 'film-groups'; sec.innerHTML = html;
+  if (before && before.isConnected) before.before(sec); else contentEl.appendChild(sec);
+  sec.addEventListener('error', (e) => { const i = e.target; const m = i.tagName === 'IMG' && i.closest('.pymk-mark'); if (m) m.textContent = (m.closest('.pymk').querySelector('b').textContent.trim().charAt(0) || '?').toUpperCase(); }, true);
+  if (!signedIn) return sec;
   sec.addEventListener('click', (e) => { const b = e.target.closest('.pub-group-join'); if (b) joinGroup(b.closest('.pub-group'), b.closest('.pub-group').dataset.slug); });
-  // the ones they're already in say so
-  for (const g of d.groups) window.apiRequest(`/api/groups?q=${encodeURIComponent(g.name)}`).then((r) => {
+  for (const g of groups) window.apiRequest(`/api/groups?q=${encodeURIComponent(g.name)}`).then((r) => {   // the ones they're already in say so
     const mine = (r && r.groups || []).find((x) => x.slug === g.slug && x.role === 'member'); const b = mine && sec.querySelector(`.pub-group[data-slug="${CSS.escape(g.slug)}"] .pub-group-join`);
-    if (b) { const a = document.createElement('a'); a.className = 'btn btn-ghost'; a.href = `/groups.html?g=${encodeURIComponent(g.slug)}`; a.textContent = 'You’re in · Open'; b.replaceWith(a); } }).catch(() => {});
+    if (b) b.replaceWith(inLink(g.slug, 'member')); }).catch(() => {});
   return sec;
+}
+
+// Herae's own rating (founder 12-17: "every movie page should have an overall Herae rating, placed beautifully"): in the film's header,
+// beside the critics' score; a tap goes to the reviews. With no ratings yet it asks for the first.
+function mountHeraeRating(h) {
+  const at = contentEl.querySelector('.movie-hero-info .movie-rating') || contentEl.querySelector('.movie-hero-info .movie-meta'); if (!at) return;
+  contentEl.querySelector('.movie-herae')?.remove();
+  const n = (h && h.n) || 0, avg = n ? Number(h.avg) : 0;
+  at.insertAdjacentHTML('afterend', `<a class="movie-herae${n ? '' : ' is-new'}" href="#reviews" aria-label="${n ? `Herae rating ${avg} out of 5 from ${n} rating${n === 1 ? '' : 's'}` : 'No Herae ratings yet: rate it'}">
+    <img src="/favicon.svg" alt="">${n ? `<b>${avg.toFixed(1)}</b><span class="mh-of">/5</span><span class="mh-n">${n} rating${n === 1 ? '' : 's'}</span>` : '<span class="mh-rate">Rate it</span>'}</a>`);
+  contentEl.querySelector('.movie-herae').addEventListener('click', (e) => { const r = document.getElementById('reviews'); if (r) { e.preventDefault(); r.scrollIntoView({ block: 'start', behavior: 'smooth' }); } });
+}
+
+// Signed out: the same On Herae block as the app (Reviews | Posts), the stars asking for theirs through sign-up.
+function publicReviewsHtml(rec, d) {
+  const h = d.herae || { n: 0 }, r = d.reviews || { list: [] };
+  const revs = (r.list || []).filter((x) => x.rating || x.body);
+  const card = (x, href) => `<${href ? `a href="${escapeHtml(href)}"` : 'div'} class="pub-rev">${x.rating ? renderStars(x.rating, { size: 'sm' }) : ''}<p>${escapeHtml(x.body || '')}</p><span>A Herae member</span></${href ? 'a' : 'div'}>`;
+  return `<div class="frs-head"><h2>On Herae</h2><div class="frs-sum">${h.n ? `${renderStars(Math.round(h.avg), { size: 'sm' })} <b>${escapeHtml(String(h.avg))}</b> · ${h.n} rating${h.n === 1 ? '' : 's'}` : ''}</div></div>
+    <div class="frs-tabs" role="tablist"><button type="button" role="tab" class="frs-tab is-on" data-kind="reviews" aria-selected="true">Reviews</button><button type="button" role="tab" class="frs-tab" data-kind="posts" aria-selected="false">Posts</button></div>
+    <div class="frs-compose"></div>
+    <div class="frs-list" data-kind="reviews">${r.note ? `<div class="pub-rev is-note"><p>${escapeHtml(r.note.body)}</p><span>Herae</span></div>` : ''}${revs.map((x) => card(x)).join('') || (r.note ? '' : `<div class="frs-empty">${icon('star', 22)}<b>No reviews yet</b><span>Be the first to say what you thought of it.</span></div>`)}</div>
+    <div class="frs-list" data-kind="posts" hidden>${(d.posts || []).map((q) => card(q, `/p/${q.id}`)).join('') || `<div class="frs-empty">${icon('film', 22)}<b>No posts yet</b><span>Share a scene, a thought or a question about ${escapeHtml(rec.title)}.</span></div>`}</div>`;
 }
 
 async function loadPublic() {
@@ -100,6 +155,7 @@ async function loadPublic() {
   const rec = d.recommendation, here = `movie.html?id=${rec.id}`, back = encodeURIComponent(`${here}#reviews`);
   document.title = `${rec.title}${rec.releaseYear ? ` (${rec.releaseYear})` : ''} — Herae`;
   const nav = document.querySelector('.nav-links'); if (nav) nav.style.display = 'none';
+  document.body.classList.add('film-pub');   // the signed-out layout (centred blocks on a laptop)
   const right = document.querySelector('.topbar-right');
   if (right) right.innerHTML = `<a class="btn btn-ghost" href="/login.html?next=${back}">Log in</a><a class="btn btn-primary" href="/signup.html?next=${back}">Sign up free</a>`;
   const brand = document.querySelector('.brand-link'); if (brand) { brand.setAttribute('href', '/'); const img = brand.querySelector('img'); if (img) img.src = '/herae-logo.svg'; }   // the dark wordmark: the top bar is light
@@ -107,26 +163,51 @@ async function loadPublic() {
     ${(rec.watchLinks || []).length ? `<a class="btn btn-ghost" href="#where">${icon('play', 16)} Find it on…</a>` : ''}</div>`;
   contentEl.innerHTML = renderMovieDetail({ ...rec, gallery: rec.gallery || [] }, { similar: [], actionsHtml });
   const add = (html, cls) => { const sec = document.createElement('section'); sec.className = cls || ''; sec.innerHTML = html; contentEl.appendChild(sec); return sec; };
+  mountHeraeRating(d.herae);
+  // under the header, in this order (founder 12-17): the recommendations (the signed-in box), the trailer, the film's reels, its groups,
+  // then what people say
+  // (founder 12-17, later: the header, description, gallery and recommendations exactly as signed in, all above the trailer; the way in just
+  // under the trailer)
+  let at = contentEl.querySelector('.movie-body') || contentEl.querySelector('.movie-hero');
+  const put = (sec) => { if (!sec) return null; if (at) at.after(sec); else contentEl.prepend(sec); at = sec; return sec; };
+  const recs = put(mountSimilar(rec.id, d.similar || [], null));
+  if (recs) recs.querySelectorAll('a.movie-similar-card').forEach((a, i) => { if (d.similar[i] && d.similar[i].page) a.setAttribute('href', d.similar[i].page); });
+  const tr = d.trailer && checked({ ...d.trailer, start: 0, link: `https://youtu.be/${d.trailer.id}` });
+  let trSec = null;
+  if (tr) { trSec = document.createElement('section'); trSec.className = 'movie-trailer'; trSec.id = 'trailer'; trSec.innerHTML = `<h2 class="recs-title">Trailer</h2>${renderEmbeds([tr])}`; put(trSec); attachPlayers(trSec);
+    trSec.addEventListener('click', (x) => { if (x.target.closest('[data-vp], .vp-seek')) return; const sl = x.target.closest('.pc-slide'); if (!sl) return; openTrailers(rec, sl); }); }
+  { const j = document.createElement('section'); j.className = 'pub-sec pub-join-sec';
+    j.innerHTML = `<div class="pub-join"><b>Watch ${escapeHtml(rec.title)} together</b><p>Herae plays it for both of you at the same second, on the service you already have, with a call beside it. Free.</p>
+      <a class="btn btn-primary" href="/signup.html?next=${encodeURIComponent(here)}">Sign up free</a></div>`; put(j); }
+  put(mountReelsRow(rec, d.clips, at));
+  put(mountGroups(rec, d.groups, { signedIn: false }));
+  const rv = document.createElement('section'); rv.className = 'film-reviews-sec pub-reviews'; rv.id = 'reviews'; rv.innerHTML = publicReviewsHtml(rec, d); put(rv);
+  // the app's own composer (founder 12-17: "reviews and posts should look exactly like this"); any touch goes through sign-up and comes
+  // back to it: a star saves those stars (do=rate), anything else opens the composer ready to write (do=review)
+  { const box = rv.querySelector('.frs-compose');
+    mountComposer(box, { me: { username: '' }, from: 'film', film: filmOf(rec), keepFilm: true, placeholder: `What did you think of ${rec.title}?` });
+    { const av = box.querySelector('.avatar'); if (av) av.innerHTML = icon('user', 22); }   // signed out: a person, not a letter
+    const toSignUp = (e) => { const star = e.target.closest('.star-picker-btn'); e.preventDefault(); e.stopPropagation(); if (e.type === 'focusin') e.target.blur();
+      location.href = `/signup.html?next=${encodeURIComponent(`movie.html?id=${rec.id}&do=${star ? `rate&r=${star.dataset.value}` : 'review'}#reviews`)}`; };
+    ['pointerdown', 'click', 'focusin', 'keydown', 'change'].forEach((t) => box.addEventListener(t, (e) => { if (t === 'pointerdown' && e.pointerType === 'mouse' && e.button !== 0) return; toSignUp(e); }, true)); }
+  rv.querySelector('.frs-tabs').addEventListener('click', (e) => { const b = e.target.closest('.frs-tab'); if (!b) return;
+    rv.querySelectorAll('.frs-tab').forEach((t) => { const on = t === b; t.classList.toggle('is-on', on); t.setAttribute('aria-selected', on); });
+    rv.querySelectorAll('.frs-list').forEach((l) => { l.hidden = l.dataset.kind !== b.dataset.kind; }); });
+  // then where to watch it
   const links = (rec.watchLinks || []).filter((l) => l && /^https:\/\//.test(l.url || ''));
   if (links.length) add(`<h2 class="recs-title" id="where">Where to watch ${escapeHtml(rec.title)}</h2><div class="pub-where">${links.map((l) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener nofollow">${escapeHtml(l.name || l.provider)}<span>${l.available === true ? 'streams in your country' : l.available === false ? 'not in your country' : 'check your country'}</span></a>`).join('')}</div>`, 'pub-sec');
-  // the trailer, directly above the reviews (founder 12-17)
-  const tr = d.trailer && checked({ ...d.trailer, start: 0, link: `https://youtu.be/${d.trailer.id}` });
-  if (tr) { const sec = add(`<h2 class="recs-title">Trailer</h2>${renderEmbeds([tr])}`, 'movie-trailer'); attachPlayers(sec);
-    sec.addEventListener('click', (x) => { if (x.target.closest('[data-vp], .vp-seek')) return; const sl = x.target.closest('.pc-slide'); if (!sl) return; openTrailers(rec, sl); }); }
-  const r = d.reviews || { list: [] };
-  add(`<div class="film-reviews-sec" id="reviews"><h2 class="recs-title">What people say about ${escapeHtml(rec.title)}</h2>
-    ${r.avg ? `<p class="pub-avg">${renderStars(Math.round(r.avg), { size: 'sm' })} ${r.avg} out of 5 · ${r.rated} ratings</p>` : ''}
-    ${r.note ? `<div class="pub-rev is-note"><p>${escapeHtml(r.note.body)}</p><span>Herae</span></div>` : ''}
-    ${(r.list || []).map((x) => `<div class="pub-rev">${x.rating ? renderStars(x.rating, { size: 'sm' }) : ''}<p>${escapeHtml(x.body)}</p><span>A Herae member</span></div>`).join('') || (r.note ? '' : '<p class="pub-empty">No reviews yet. Be the first.</p>')}
-    <a class="btn btn-primary pub-write" href="/signup.html?next=${back}">${icon('star', 16)} Rate it and write yours</a></div>`);
-  { const gh = groupsHtml(rec, d.groups, false); if (gh) add(gh, 'pub-sec').id = 'film-groups'; }
-  if ((d.clips || []).length) { const sec = add(`<h2 class="recs-title">Clips from ${escapeHtml(rec.title)}</h2>${renderEmbeds(d.clips.map((c) => checked({ p: c.p, id: c.id, start: c.start || 0, tall: !!c.tall, link: '' })).filter(Boolean))}
-      <p><a class="pub-more" href="${escapeHtml(d.clipsPath)}">Scroll more clips →</a></p>`, 'movie-trailer');
-    attachPlayers(sec); sec.addEventListener('click', (x) => { if (x.target.closest('[data-vp], .vp-seek, .pc-nav')) return; const sl = x.target.closest('.pc-slide'); if (sl) tapVideo(sl); }); }
-  if ((d.posts || []).length) add(`<h2 class="recs-title">Posts about it on Herae</h2><div class="pub-posts">${d.posts.map((q) => `<a href="/p/${q.id}">${q.rating ? renderStars(q.rating, { size: 'sm' }) : ''}<span>${escapeHtml(q.body || 'A post about it')}</span></a>`).join('')}</div>`, 'pub-sec');
-  if ((d.similar || []).length) { const sec = add(renderSimilarGrid(d.similar), 'movie-similar pub-sec'); sec.querySelectorAll('a.movie-similar-card').forEach((a, i) => { if (d.similar[i] && d.similar[i].page) a.setAttribute('href', d.similar[i].page); }); }
-  add(`<div class="pub-join"><b>Watch ${escapeHtml(rec.title)} together</b><p>Herae plays it for both of you at the same second, on the service you already have, with a call beside it. Free.</p>
-    <a class="btn btn-primary" href="/signup.html?next=${encodeURIComponent(here)}">Sign up free</a></div>`, 'pub-sec');
+  mountReviewsJump();   // the same "Reviews ↓" as signed in
+  // someone arriving starts at the trailer, every time (founder 12-17); they can scroll up to the header
+  const focusOn = trSec || document.getElementById('film-reels') || rv;
+  if (focusOn && !/^#(reviews|film-groups)$/.test(location.hash)) { history.scrollRestoration = 'manual';
+    const go = () => { const top = document.querySelector('.topbar, header'); const off = top ? top.getBoundingClientRect().height : 0;
+      window.scrollTo({ top: Math.max(0, focusOn.getBoundingClientRect().top + scrollY - off - 8), behavior: 'instant' }); };
+    go(); requestAnimationFrame(go); setTimeout(go, 400); }
+  // on a phone the trailer plays by itself while it's on screen and stops when they scroll on (founder 12-17); silent until they ask for sound
+  const tv = trSec && trSec.querySelector('herae-embed, video');
+  if (tv && matchMedia('(max-width: 760px)').matches && 'IntersectionObserver' in window) {
+    new IntersectionObserver((es) => { const e = es[es.length - 1]; if (document.querySelector('.rl')) return;
+      if (e.intersectionRatio >= 0.6) { tv.muted = !window.heraeSoundOn; const p = tv.play(); if (p && p.catch) p.catch(() => {}); } else if (!tv.paused || tv._want === 'play') tv.pause(); }, { threshold: [0, 0.6, 1] }).observe(trSec); }
 }
 
 // A film's reviews and posts (founder 12-05): what people on Herae say, most liked first, and a composer with the film
@@ -173,12 +254,13 @@ async function mountReviews(film) {
 // shown on the right, ranked for this person by the server and loading 12 more as they near the end of the box. The
 // reviews come after it; a floating "Reviews" button takes them straight there.
 function mountSimilar(id, first, next) {
-  if (!first || !first.length) return;
+  if (!first || !first.length) return null;
   const sec = document.createElement('section'); sec.className = 'movie-recs';
   sec.innerHTML = '<h2 class="recs-title">Recommendations</h2><div class="recs-box" tabindex="0" aria-label="Recommended films, scrolls">'
     + renderSimilarGrid(first).replace(/<div class="movie-similar-title">[\s\S]*?<\/div>/, '') + '<div class="sim-more" aria-hidden="true"></div></div>';
   contentEl.appendChild(sec);
   const box = sec.querySelector('.recs-box'), grid = sec.querySelector('.movie-similar-grid'), end = sec.querySelector('.sim-more');
+  if (next == null) return sec;   // signed out: the films the page came with
   let busy = false;
   const more = async () => {
     if (busy || next == null) return; busy = true;
@@ -190,6 +272,7 @@ function mountSimilar(id, first, next) {
     } catch (e) { next = null; } finally { busy = false; }
   };
   if ('IntersectionObserver' in window) new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) more(); }, { root: box, rootMargin: '0px 0px 400px 0px' }).observe(end);
+  return sec;
 }
 
 // The floating "Reviews ↓" button: shown until the reviews are on screen, one tap scrolls to them.
@@ -235,6 +318,9 @@ async function load() {
       attachPlayers(sec);
       sec.addEventListener('click', (x) => { if (x.target.closest('[data-vp], .vp-seek')) return; const sl = x.target.closest('.pc-slide'); if (!sl) return; openTrailers(rec, sl); }); }
     if ((rec.watchLinks || []).length) import('../watchlist/providers.js').then((m) => m.refreshAvailability(rec, contentEl)).catch(() => {});
+    // the film's public side (one cached request): its reels under the recommendations, Herae's rating in the header, its groups before the reviews
+    const pubData = fetch(`/api/public/film/${encodeURIComponent(rec.id)}`).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+    pubData.then((d) => { if (!d) return; mountHeraeRating(d.herae); mountReelsRow(rec, d.clips, contentEl.querySelector('.movie-recs') || contentEl.querySelector('.movie-body') || contentEl.querySelector('.movie-trailer') || contentEl.querySelector('.movie-hero')); });   // below the recommendations (founder 12-17)
 
     // "Add to…" (founder 10-23): a shared watchlist, a suggestion in a chat, or my own watchlist.
     document.getElementById('movieAddWatchlist')?.addEventListener('click', async () => {
@@ -250,7 +336,7 @@ async function load() {
     });
     mountSimilar(rec.id, similar, res.similarNext);   // recommendations first, then the reviews (founder 12-13)
     mountReviews({ id: rec.id, title: rec.title, year: rec.releaseYear || null, posterUrl: rec.posterUrl || null })
-      .then(() => mountGroups(rec, document.getElementById('reviews')?.closest('section') || document.getElementById('reviews')))
+      .then(() => pubData).then((d) => d && mountGroups(rec, d.groups, { before: document.getElementById('reviews') }))
       .then(async (sec) => { const qp = new URLSearchParams(location.search);
         if (sec && location.hash === '#film-groups') { const g = qp.get('g'), row = g && sec.querySelector(`.pub-group[data-slug="${CSS.escape(g)}"]`);
           row?.scrollIntoView({ block: 'center', behavior: 'smooth' }); } })
@@ -267,9 +353,10 @@ async function load() {
           .then(() => { const m = document.getElementById('movieActionMsg'); if (m) { m.textContent = `You rated it ${'★'.repeat(k)}`; m.scrollIntoView({ block: 'center' }); m.classList.add('gr-flash'); } })
           .catch(() => {}); }
       else if (doIt === 'watch') document.getElementById('movieFindOn')?.click();
+      else if (doIt === 'review') { const t = setInterval(() => { const x = document.querySelector('#reviews .cmp-text'); if (!x) return; clearInterval(t); x.scrollIntoView({ block: 'center' }); x.focus(); }, 300); setTimeout(() => clearInterval(t), 15000); }
       else if (doIt === 'join' && /^[a-z0-9-]{1,80}$/.test(qp.get('g') || '')) {   // joined now; the card under the reviews shows it once it's there
         const g = qp.get('g'); joinGroup(null, g).then((r) => { const t = setInterval(() => { const row = document.querySelector(`.pub-group[data-slug="${g}"]`); if (!row) return; clearInterval(t);
-          const b = row.querySelector('.pub-group-join'); if (r && r.state && b) { const a = document.createElement('a'); a.className = 'btn btn-ghost'; a.href = `/groups.html?g=${g}`; a.textContent = r.state === 'member' ? 'You’re in · Open' : 'Requested'; b.replaceWith(a); }
+          const b = row.querySelector('.pub-group-join'); if (r && r.state && b) b.replaceWith(inLink(g, r.state));
           row.classList.add('gr-flash'); row.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 300); setTimeout(() => clearInterval(t), 15000); }); }
       if (doIt) { qp.delete('do'); qp.delete('r'); qp.delete('g'); history.replaceState(history.state, '', `${location.pathname}?${qp}`); } }
   } catch (err) {
