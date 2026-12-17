@@ -389,9 +389,13 @@ async function onMemberClick(e, g, scope, after) {
 }
 
 // Settings as a sheet over the group (founder 12-07: a Settings button that opens settings in an overlay, as in the app)
+var settingsBack = null;   // var: hoisted, never in a dead zone
 function openSettings(open) {
   const bd = root.querySelector('.gs-backdrop'); if (!bd) return;
+  if (open === !bd.hidden) return;   // already so
   bd.hidden = !open; document.body.classList.toggle('cd-open', open);
+  if (open && window.heraeBackClose) settingsBack = window.heraeBackClose(() => openSettings(false));   // Back closes it (founder 12-17)
+  if (!open && settingsBack) { const b = settingsBack; settingsBack = null; b(); }
   if (open) { bd.onclick = (e) => { if (e.target === bd) openSettings(false); }; document.addEventListener('keydown', settingsKey); bd.querySelector('input[name=name]').focus(); }
   else document.removeEventListener('keydown', settingsKey);
 }
@@ -409,7 +413,8 @@ function openMembers(g) {
   document.body.appendChild(bd); document.body.classList.add('cd-open');
   const items = bd.querySelector('.mm-items'); const list = bd.querySelector('.mm-list'); const input = bd.querySelector('input');
   let q = '', tab = 'members', cursor = 0, gen = 0, busy = false, banned = null;
-  const close = () => { io.disconnect(); bd.remove(); document.body.classList.remove('cd-open'); document.removeEventListener('keydown', onKey); if (prev && prev.focus) prev.focus(); };
+  let back = null; const close = () => { io.disconnect(); bd.remove(); document.body.classList.remove('cd-open'); document.removeEventListener('keydown', onKey); if (back) back(); if (prev && prev.focus) prev.focus(); };
+  if (window.heraeBackClose) back = window.heraeBackClose(close);   // Back closes it (founder 12-17)
   const onKey = (e) => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', onKey);
   const empty = (text) => { items.innerHTML = `<p class="mm-empty">${escapeHtml(text)}</p>`; };

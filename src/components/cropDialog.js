@@ -20,7 +20,8 @@ export function cropImage(file, { w, h, title = 'Position your photo', maxChars 
     const clamp = () => { const s = base * z; x = Math.min(0, Math.max(W - img.naturalWidth * s, x)); y = Math.min(0, Math.max(H - img.naturalHeight * s, y)); };
     const draw = () => { clamp(); img.style.transform = `translate(${x}px, ${y}px) scale(${base * z})`; };
     const zoomTo = (nz) => { nz = Math.min(3, Math.max(1, nz)); const cx = W / 2, cy = H / 2, k = nz / z; x = cx - (cx - x) * k; y = cy - (cy - y) * k; z = nz; zoom.value = nz; draw(); };
-    const close = (v) => { bd.remove(); document.body.classList.remove('cd-open'); URL.revokeObjectURL(url); document.removeEventListener('keydown', onKey); resolve(v); };
+    const close = (v) => { bd.remove(); document.body.classList.remove('cd-open'); URL.revokeObjectURL(url); document.removeEventListener('keydown', onKey); if (back) back(); resolve(v); };
+    const back = window.heraeBackClose ? window.heraeBackClose(() => close(null)) : null;   // Back = cancel (founder 12-17)
     const onKey = (e) => { if (e.key === 'Escape') close(null); };
     document.addEventListener('keydown', onKey);
     img.onload = () => { W = stage.clientWidth; H = stage.clientHeight; base = Math.max(W / img.naturalWidth, H / img.naturalHeight);

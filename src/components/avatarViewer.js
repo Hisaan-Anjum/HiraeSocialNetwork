@@ -12,7 +12,8 @@ export function openAvatar(url, name = '') {
   let s = 1, x = 0, y = 0;
   const paint = () => { img.style.transform = `translate(${x}px, ${y}px) scale(${s})`; bd.classList.toggle('is-zoomed', s > 1.01); };
   const clamp = () => { s = Math.min(MAX, Math.max(1, s)); if (s === 1) { x = 0; y = 0; } paint(); };
-  const close = () => { bd.remove(); document.removeEventListener('keydown', onKey); document.body.classList.remove('cd-open'); };
+  let back = null;   // Back closes it (founder 12-17: Back closes the open overlay first, everywhere)
+  const close = () => { bd.remove(); document.removeEventListener('keydown', onKey); document.body.classList.remove('cd-open'); if (back) back(); };
   const onKey = (e) => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', onKey);
   bd.addEventListener('contextmenu', (e) => e.preventDefault());   // no "save image" menu
@@ -31,7 +32,7 @@ export function openAvatar(url, name = '') {
   });
   const up = (e) => { pts.delete(e.pointerId); start = { s, x, y, pts: new Map(pts) }; };
   img.addEventListener('pointerup', up); img.addEventListener('pointercancel', up);
-  document.body.appendChild(bd); document.body.classList.add('cd-open'); paint();
+  document.body.appendChild(bd); document.body.classList.add('cd-open'); paint(); if (window.heraeBackClose) back = window.heraeBackClose(close);
   bd.querySelector('.av-view-x').focus();
 }
 

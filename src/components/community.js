@@ -63,9 +63,9 @@ export function celebrate(profile) {
       : escapeHtml(fresh.map((b) => b.help || b.label).join(' · '))}</p>
     ${up && fresh.length ? `<p class="cel-also">And new: ${escapeHtml(fresh.map((b) => b.label).join(', '))}</p>` : ''}
     <button type="button" class="btn btn-primary">Nice</button></div>`;
-  const close = () => el.remove();
+  let back = null; const close = () => { el.remove(); if (back) back(); };
   el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('button')) close(); });
-  document.body.appendChild(el);
+  document.body.appendChild(el); if (window.heraeBackClose) back = window.heraeBackClose(close);   // Back closes it (founder 12-17)
 }
 
 // This week's points (Herae Play): the top 3, and you if you're further down.

@@ -495,7 +495,8 @@ export function attachPostCardHandlers(container, { onDeleted } = {}) {
       bd.innerHTML = `<div class="mm-card pe-card" role="dialog" aria-modal="true" aria-labelledby="peT"><div class="mm-head"><h2 id="peT">Edit post</h2>
         <button type="button" class="icon-btn mm-x" aria-label="Close">${icon('x', 18)}</button></div><div class="pe-body"></div></div>`;
       document.body.appendChild(bd); document.body.classList.add('cd-open');
-      const close = () => { bd.remove(); document.body.classList.remove('cd-open'); document.removeEventListener('keydown', onKey); if (prev && prev.focus) prev.focus(); };
+      let back = null; const close = () => { bd.remove(); document.body.classList.remove('cd-open'); document.removeEventListener('keydown', onKey); if (back) back(); if (prev && prev.focus) prev.focus(); };
+      if (window.heraeBackClose) back = window.heraeBackClose(close);   // Back closes it (founder 12-17)
       const onKey = (e) => { if (e.key === 'Escape') close(); };
       document.addEventListener('keydown', onKey);
       bd.addEventListener('click', (e) => { if (e.target === bd || e.target.closest('.mm-x')) close(); });

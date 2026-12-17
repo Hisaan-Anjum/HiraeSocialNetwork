@@ -638,9 +638,11 @@ export async function mountAiMoments(mountEl, { sessionId } = {}) {
 
   // The waiting view, if one is open. At most one — it is a modal.
   let waitingEl = null;
+  let waitingBack = null;
   function closeWaiting() {
     waitingEl?.remove();
     waitingEl = null;
+    if (waitingBack) { const b = waitingBack; waitingBack = null; b(); }
     // Closing it is not cancelling: the composite carries on, and the card
     // keeps its progress bar. Only the automatic open is withdrawn, because
     // a viewer springing open after somebody dismissed it is a page fighting
@@ -657,6 +659,7 @@ export async function mountAiMoments(mountEl, { sessionId } = {}) {
       if (ev.target.closest('.aim-wait-close') || ev.target === waitingEl) closeWaiting();
     });
     document.body.appendChild(waitingEl);
+    if (window.heraeBackClose) waitingBack = window.heraeBackClose(closeWaiting);   // Back closes it (founder 12-17)
     const onKey = (ev) => {
       if (ev.key !== 'Escape') return;
       document.removeEventListener('keydown', onKey);

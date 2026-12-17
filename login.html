@@ -29,7 +29,7 @@
 <body>
   <div class="login-wrap">
     <div class="login-card">
-      <a href="index.html" class="login-back">← Back</a>
+      <a href="index.html" class="login-back" onclick="return heraeAuthBack()">← Back</a>
       <img src="herae-symbol.svg" alt="Herae" class="login-logo">
       <div class="login-title">Welcome back</div>
       <div class="login-sub">Log in to watch together, chat and find watch buddies.</div>
@@ -84,5 +84,14 @@
   <script src="google-signin.js"></script>
   <script type="module" src="/src/pages/login.js"></script>
 <script src="/android-pop.js" defer></script>
+<script>
+  // ← Back (founder 12-17: Back goes back to where they were): the page they came from on this site, else the page they were going to
+  // (?next=…), else home
+  function heraeAuthBack() {
+    try { if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) { history.back(); return false; }
+      var n = new URLSearchParams(location.search).get('next'); if (n && /^[a-z0-9-]+\.html([?#].*)?$/i.test(n)) { var u = new URL('/' + n, location.origin); ['do', 'r', 'g', 'in', 'party', 'joined'].forEach(function (k) { u.searchParams.delete(k); }); location.href = u.pathname + u.search; return false; } } catch (e) {}
+    return true;
+  }
+</script>
 </body>
 </html>
