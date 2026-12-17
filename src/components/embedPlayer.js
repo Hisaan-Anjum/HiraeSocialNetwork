@@ -97,6 +97,14 @@ addEventListener('online', () => document.querySelectorAll('herae-embed').forEac
 // a video that should be playing and isn't (a stall, a drop, a player that stopped by itself): play again at 5 s, a fresh player at
 // 12 s (not while it's still loading — that's progress on a slow line). One check a second, only for the one or two meant to play.
 setInterval(() => { if (navigator.onLine !== false) document.querySelectorAll('herae-embed').forEach((e) => e._watchdog && e._watchdog()); }, 1000);
+addEventListener('blur', () => setTimeout(() => {   // a tap that went through to Facebook's frame (_fbHole): it has its tap now; sound on
+  const f = document.activeElement, el = f && f.tagName === 'IFRAME' ? f.parentElement : null;
+  if (!el || !el.classList || !el.classList.contains('is-fbtap')) return;
+  el._fbAct = true; el._fbHole(); f.blur(); const b = el.parentElement && el.parentElement.querySelector('[data-vp="mute"]');
+  // a mouse moves focus on the press: sound on once Facebook has the whole click (12-17: at once, it refused); a click on Facebook's picture
+  // also pauses it there, so it's told to play again (with its tap, now with sound)
+  setTimeout(() => { if (b && el.muted) b.click(); if (el._want === 'play') { el._sentWant = null; el._apply(); } }, 300);
+}, 0));
 addEventListener('message', (m) => {
   const el = byWindow.get(m.source); if (!el || m.origin !== (el._e.p === 'facebook' ? FB_PLAYER : ORIGIN[el._e.p])) return;
   let d = m.data; if (typeof d === 'string') { if (d.length > 20000) return; try { d = JSON.parse(d); } catch (x) { return; } }
@@ -143,10 +151,10 @@ class HeraeEmbed extends HTMLElement {
   unload() {
     if (!this._f) return; clearTimeout(this._readyT); clearTimeout(this._liveT); byWindow.delete(this._f.contentWindow); this._f.remove(); this._f = null;
     if (this._e.p === 'youtube' && this._e.tall) this._t = 0; else if (this._t > 0) this._seekWhenReady = this._t;   /* a Short starts again from its start, as Shorts do */
-    this._ready = false; this._sentWant = null; this._sentMute = true; this._preload = 'none'; this._warm = 0; this._warmDone = 0;
+    this._ready = false; this._sentWant = null; this._sentMute = true; this._preload = 'none'; this._warm = 0; this._warmDone = 0; this._fbAct = false; this._fbHole();
     this.classList.remove('is-live'); if (!this._paused) { this._paused = true; this._fire('pause'); }
   }
-  load() { this._ccOff = 0; if (this._f) { byWindow.delete(this._f.contentWindow); this._f.remove(); this._f = null; } this._ready = false; this._sentMute = true; this._mount(); }
+  load() { this._ccOff = 0; this._fbAct = false; if (this._f) { byWindow.delete(this._f.contentWindow); this._f.remove(); this._f = null; } this._ready = false; this._sentMute = true; this._mount(); }
 
   _watchdog() {
     // "playing" with a clock that doesn't move is stuck too (12-16: after a drop a player said playing, frozen at 0.39 s)
@@ -199,7 +207,24 @@ class HeraeEmbed extends HTMLElement {
   _cover() {
     if (this._e.p !== 'facebook') { if (!this._paused) { this.classList.add('is-live'); this._liveT = 1; } return; }
     // Facebook draws its play button for a blink as it starts (founder 12-16, Reels): the picture stays 0.25 s more — nothing missed
-    clearTimeout(this._liveT); this._liveT = setTimeout(() => { if (!this._paused) this.classList.add('is-live'); }, 250);
+    clearTimeout(this._liveT); this._liveT = setTimeout(() => { if (!this._paused) { this.classList.add('is-live'); this._fbHole(); } }, 250);
+  }
+  // Facebook plays sound only after a tap inside its own frame: its page sends Permissions-Policy autoplay=(), so a tap on Herae never
+  // counts and the sound went off again (founder 12-17). Until this frame has had that tap, a tap on Herae's sound button goes through
+  // to Facebook's frame (a cover with a hole there keeps every other tap Herae's); the frame taking focus tells us, and sound goes on.
+  _fbHole() {
+    const need = this._e && this._e.p === 'facebook' && this._f && !this._fbAct && this._muted && this.classList.contains('is-live');
+    const b = need && this.parentElement && this.parentElement.querySelector('[data-vp="mute"]'), row = b && b.closest('.vp-row');
+    if (!row) { this.classList.remove('is-fbtap'); if (this._guard) { this._guard.remove(); this._guard = null; } if (this._row) { this._row.style.top = this._row.style.bottom = ''; this._row = null; } return; }
+    const r = this.getBoundingClientRect(); if (!r.height) return;
+    if (this._vr) {   // the button over Facebook's picture (a wide video in a tall reel has black above and below it, outside Facebook's frame)
+      const top = r.top + this._vr[0] * r.height, bot = r.top + this._vr[1] * r.height, br = b.getBoundingClientRect(), cy = br.top + br.height / 2;
+      if (cy < top + 6 || cy > bot - 6) { row.style.top = `${Math.round(top - row.offsetParent.getBoundingClientRect().top + 8)}px`; row.style.bottom = 'auto'; this._row = row; }
+    }
+    const br = b.getBoundingClientRect(), x0 = Math.round(br.left - r.left), y0 = Math.round(br.top - r.top), x1 = x0 + Math.round(br.width), y1 = y0 + Math.round(br.height);
+    if (!this._guard) { this._guard = document.createElement('div'); this._guard.className = 'emb-guard'; this.appendChild(this._guard); }
+    this._guard.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${x0}px ${y0}px, ${x0}px ${y1}px, ${x1}px ${y1}px, ${x1}px ${y0}px, ${x0}px ${y0}px)`;
+    this.classList.add('is-fbtap');
   }
   _apply() {
     if (!this._ready) return; if (this._seekWhenReady) { const t = this._seekWhenReady; this._seekWhenReady = 0; this._cmd('seek', t); }   // a moment asked for before it was ready (Reels from a post)
@@ -225,6 +250,9 @@ class HeraeEmbed extends HTMLElement {
     // captions again once it plays: YouTube turns an uploader's default captions on at playback, after the ready-time "off" (12-16, a trailer)
     if (s === 1 && this._e.p === 'youtube' && !this._ccOff) { this._ccOff = 1; for (const a of [['unloadModule', ['captions']], ['unloadModule', ['cc']], ['setOption', ['captions', 'track', {}]]]) this._post({ event: 'command', func: a[0], args: a[1], id: 1, channel: 'widget' }); }   // playing again: a later hiccup gets its fresh player too
     if (s === 1 || s === 2 || s === 0) this._sentWant = s === 1 ? 'play' : 'pause';   // what the player really does now
+    // playing while Herae wants it stopped (a platform that starts or resumes by itself, a late answer to an old play): stopped again
+    // (founder 12-17: "scrolling or sliding the carousel, earlier videos still play")
+    if (s === 1 && this._want === 'pause' && Date.now() - (this._enfAt || 0) > 700) { this._enfAt = Date.now(); this._cmd('pause'); }
     if (s === 1) { const was = this._paused; this._paused = false; if (was) this._fire('play'); this._fire('playing'); if (was || !this._liveT) this._cover(); }
     else if (s === 2) { clearTimeout(this._liveT); this._liveT = 0; this.classList.remove('is-live');
       if (this._want === 'play' && Date.now() - (this._unmutedAt || 0) < 1500) {   // paused by the unmute: once more, and if it won't, muted
@@ -263,10 +291,11 @@ class HeraeEmbed extends HTMLElement {
       if (d.ready === 1 && !this._ready) { this._ready = true; this._sentWant = null; this._fire('canplay'); this._apply(); }
       if (d.err === 1) { this._fire('error'); return; }
       if (num(d.s, -9) !== this._lastState) this._state(num(d.s, -9)); this._time(num(d.t, NaN), num(d.d, NaN));
+      if (Array.isArray(d.vr) && d.vr.length === 2) { const a = num(d.vr[0], 0), z = num(d.vr[1], 1); if (a >= 0 && z <= 1 && z > a) this._vr = [a, z]; }
       // Facebook decides about sound itself (12-16: it sometimes refuses it, even after a tap): its own answer is what the button shows
       if ((d.m === 0 || d.m === 1) && Date.now() - (this._soundAt || 0) > 1500 && (d.m === 1) !== this._muted) {
         this._muted = this._sentMute = d.m === 1; this._fire('volumechange'); }
-      return; }
+      this._fbHole(); return; }
     if (d['x-tiktok-player'] !== true) return;
     if (d.type === 'onPlayerReady') { this._ready = true; this._sentWant = null; this._fire('canplay'); this._apply(); }
     else if (d.type === 'onStateChange') this._state(num(d.value, -9));

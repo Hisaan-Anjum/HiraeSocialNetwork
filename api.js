@@ -1118,3 +1118,13 @@ function reportContent(report) {
 function saveWatchProfile(changes) {
   return apiRequest('/api/profile/watch', { method: 'PUT', body: JSON.stringify(changes) });
 }
+
+// founder 12-17: "only one video will ever play at a time", everywhere on the site. Whichever starts last plays; every other video stops,
+// and one still on its way to start is told not to (a clip warming up silently ahead — loading its first frame, then waiting — doesn't count)
+document.addEventListener('playing', function (e) {
+  var v = e.target, warming = function (x) { return x._warm && !x._warmDone; };
+  if (!v || (v.tagName !== 'VIDEO' && v.tagName !== 'HERAE-EMBED') || warming(v)) return;
+  document.querySelectorAll('video, herae-embed').forEach(function (o) {
+    if (o !== v && !warming(o) && (o.tagName === 'HERAE-EMBED' ? o._want === 'play' || !o.paused : !o.paused)) o.pause();
+  });
+}, true);

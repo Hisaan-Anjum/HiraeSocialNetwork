@@ -75,7 +75,7 @@ const reportWatch = (w) => { if (!w || !w.id || !window.apiRequest || w.max < 30
 /** Open Reels at this post's video (key: the media url or "platform:id" of the one tapped), or at the top of the ranking. */
 export function openReels(start = null, key = null, { list: only = null, at: moment = 0, moment: night = null, onClose = null } = {}) {   // night: a video moment to start at (its viewer, tapped again); onClose: what to put back
   let startAt = Number(moment) > 0 ? Number(moment) : 0;   // full screen from a post: its moment
-  document.querySelectorAll('.post-card video, .post-card herae-embed').forEach((x) => x.pause());   // nothing under Reels plays (founder 12-15)   // only: a playlist's posts, in order (Play all)
+  document.querySelectorAll('video, herae-embed').forEach((x) => x.pause());   // nothing under Reels plays (founder 12-15; 12-17: a film page's trailer, the Reels row too)   // only: a playlist's posts, in order (Play all)
   if (document.querySelector('.rl')) return;
   window.heraeSoundOn = true;   // reels play with sound, as TikTok does (opening them was a tap)
   const units = [], seen = new Set();   // a unit: a post (one or more videos) or a night's moment
@@ -152,7 +152,7 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
   // plays and stops at its first frames, so a swipe starts it at once (founder 12-16: "plays instantly"). Not on a 2G / data-saver line.
   const warm = (v, i) => { if (!v || v.tagName !== 'HERAE-EMBED' || v._warm || !/^(youtube|facebook)$/.test(v.dataset.p)) return;
     const c = navigator.connection; if (c && (c.saveData || /2g/.test(c.effectiveType || ''))) return;
-    v._warm = 1; v.muted = true; v.addEventListener('playing', () => { if (at !== i) { v.pause(); const from = Number(v.dataset.start) || 0; if (v.currentTime - from > 1) v.currentTime = from; } }, { once: true }); v.play(); };   /* back at its start: nothing missed */
+    v._warm = 1; v.muted = true; v.addEventListener('playing', () => { v._warmDone = 1; if (at !== i) { v.pause(); const from = Number(v.dataset.start) || 0; if (v.currentTime - from > 1) v.currentTime = from; } }, { once: true }); v.play(); };   /* back at its start: nothing missed */
   const playIn = (d, on) => { const k = slideIn(d), vids = vidsOf(d);
     d.querySelectorAll('.rl-slide').forEach((sl, j) => { if (on && Math.abs(j - k) <= 1) mount(sl, vids[j]); else if (!on || Math.abs(j - k) > 1) unmount(sl);
       const v = sl.querySelector('video, herae-embed'); if (!v) return;
@@ -166,7 +166,7 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
   const focus = (i) => {
     { const d0 = list.children[i]; if (!watching || watching.d !== d0) { reportWatch(watching); watching = d0 && d0._u.post ? { id: d0._u.post.id, d: d0, max: 0, dur: 0, last: 0 } : null; } }
     at = i; { const u = list.children[i] && list.children[i]._u; if (u && u.post && u.post.id) history.replaceState(history.state, '', `#reel-${u.post.id}`); }   // back from a film: this same reel (founder 12-15)
-    [...list.children].forEach((d, k) => { if (Math.abs(k - i) <= 1) { if (k === i) playIn(d, true); else { const sl = d.querySelector('.rl-slide'); mount(sl, vidsOf(d)[0]); const v = sl.querySelector('video, herae-embed'); if (v && k === i + 1 && !v._warm) warm(v, k); else if (v) v.pause(); d.querySelectorAll('.rl-slide:not(:first-child)').forEach(unmount); } }
+    [...list.children].forEach((d, k) => { if (Math.abs(k - i) <= 1) { if (k === i) playIn(d, true); else { const sl = d.querySelector('.rl-slide'); mount(sl, vidsOf(d)[0]); const v = sl.querySelector('video, herae-embed'); if (v && k === i + 1 && !v._warm && v.paused) warm(v, k); else if (v) v.pause(); d.querySelectorAll('.rl-slide:not(:first-child)').forEach(unmount); } }
       else d.querySelectorAll('.rl-slide').forEach(unmount); });
     clearTimeout(seenTimer); const d = list.children[i]; if (d && d._u.post) seenTimer = setTimeout(() => markSeen(d._u.post.id), 1500);
     if (units.length - i < 4) load();

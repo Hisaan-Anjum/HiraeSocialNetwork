@@ -78,7 +78,7 @@ function pcToast(text) { const t = document.createElement('div'); t.className = 
 function warmUp(v, away) {
   // not a Short: a Short paused on its first frame and played later comes with YouTube's channel / title / like panel over it, and
   // it starts no sooner (12-16, screenshots + timings) — Shorts start fresh when reached, as in Reels
-  if (v._warm || v.dataset.tall === '1' && v.dataset.p === 'youtube') return; v._warm = 1; v.muted = true; const from = Number(v.dataset.start) || 0;
+  if (v._warm || v.dataset.tall === '1' && v.dataset.p === 'youtube' || document.querySelector('.rl')) return;   // nothing under Reels starts (12-17) v._warm = 1; v.muted = true; const from = Number(v.dataset.start) || 0;
   // back to its start only if it got further than a moment (12-16: a jump right after the pause left YouTube buffering for ever)
   v.addEventListener('playing', () => { v._warmDone = 1; if (away()) { v.pause(); if (v.currentTime - from > 1) v.currentTime = from; } }, { once: true }); v.play();
 }
@@ -90,7 +90,9 @@ function playIn(ig) {
     // on a good line a carousel's linked videos either side load too, and wait on their first frame: a swipe starts one at once,
     // from its start (founder 12-16: fast, never a second missed)
     else if (ig._vis && Math.abs(k - at) === 1 && v.tagName === 'HERAE-EMBED' && /^(youtube|facebook)$/.test(v.dataset.p) && document.documentElement.classList.contains('emb-hq') && !document.querySelector('.rl')) {
-      const track = ig.querySelector('.pc-track'), away = () => !(ig._vis && slideAt(track) === k); warmUp(v, away); if (v._warmDone && !v.paused && away()) v.pause(); }
+      // the one just watched stops (12-17: a Short, or a video that played without a warm-up, kept playing beside the next slide)
+      if (!v.paused && !(v._warm && !v._warmDone)) { v.pause(); v._warm = v._warmDone = 1; }
+      else { const track = ig.querySelector('.pc-track'), away = () => !(ig._vis && slideAt(track) === k); warmUp(v, away); if (v._warmDone && !v.paused && away()) v.pause(); } }
     else { v.pause(); sl._held = false; sl.classList.remove('is-held'); if (ig._vis && Math.abs(k - at) === 1) v.preload = 'auto'; } });   // the slides either side ready for a swipe
 }
 function mediaBehaviour(container) {
