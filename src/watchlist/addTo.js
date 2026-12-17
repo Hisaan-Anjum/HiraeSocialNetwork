@@ -82,9 +82,9 @@ export function openAddTo({ movie, sharedWith = null, onShared = null, onDone = 
     // and where to watch it, are decided there — the same dialog as suggesting from inside the chat.
     body.querySelectorAll('.at-chat').forEach((b) => { b.onclick = () => {
       const c = chats[Number(b.dataset.i)];
-      try { sessionStorage.setItem('herae_suggest_film', JSON.stringify({ id: movie.id, title: movie.title, releaseYear: movie.releaseYear || null, watchLinks: movie.watchLinks || [] })); } catch (e) { /* the dialog opens empty */ }
-      if (onDone) onDone('suggested', c.with.username);
-      location.href = `social.html#chats/${c.id}`;
+      // right here, not a trip to the chat (founder 12-17)
+      import('../components/suggestFilm.js').then(async ({ suggestFilm }) => {
+        if (await suggestFilm({ chatId: c.id, name: c.with.name, film: { id: movie.id, title: movie.title, releaseYear: movie.releaseYear || null, watchLinks: movie.watchLinks || [] } }) && onDone) onDone('suggested', c.with.username); });
     }; });
   }
 

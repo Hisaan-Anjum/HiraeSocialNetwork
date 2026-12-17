@@ -175,7 +175,8 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
   new MutationObserver(() => list.querySelectorAll('.rl-item:not([data-io])').forEach((d) => { d.dataset.io = '1'; io.observe(d); })).observe(list, { childList: true });
   list.addEventListener('scroll', (e) => { const t = e.target; if (t.classList && t.classList.contains('rl-track')) { const d = t.closest('.rl-item'); if (Number(d.dataset.i) === at) playIn(d, true); } }, true);
   const go = (n) => { const x = list.children[at + n]; if (x) x.scrollIntoView({ behavior: 'smooth' }); };
-  const next = () => { const d = list.children[at]; const t = d && d.querySelector('.rl-track'); const k = d ? slideIn(d) : 0;   // a post's next video, then the next reel
+  const next = () => { if (el.querySelector('.rl-sheet-wrap, .rl-item.is-open') || document.querySelector('.ss2-wrap, .lm-overlay, .modal-overlay') || /INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) return;   // reading its comments or words, typing: it stays (founder 12-17)
+    const d = list.children[at]; const t = d && d.querySelector('.rl-track'); const k = d ? slideIn(d) : 0;   // a post's next video, then the next reel
     if (t && k + 1 < t.children.length) t.scrollTo({ left: (k + 1) * t.clientWidth, behavior: 'smooth' }); else go(1); };
   list.addEventListener('ended', next, true);   // finished: what's next (founder 12-14)
   list.addEventListener('error', (e) => { if (e.target.tagName === 'HERAE-EMBED') next(); }, true);   // a video its platform won't play: straight on

@@ -84,8 +84,11 @@ export async function openSendSheet(post, { over = false, note: privacy = '', wa
       sent(to.length > 1 ? `On your lists with ${to.length - bad} people` : 'On your list together'); return; }
     if (b.dataset.wa === 'suggest') {
       if (to.length === 1 && film && film.id) {   // one chat: its own "Suggest a watch" form, this film already in it (when, and where)
-        try { const id = await chatOf(to[0]); sessionStorage.setItem('herae_suggest_film', JSON.stringify({ id: film.id, title: film.title, releaseYear: film.year || null, watchLinks: [] }));
-          location.href = `social.html#chats/${id}`; } catch (x) { done(); note.textContent = x.message || 'That didn’t open. Try again.'; } return; }
+        // right here, not a trip to the chat (founder 12-17: "so they can continue where they were")
+        try { const id = await chatOf(to[0]); const p = all.find((x) => (to[0].chat && String(x.chat) === String(to[0].chat)) || x.username === userOf(to[0])) || {};
+          const { suggestFilm } = await import('./suggestFilm.js'); done();
+          if (await suggestFilm({ chatId: id, name: p.name || userOf(to[0]), film: { id: film.id, title: film.title, releaseYear: film.year || null } })) sent(`Suggested to ${p.name || userOf(to[0])}`); }
+        catch (x) { done(); note.textContent = x.message || 'That didn’t open. Try again.'; } return; }
       const text = film ? `Watch ${film.title} together?\n${url}` : `Watch this together?\n${url}`;
       for (const t of to) { try { await window.apiRequest(`/api/chats/${await chatOf(t)}/messages`, { method: 'POST', body: JSON.stringify({ body: text }) }); } catch (x) { bad++; } }
       done(); if (bad === to.length) { note.textContent = 'That didn’t send. Try again.'; return; }

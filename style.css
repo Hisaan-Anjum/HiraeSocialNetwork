@@ -4725,3 +4725,11 @@ herae-embed[data-p="tiktok"] iframe { top: -240px; height: calc(100% + 480px); }
    bigger player (still adaptive — it steps down by itself when the line slows); its own signs come out half as big too.
    Not for Shorts: YouTube's phone layout drew them small at the top of a 2x frame (screenshots 12-16) */
 html.emb-hq herae-embed[data-p="youtube"]:not([data-tall="1"]) iframe { width: 200%; height: calc(var(--yt-h, 100%) * 2); transform: scale(.5); transform-origin: 0 0; }
+
+/* suggest a watch, right where they are (suggestFilm.js, founder 12-17): above Reels and the send sheet */
+.sg-overlay { z-index: 10030; } .sg-card { display: grid; gap: 12px; max-width: 420px; width: 100%; max-height: 88vh; overflow: auto; }
+.sg-film { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 12px; background: var(--field, #f4f4f5); font-weight: 700; }
+.sg-set { border: 0; padding: 0; margin: 0; display: grid; gap: 2px; } .sg-set legend { font-size: 13px; font-weight: 700; color: var(--muted, #6b6475); margin-bottom: 4px; }
+.sg-opt { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 15px; cursor: pointer; } .sg-opt input { width: 18px; height: 18px; accent-color: var(--accent, #d61f69); }
+.sg-dt { min-height: 44px; border-radius: 12px; border: 1px solid var(--border, #d9d5de); padding: 0 12px; font: inherit; background: var(--card, #fff); color: inherit; }
+.sg-help { margin: 0; font-size: 13px; color: var(--muted, #6b6475); } .sg-send { min-height: 48px; border: 0; border-radius: 999px; background: #d61f69; color: #fff; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; } .sg-send:disabled { opacity: .6; }
