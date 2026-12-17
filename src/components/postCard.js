@@ -113,8 +113,9 @@ function mediaBehaviour(container) {
     const em = sl && sl.dataset.embKey ? sl.dataset.embKey : null; const k = em || (post.media || [])[Number(sl && sl.dataset.postPhoto)]?.url;
     openReels(post, k, { at: v ? v.currentTime : 0 });   // carries on from where the post was (founder 12-15)
   }, true);
-  // a touch, a key or a scroll inside a post that isn't on its video: they're reading or writing there (the 'ended' rule below)
-  for (const t of ['pointerdown', 'keydown', 'input', 'wheel']) container.addEventListener(t, (e) => { const cd = e.target.closest && e.target.closest('.post-card'); if (cd && !e.target.closest('.pc-slide')) cd._touchedAt = Date.now(); }, { capture: true, passive: true });
+  // a tap or typing anywhere in a post (its video too — founder 12-17 "only when I'm not interacting"): they're with it (the 'ended'
+  // rule below). Not a scroll: a click never fires for a drag, so doom-scrolling past doesn't count
+  for (const t of ['click', 'keydown', 'input']) container.addEventListener(t, (e) => { const cd = e.target.closest && e.target.closest('.post-card'); if (cd) cd._touchedAt = Date.now(); }, { capture: true, passive: true });
   attachPlayers(container);
   // a linked video its platform won't play (private, deleted, not allowed here): its slide goes, its name says so (founder 12-14)
   container.addEventListener('error', (e) => {
