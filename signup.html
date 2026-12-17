@@ -152,10 +152,11 @@
     document.querySelectorAll('input[name=mode]').forEach(function (r) { r.addEventListener('change', rememberMode); });
     rememberMode();
     // Public → straight into the 3-step profile wizard, which ends in Discover. Private → home, where the invite lives.
-    // signed up from a page (?next=…): meeting people → the profile first, then back there; otherwise straight back (founder 12-17)
+    // signed up from a page (?next=…): straight back there with what they tapped done (founder 12-17, on the data: 49 saw the profile
+    // wizard, 20 reached step 2) — meeting people, the profile is then asked for there, in a small card (app-nav.js)
     function afterSignup(returnTo) {
       var l = landing();
-      if (returnTo && /^watch-profile\.html/.test(l)) return l + (l.indexOf('?') < 0 ? '?' : '&') + 'next=' + encodeURIComponent(returnTo.replace(/^\//, ''));
+      if (returnTo && /^watch-profile\.html/.test(l)) { try { sessionStorage.setItem('herae_profile_after', '1'); } catch (e) { /* private mode */ } }
       return returnTo || l;
     }
     function landing() {

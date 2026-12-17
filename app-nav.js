@@ -63,6 +63,21 @@
   window.heraeApplyTheme = applyTheme;
   try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyTheme); } catch (e) { /* old browser: fixed until reload */ }
   if (typeof getAuth !== 'function' || !getAuth()) return;
+  // Just signed up from a page, meeting people (founder 12-17: action first): once what they tapped is done and in view, a small card asks
+  // for the profile and brings them back here after. Once; ✕ ends it.
+  try { if (sessionStorage.getItem('herae_profile_after') && !/watch-profile\.html$/.test(location.pathname)) {
+    sessionStorage.removeItem('herae_profile_after');
+    setTimeout(() => {
+      const q = new URLSearchParams(location.search); ['do', 'r', 'in', 'joined', 'party'].forEach((k) => q.delete(k));   // the action is done; g= is the group's page
+      const here = (location.pathname.replace(/^\//, '') || 'memories.html') + (q.toString() ? `?${q}` : '');
+      const el = document.createElement('div'); el.className = 'nudge-pop is-profile'; el.setAttribute('role', 'status');
+      el.innerHTML = '<span class="nudge-pop-text"><b>You’re in.</b> Finish your profile so people who love the same films can find you.</span>'
+        + '<a class="btn btn-primary nudge-pop-go" href="watch-profile.html?start=public&meet=1&next=' + encodeURIComponent(here) + '">Finish profile</a>'
+        + '<button type="button" class="nudge-pop-x" aria-label="Not now">✕</button>';
+      el.querySelector('.nudge-pop-x').onclick = () => { el.classList.remove('is-in'); setTimeout(() => el.remove(), 250); };
+      document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('is-in'));
+    }, 3500);
+  } } catch (e) { /* storage blocked */ }
   const me = getAuth().username;
   try {
     const page = location.pathname.replace(/^\/|\.html$/g, '') || 'index';
