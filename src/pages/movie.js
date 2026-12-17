@@ -138,14 +138,11 @@ function mountHeraeRating(h) {
 
 // Signed out: the same On Herae block as the app (Reviews | Posts), the stars asking for theirs through sign-up.
 function publicReviewsHtml(rec, d) {
-  const h = d.herae || { n: 0 }, r = d.reviews || { list: [] };
-  const revs = (r.list || []).filter((x) => x.rating || x.body);
-  const card = (x, href) => `<${href ? `a href="${escapeHtml(href)}"` : 'div'} class="pub-rev">${x.rating ? renderStars(x.rating, { size: 'sm' }) : ''}<p>${escapeHtml(x.body || '')}</p><span>A Herae member</span></${href ? 'a' : 'div'}>`;
+  const h = d.herae || { n: 0 };
   return `<div class="frs-head"><h2>On Herae</h2><div class="frs-sum">${h.n ? `${renderStars(Math.round(h.avg), { size: 'sm' })} <b>${escapeHtml(String(h.avg))}</b> · ${h.n} rating${h.n === 1 ? '' : 's'}` : ''}</div></div>
     <div class="frs-tabs" role="tablist"><button type="button" role="tab" class="frs-tab is-on" data-kind="reviews" aria-selected="true">Reviews</button><button type="button" role="tab" class="frs-tab" data-kind="posts" aria-selected="false">Posts</button></div>
     <div class="frs-compose"></div>
-    <div class="frs-list" data-kind="reviews">${r.note ? `<div class="pub-rev is-note"><p>${escapeHtml(r.note.body)}</p><span>Herae</span></div>` : ''}${revs.map((x) => card(x)).join('') || (r.note ? '' : `<div class="frs-empty">${icon('star', 22)}<b>No reviews yet</b><span>Be the first to say what you thought of it.</span></div>`)}</div>
-    <div class="frs-list" data-kind="posts" hidden>${(d.posts || []).map((q) => card(q, `/p/${q.id}`)).join('') || `<div class="frs-empty">${icon('film', 22)}<b>No posts yet</b><span>Share a scene, a thought or a question about ${escapeHtml(rec.title)}.</span></div>`}</div>`;
+    <div class="frs-list feed-list" data-kind="reviews"></div><div class="frs-list feed-list" data-kind="posts" hidden></div>`;
 }
 
 async function loadPublic() {
@@ -190,9 +187,27 @@ async function loadPublic() {
     const toSignUp = (e) => { const star = e.target.closest('.star-picker-btn'); e.preventDefault(); e.stopPropagation(); if (e.type === 'focusin') e.target.blur();
       location.href = `/signup.html?next=${encodeURIComponent(`movie.html?id=${rec.id}&do=${star ? `rate&r=${star.dataset.value}` : 'review'}#reviews`)}`; };
     ['pointerdown', 'click', 'focusin', 'keydown', 'change'].forEach((t) => box.addEventListener(t, (e) => { if (t === 'pointerdown' && e.pointerType === 'mouse' && e.button !== 0) return; toSignUp(e); }, true)); }
+  // the posts themselves, as the app shows them (founder 12-17: "how they normally look"); anything that needs an account goes through
+  // sign-up and comes back to it done: a like or a comment on that post (post.html do=…), the rest to these reviews
+  const lists = {}, loadKind = async (kind) => { const l = rv.querySelector(`.frs-list[data-kind="${kind}"]`); if (lists[kind]) return; lists[kind] = 1;
+    let r = null; try { r = await (await fetch(`/api/public/film/${encodeURIComponent(rec.id)}/posts?kind=${kind}`)).json(); } catch (e) { r = null; }
+    const posts = (r && r.posts) || [];
+    l.innerHTML = posts.length ? posts.map(renderPostCard).join('') : kind === 'reviews'
+      ? `<div class="frs-empty">${icon('star', 22)}<b>No reviews yet</b><span>Be the first to say what you thought of ${escapeHtml(rec.title)}.</span></div>`
+      : `<div class="frs-empty">${icon('film', 22)}<b>No posts yet</b><span>Share a scene, a thought or a question about ${escapeHtml(rec.title)}.</span></div>`;
+    attachPlayers(l); };
+  const gate = (e) => { const card = e.target.closest('.post-card'); if (!card) return;
+    if (e.target.closest('[data-vp], .vp-seek, .pc-nav, .pc-slide, a[href]')) return;   // videos, the carousel and links work as they are
+    const ctl = e.target.closest('button, input, textarea, select, label, [role="button"]'); if (!ctl) return;
+    e.preventDefault(); e.stopPropagation(); if (e.type === 'focusin') ctl.blur();
+    const pid = card.dataset.postId, act = ctl.closest('.like-btn') ? 'like' : /comment/.test(ctl.className + ' ' + (ctl.parentElement ? ctl.parentElement.className : '')) ? 'comment' : null;
+    location.href = `/signup.html?next=${encodeURIComponent(act ? `post.html?id=${pid}&do=${act}` : `movie.html?id=${rec.id}#reviews`)}`; };
+  rv.querySelectorAll('.frs-list').forEach((l) => { l.addEventListener('click', gate, true); l.addEventListener('focusin', gate, true);
+    l.addEventListener('click', (x) => { if (x.target.closest('[data-vp], .vp-seek, .pc-nav')) return; const sl = x.target.closest('.pc-slide'); if (sl) tapVideo(sl); }); });
+  loadKind('reviews');
   rv.querySelector('.frs-tabs').addEventListener('click', (e) => { const b = e.target.closest('.frs-tab'); if (!b) return;
     rv.querySelectorAll('.frs-tab').forEach((t) => { const on = t === b; t.classList.toggle('is-on', on); t.setAttribute('aria-selected', on); });
-    rv.querySelectorAll('.frs-list').forEach((l) => { l.hidden = l.dataset.kind !== b.dataset.kind; }); });
+    rv.querySelectorAll('.frs-list').forEach((l) => { l.hidden = l.dataset.kind !== b.dataset.kind; }); loadKind(b.dataset.kind); });
   // then where to watch it
   const links = (rec.watchLinks || []).filter((l) => l && /^https:\/\//.test(l.url || ''));
   if (links.length) add(`<h2 class="recs-title" id="where">Where to watch ${escapeHtml(rec.title)}</h2><div class="pub-where">${links.map((l) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener nofollow">${escapeHtml(l.name || l.provider)}<span>${l.available === true ? 'streams in your country' : l.available === false ? 'not in your country' : 'check your country'}</span></a>`).join('')}</div>`, 'pub-sec');

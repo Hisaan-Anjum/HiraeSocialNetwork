@@ -4650,7 +4650,8 @@ herae-embed[data-p="tiktok"] iframe { top: -240px; height: calc(100% + 480px); }
 .frs-tab { border: 0; background: none; padding: 8px 18px; border-radius: 999px; font: inherit; font-weight: 700; font-size: 14.5px; color: var(--ink-2, #5b5563); cursor: pointer; }
 .frs-tab.is-on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
 /* a film's trailer (founder 12-15) */
-.movie-trailer { margin: 18px 12px 6px; } .movie-trailer .pc-ig { margin: 0; border-radius: 16px; overflow: hidden; }
+.movie-trailer { margin: 22px 16px 10px; padding: 14px 14px 16px; border-radius: 24px; background: var(--card, #fff); border: 1px solid var(--border, #ececf0); box-shadow: 0 6px 24px rgba(23, 19, 28, .06); }
+.movie-trailer .recs-title { margin: 2px 4px 12px; font-size: 20px; } .movie-trailer .pc-ig { margin: 0; border-radius: 16px; overflow: hidden; }   /* the trailer in its own card (founder 12-17) */
 /* the Reels sheet is light: its poll in dark text (the overlay's white poll rule came later and won: white on white, 12-15) */
 .rl .rl-sheet .pc-opt { background: var(--field, #f4f4f5); color: var(--ink, #1a1020); border-color: var(--border, #e5e0e8); backdrop-filter: none; }
 .rl .rl-sheet .pc-opt i { background: rgba(214, 31, 105, .14); } .rl .rl-sheet .pc-poll-n { color: var(--muted, #6b6475); } .rl .rl-sheet .rl-sh-body { color: var(--ink, #1a1020); text-shadow: none; }
@@ -4781,7 +4782,7 @@ html.emb-hq herae-embed[data-p="youtube"]:not([data-tall="1"]) iframe { width: 2
 .pub-ask b{font-size:17px;color:var(--ink)}.pub-ask>span{font-size:13px;color:var(--ink-dim)}
 .pub-ask-stars{display:flex;gap:6px}.pub-ask-stars a{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:#c9c2d0;transition:color .15s,transform .15s}
 .pub-ask-stars a:hover,.pub-ask-stars a:focus-visible{color:#ffb400;transform:scale(1.08)}.pub-ask-stars:hover a{color:#ffb400}.pub-ask-stars a:hover~a{color:#c9c2d0}
-.pub-reviews .frs-list{display:grid;gap:10px}.pub-reviews .pub-rev{margin:0;padding:14px 16px;border-radius:18px;display:block;color:var(--ink);text-decoration:none}
+.pub-reviews .frs-list{display:grid;gap:12px}
 @media (min-width:900px){.film-rs,.film-groups{max-width:680px;margin-left:auto;margin-right:auto}
   body.film-pub #content>.movie-trailer,body.film-pub #content>.pub-sec,body.film-pub #content>.movie-recs{max-width:680px;margin-left:auto;margin-right:auto}}
 
