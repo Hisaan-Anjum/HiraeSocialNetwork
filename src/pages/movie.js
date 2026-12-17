@@ -165,6 +165,18 @@ async function load() {
     mountSimilar(rec.id, similar, res.similarNext);   // recommendations first, then the reviews (founder 12-13)
     mountReviews({ id: rec.id, title: rec.title, year: rec.releaseYear || null, posterUrl: rec.posterUrl || null }).catch(() => {});
     mountReviewsJump();
+    // signed up / in from the film's public page (founder 12-17: "whatever they tapped is done after sign-up, and they see it"):
+    // do=add → the Add to… menu, do=suggest → straight to "suggest it in a chat", do=rate&r=1-5 → the stars saved, do=watch → Find it on…
+    { const qp = new URLSearchParams(location.search), doIt = qp.get('do'), btn = document.getElementById('movieAddWatchlist');
+      if (doIt === 'add' || doIt === 'suggest') { btn?.scrollIntoView({ block: 'center' }); btn?.click();
+        if (doIt === 'suggest') setTimeout(() => document.querySelector('.at-opt[data-opt="suggest"]')?.click(), 600); }
+      else if (doIt === 'rate' && /^[1-5]$/.test(qp.get('r') || '')) {
+        const k = Number(qp.get('r'));
+        window.apiRequest('/api/posts/film-rate', { method: 'POST', body: JSON.stringify({ titleId: rec.id, rating: k }) })
+          .then(() => { const m = document.getElementById('movieActionMsg'); if (m) { m.textContent = `You rated it ${'★'.repeat(k)}`; m.scrollIntoView({ block: 'center' }); m.classList.add('gr-flash'); } })
+          .catch(() => {}); }
+      else if (doIt === 'watch') document.getElementById('movieFindOn')?.click();
+      if (doIt) { qp.delete('do'); qp.delete('r'); history.replaceState(history.state, '', `${location.pathname}?${qp}`); } }
   } catch (err) {
     contentEl.innerHTML = renderErrorState(escapeHtml(err.message));
   }

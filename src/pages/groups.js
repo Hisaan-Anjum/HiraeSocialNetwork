@@ -302,6 +302,13 @@ async function renderGroup() {
     };
   }
   loadPeek(g);
+  // arrived from the public page's Join / a watch party (founder 12-17: "the action is done after sign-up, and they see it"): joined at once,
+  // or — already in — straight on to the party; back from joining, it says so and points at it
+  { const qp = new URLSearchParams(location.search), party = /^\d{1,9}$/.test(qp.get('party') || '') ? qp.get('party') : null;
+    if (qp.get('joined') === '1') { toast(`You're in ${g.name}`); const j = root.querySelector('.gr-joined'); if (j) { j.scrollIntoView({ block: 'center' }); j.classList.add('gr-flash'); }
+      history.replaceState(history.state, '', `${W.file}?g=${encodeURIComponent(g.slug)}`); }
+    else if (member && party) location.href = `social.html#parties/${party}`;
+    else if (qp.get('in') === '1' && !member) { const b = root.querySelector('[data-g="join"]'); if (b) b.click(); } }
   // from the bell: a moderator's queue, or the requests to join
   if (mod && location.hash === '#queue') openModTools(g, 'queue');
   if (location.hash === '#requests') root.querySelector('.gr-reqs')?.scrollIntoView({ block: 'center' });
@@ -479,7 +486,9 @@ async function onGroupClick(e, g) {
   if (act === 'join') {
     t.disabled = true;
     try { const r = await api(`/${enc}/join`, { method: 'POST', body: JSON.stringify(linkToken ? { t: linkToken } : {}) });
-      if (r.state === 'member') location.href = `${W.file}?g=${enc}`; else { t.textContent = 'Requested'; toast('Asked. A moderator will let you in.'); } }
+      // from the public page (signed up for it): a watch party it pointed at opens next; otherwise back here, saying it's done (founder 12-17)
+      const qp = new URLSearchParams(location.search), party = /^\d{1,9}$/.test(qp.get('party') || '') ? qp.get('party') : null;
+      if (r.state === 'member') location.href = party ? `social.html#parties/${party}` : `${W.file}?g=${enc}${qp.get('in') === '1' ? '&joined=1' : ''}`; else { t.textContent = 'Requested'; toast('Asked. A moderator will let you in.'); } }
     catch (x) { toast(x.message || 'Could not join.'); t.disabled = false; }
   } else if (act === 'decline') {
     await api(`/${enc}/invites/decline`, { method: 'POST' }).catch(() => {}); location.href = W.file;

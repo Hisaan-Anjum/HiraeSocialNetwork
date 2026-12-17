@@ -1148,3 +1148,12 @@ document.addEventListener('playing', function (e) {
   };
   document.addEventListener('load', fix, true); document.addEventListener('error', fix, true);
 })();
+
+// /signup.html?next=… and /login.html?next=… (links from public pages: a film page's "Meet people who love it", a post's "Like"): after
+// signing up or in, back to that page — only a page of this site, never another address (founder 12-17: "the funnel should be perfect")
+(function () {
+  if (!/\/(signup|login)(\.html)?$/.test(location.pathname)) return;
+  var n = new URLSearchParams(location.search).get('next'); if (!n) return;
+  n = n.replace(/^\/+/, '');
+  if (/^[a-z0-9-]+\.html(?:[?#][^\s<>"]*)?$/i.test(n)) { try { sessionStorage.setItem('moments_return_to', '/' + n); } catch (e) { /* private mode */ } }
+})();

@@ -236,6 +236,11 @@ async function load() {
       const spot = contentEl.querySelector('.comments-top .is-focus, .comment-gone'); if (spot) keepInView(spot);
       if (!contentEl.dataset.postHandlers) { contentEl.dataset.postHandlers = '1'; attachPostCardHandlers(contentEl, { onDeleted: () => { location.href = 'memories.html'; } }); }
       if (location.hash === '#comments') contentEl.querySelector('.comment-toggle-btn')?.click();
+      // signed up / in from the public post page's Like or Reply (founder 12-17: "the action is done after sign-up, and they see it")
+      { const doIt = new URLSearchParams(location.search).get('do');
+        if (doIt === 'like') { const lb = contentEl.querySelector('.like-btn'); if (lb && !lb.classList.contains('like-btn-active')) lb.click(); if (lb) { lb.scrollIntoView({ block: 'center' }); lb.classList.add('gr-flash'); } }
+        else if (doIt === 'comment') { contentEl.querySelector('.comment-toggle-btn')?.click(); setTimeout(() => { const i = contentEl.querySelector('.comment-input'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } }, 500); }
+        if (doIt) { const u = new URL(location.href); u.searchParams.delete('do'); history.replaceState(history.state, '', u); } }
     } else if (type === 'review') {
       const { review, moment } = await getReviewById(id);
       if (moment) {
