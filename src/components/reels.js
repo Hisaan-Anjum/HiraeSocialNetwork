@@ -73,7 +73,7 @@ const reportWatch = (w) => { if (!w || !w.id || !window.apiRequest || w.max < 30
   watchT = setTimeout(() => { const items = watchQ.splice(0, 30); window.apiRequest('/api/posts/watched', { method: 'POST', body: JSON.stringify({ items }), keepalive: true }).catch(() => {}); }, 2000); };
 
 /** Open Reels at this post's video (key: the media url or "platform:id" of the one tapped), or at the top of the ranking. */
-export function openReels(start = null, key = null, { list: only = null, at: moment = 0, moment: night = null, onClose = null } = {}) {   // night: a video moment to start at (its viewer, tapped again); onClose: what to put back
+export function openReels(start = null, key = null, { list: only = null, at: moment = 0, moment: night = null, onClose = null, trailers = null } = {}) {   // trailers: a film page's trailer scroll [{ id, film }] (12-17)   // night: a video moment to start at (its viewer, tapped again); onClose: what to put back
   let startAt = Number(moment) > 0 ? Number(moment) : 0;   // full screen from a post: its moment
   if (document.querySelector('.rl')) return;   // already open: a second call must not touch Reels' own videos (12-17: it paused the reel on screen)
   document.querySelectorAll('video, herae-embed').forEach((x) => x.pause());   // nothing under Reels plays (founder 12-15; 12-17: a film page's trailer, the Reels row too)   // only: a playlist's posts, in order (Play all)
@@ -93,6 +93,7 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
   el.innerHTML = `<div class="rl-list"></div>
     <div class="rl-top"><button type="button" class="rl-close" aria-label="Close reels">${icon('arrowLeft', 22)}</button><span class="rl-title">Reels</span><span class="rl-gap"></span></div>
     <div class="rl-empty" hidden><span class="rl-spin" aria-hidden="true"></span></div>`;
+  if (trailers) { const t = el.querySelector('.rl-title'); if (t) t.textContent = 'Trailers'; el.setAttribute('aria-label', 'Trailers'); }   // the film page's trailer scroll
   document.body.appendChild(el); document.body.classList.add('rl-open');
   const list = el.querySelector('.rl-list'); attachPlayers(list);
   const release = lockScroll(() => close());
@@ -102,10 +103,17 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
 
   const shell = (u, i) => {
     const d = document.createElement('section'); d.className = 'rl-item'; d.dataset.i = String(i); d._u = u;
-    const vids = u.post ? u.videos : [u.m];
+    const vids = u.videos || [u.m];
     const track = `<div class="rl-track">${vids.map((m, k) => `<div class="pc-slide is-video rl-slide" data-k="${k}" role="button" tabindex="0" aria-label="Video ${k + 1} of ${vids.length}, tap to pause">${poster(m)}</div>`).join('')}</div>
       ${vids.length > 1 ? `<span class="rl-count">1/${vids.length}</span><div class="rl-dots" aria-hidden="true">${vids.map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
       <div class="rl-shade" aria-hidden="true"></div>`;
+    if (u.trailer) {   // a film's trailer (the film page's trailer scroll, founder 12-17): the film, and the way to watch it together
+      const f = u.trailer.film;
+      d.innerHTML = `${track}<div class="rl-info"><span class="rl-moment">${icon('film', 14)} Trailer</span>
+        <p class="rl-text"><b>${escapeHtml(f.title)}</b>${f.year ? ` (${f.year})` : ''}</p>
+        <a class="rl-film" href="movie.html?id=${Number(f.id)}">${f.posterUrl ? `<img class="rl-film-img" src="${escapeHtml(f.posterUrl)}" alt="">` : `<span class="rl-film-ph">${icon('play', 16)}</span>`}<span class="rl-film-t"><b>Watch it together</b></span>${icon('chevronRight', 16)}</a></div>`;
+      return d;
+    }
     if (!u.post) {   // a moment of a night: whose, which film, and the way to the night
       const mo = u.moment, who = (mo.participants || []).filter(Boolean).join(' & '), what = mo.sessionTitle || (mo.content && mo.content.title) || (mo.sessionMovie && mo.sessionMovie.title) || '';
       d.innerHTML = `${track}<div class="rl-info"><span class="rl-moment">${icon('film', 14)} A moment from ${escapeHtml(who ? `${who}’s` : 'a')} night</span>
@@ -132,6 +140,7 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
     const e = el.querySelector('.rl-empty'); e.hidden = units.length > 0; if (!more && !units.length) e.innerHTML = '<p>No videos yet. Post one and it shows here.</p>'; };
   async function load() {
     if (only) { more = false; only.forEach((p) => addPost(p)); only = null; paint(); return; }   // a playlist: just its reels, nothing ranked after
+    if (trailers) { more = false; trailers.forEach((t) => units.push({ trailer: t, videos: [{ p: 'youtube', id: t.id, start: 0, tall: false }] })); trailers = null; paint(); return; }   // trailers only
     if (loading || !more || !window.apiRequest) return; loading = true;
     try {
       const r = await window.apiRequest(`/api/posts/reels${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`); cursor = r.nextCursor; more = !!cursor;
@@ -147,7 +156,7 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
   const mount = (sl, m) => { if (sl.querySelector('video, herae-embed')) return; sl.insertAdjacentHTML('beforeend', player(m)); sl.insertAdjacentHTML('beforeend', playerControls()); };
   const unmount = (sl) => { const v = sl.querySelector('video'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); }
     sl.querySelectorAll('video, herae-embed, .vp').forEach((x) => x.remove()); sl.classList.remove('is-loading', 'is-held'); };
-  const vidsOf = (d) => (d._u.post ? d._u.videos : [d._u.m]);
+  const vidsOf = (d) => d._u.videos || [d._u.m];
   // the next reel's YouTube / Facebook video loads only once it's told to play (~1-2 s): it starts silently while the one before
   // plays and stops at its first frames, so a swipe starts it at once (founder 12-16: "plays instantly"). Not on a 2G / data-saver line.
   const warm = (v, i) => { if (!v || v.tagName !== 'HERAE-EMBED' || v._warm || !/^(youtube|facebook)$/.test(v.dataset.p)) return;

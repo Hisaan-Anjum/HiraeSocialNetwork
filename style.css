@@ -4764,3 +4764,7 @@ html.emb-hq herae-embed[data-p="youtube"]:not([data-tall="1"]) iframe { width: 2
 .pub-posts{display:grid;gap:8px}.pub-posts a{display:block;padding:12px 14px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--border,#ececf0);color:var(--ink,#1a1020);text-decoration:none;line-height:1.45}
 .pub-more{font-weight:700;color:var(--accent,#d61f69);text-decoration:none}.pub-join{padding:20px;border-radius:18px;background:linear-gradient(160deg,rgba(214,31,105,.1),rgba(91,43,209,.08));text-align:center}
 .pub-join p{margin:6px auto 14px;max-width:420px;color:var(--muted,#6b6475);line-height:1.5}.topbar-right .btn+.btn{margin-left:6px}
+
+/* Reels / trailers: full height where there's no bottom bar (signed out, the public film page); a community pop-up never covers them (12-17) */
+@media (max-width: 760px) { body.rl-open:not(:has(.an-bottom)) .rl { bottom: 0; } }
+body.rl-open .nudge-pop, body.rl-open .reviews-jump { display: none !important; }

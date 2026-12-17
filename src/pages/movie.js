@@ -46,6 +46,19 @@ function getId() {
   return new URLSearchParams(window.location.search).get('id') || (/^\/film\/(\d+)/.exec(location.pathname) || [])[1] || '';
 }
 
+// A tap on the trailer (founder 12-17: "not Reels — a Reels-like scroll where scrolling down only shows the trailers of the films recommended
+// on this page"): this trailer from where it was, then the recommended films' trailers in the page's own order.
+async function openTrailers(rec, slide) {
+  const v = slide && slide.querySelector('herae-embed'); const at = v ? v.currentTime || 0 : 0; if (v) v.pause();
+  const ids = [...document.querySelectorAll('.movie-similar-card')].map((a) => (/(?:[?&]id=|\/film\/)(\d+)/.exec(a.getAttribute('href') || '') || [])[1]).filter(Boolean);
+  let list = [];
+  try { list = ((await (await fetch(`/api/public/trailers?ids=${[rec.id, ...ids].slice(0, 40).join(',')}`)).json()).trailers) || []; } catch (e) { list = []; }
+  if (!list.length) { if (slide) tapVideo(slide); return; }   // nothing to scroll: it just plays here
+  window.heraeSoundOn = true; window.heraeSoundChosen = true;   // a tap on the trailer asked for it, with its sound
+  const { openReels } = await import('../components/reels.js');
+  openReels(null, null, { trailers: list, at: list[0].film.id === rec.id ? at : 0 });
+}
+
 // The signed-out view: the app's hero (poster, title, Add to…, Find it on…), the description, the trailer directly above the reviews,
 // the clips, posts and films like it. Every action is a link through sign-in (it's done once they're in); "Log in" brings them back
 // focused on the reviews (founder 12-17).
@@ -68,7 +81,7 @@ async function loadPublic() {
   // the trailer, directly above the reviews (founder 12-17)
   const tr = d.trailer && checked({ ...d.trailer, start: 0, link: `https://youtu.be/${d.trailer.id}` });
   if (tr) { const sec = add(`<h2 class="recs-title">Trailer</h2>${renderEmbeds([tr])}`, 'movie-trailer'); attachPlayers(sec);
-    sec.addEventListener('click', (x) => { if (x.target.closest('[data-vp], .vp-seek')) return; const sl = x.target.closest('.pc-slide'); if (!sl) return; const v = sl.querySelector('herae-embed'); if (v && v.paused) v.muted = false; tapVideo(sl); }); }
+    sec.addEventListener('click', (x) => { if (x.target.closest('[data-vp], .vp-seek')) return; const sl = x.target.closest('.pc-slide'); if (!sl) return; openTrailers(rec, sl); }); }
   const r = d.reviews || { list: [] };
   add(`<div class="film-reviews-sec" id="reviews"><h2 class="recs-title">What people say about ${escapeHtml(rec.title)}</h2>
     ${r.avg ? `<p class="pub-avg">${renderStars(Math.round(r.avg), { size: 'sm' })} ${r.avg} out of 5 · ${r.rated} ratings</p>` : ''}
@@ -188,8 +201,7 @@ async function load() {
     if (tr) { const sec = document.createElement('section'); sec.className = 'movie-trailer'; sec.innerHTML = `<h2 class="recs-title">Trailer</h2>${renderEmbeds([tr])}`;
       const at = contentEl.querySelector('.movie-hero'); if (at) at.after(sec); else contentEl.prepend(sec);   // full width, under the film's header
       attachPlayers(sec);
-      sec.addEventListener('click', (x) => { if (x.target.closest('[data-vp], .vp-seek')) return; const sl = x.target.closest('.pc-slide'); if (!sl) return;
-        const v = sl.querySelector('herae-embed'); if (v && v.paused) v.muted = false; tapVideo(sl); }); }
+      sec.addEventListener('click', (x) => { if (x.target.closest('[data-vp], .vp-seek')) return; const sl = x.target.closest('.pc-slide'); if (!sl) return; openTrailers(rec, sl); }); }
     if ((rec.watchLinks || []).length) import('../watchlist/providers.js').then((m) => m.refreshAvailability(rec, contentEl)).catch(() => {});
 
     // "Add to…" (founder 10-23): a shared watchlist, a suggestion in a chat, or my own watchlist.
