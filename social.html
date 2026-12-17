@@ -211,6 +211,9 @@
   .c-post-text { display: block; padding: 0 14px 14px; font-size: 14.5px; line-height: 1.4; }
   .c-post-tile { background: linear-gradient(160deg, var(--h-brand, #d6246e), #5b2bd1); color: #fff; } .c-post-tile.is-facebook { background: linear-gradient(160deg, #1877f2, #5b2bd1); } .c-post-tile.is-tiktok { background: linear-gradient(160deg, #111, #2a1530 55%, #d6246e); }
   .c-post-words { position: absolute; left: 14px; right: 14px; top: 18px; font-size: 16px; font-weight: 700; line-height: 1.3; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; text-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  .c-post-tile.has-pic.is-tiktok .c-post-words { display: none; } .c-post-soft { position: absolute; inset: -20%; width: 140%; height: 140%; object-fit: cover; filter: blur(26px) saturate(1.3) brightness(.75); }
+  .c-post-face { position: absolute; left: 50%; top: 50%; width: 76px; height: 76px; margin: -100px 0 0 -38px; border-radius: 50%; border: 3px solid rgba(255,255,255,.85); object-fit: cover; box-shadow: 0 6px 20px rgba(0,0,0,.35); z-index: 1; } .c-post-tile { overflow: hidden; }
+  .c-post-tile.has-pic.is-facebook .c-post-play { top: 62%; } .c-post-tile .c-post-words, .c-post-tile .c-post-play, .c-post-tile .c-post-badge { z-index: 1; }
   .c-post-badge { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 4px 12px; border-radius: 999px; background: rgba(0,0,0,.35); font-size: 12.5px; font-weight: 700; white-space: nowrap; }
   .c-post-skel { display: block; aspect-ratio: 9 / 16; max-height: 410px; background: linear-gradient(100deg, rgba(0,0,0,.06) 40%, rgba(0,0,0,.12) 50%, rgba(0,0,0,.06) 60%); background-size: 200% 100%; animation: c-skel 1.2s linear infinite; }
   @keyframes c-skel { to { background-position: -200% 0; } } .c-post.is-gone { padding: 14px; } .c-post-gone { font-size: 14px; opacity: .75; }
@@ -1000,9 +1003,16 @@
           if (thumb) { card.classList.add('has-media'); card.append(head, el('span', { class: 'c-post-media' }, el('img', { class: 'c-post-img', src: thumb, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }),
             isVideo ? el('span', { class: 'c-post-play', 'aria-hidden': 'true' }, ic('play', 30)) : null)); }
           // a TikTok / Facebook video has no picture we may show (founder 12-17: "fix this for fb and tiktok"): a video tile in Herae's colours with its words, as the Reels row has
+          // founder 12-17 "some sort of thumbnail": a TikTok shows its own cover; a Facebook video the poster's picture, large and soft
+          // behind (Facebook gives nothing else); if neither comes, the tile in Herae's colours with its words
           else if (isVideo) { const emb = (p.embeds || []).find((e) => e.p === 'tiktok' || e.p === 'facebook') || {}, words = (p.body || '').replace(/https?:\/\/\S+/g, '').trim().slice(0, 120);
-            card.classList.add('has-media'); card.append(head, el('span', { class: `c-post-media c-post-tile is-${emb.p || 'video'}` }, el('span', { class: 'c-post-words' }, words || (emb.p === 'tiktok' ? 'TikTok' : 'Facebook video')),
-              el('span', { class: 'c-post-play', 'aria-hidden': 'true' }, ic('play', 30)), el('span', { class: 'c-post-badge' }, emb.p === 'tiktok' ? 'TikTok' : emb.tall ? 'Facebook Reel' : 'Facebook video'))); }
+            const tile = el('span', { class: `c-post-media c-post-tile is-${emb.p || 'video'}` }, el('span', { class: 'c-post-words' }, words || (emb.p === 'tiktok' ? 'TikTok' : 'Facebook video')),
+              el('span', { class: 'c-post-play', 'aria-hidden': 'true' }, ic('play', 30)), el('span', { class: 'c-post-badge' }, emb.p === 'tiktok' ? 'TikTok' : emb.tall ? 'Facebook Reel' : 'Facebook video'));
+            if (emb.id) { const src = mediaUrl(`/api/embed-thumb/${emb.p}/${emb.id}`);
+              const pic = el('img', { class: emb.p === 'tiktok' ? 'c-post-img' : 'c-post-soft', src, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' });
+              pic.onload = () => { tile.classList.add('has-pic'); if (emb.p === 'facebook') tile.prepend(el('img', { class: 'c-post-face', src, alt: '', referrerpolicy: 'no-referrer' })); };
+              pic.onerror = () => pic.remove(); tile.prepend(pic); }
+            card.classList.add('has-media'); card.append(head, tile); }
           else { card.append(head, el('span', { class: 'c-post-text' }, (p.body || '').replace(/https?:\/\/\S+/g, '').trim().slice(0, 160) || (p.film && p.film.title) || 'A post on Herae')); }
         });
         return wrap;

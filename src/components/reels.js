@@ -273,12 +273,15 @@ export async function mountReelsShelf(box) {
   if (!list.length) return;
   const pic0 = (m) => (m.p === 'youtube' ? ytPic(m) : !m.p ? window.mediaUrl(m.posterUrl || '') : '');
   // a TikTok (no picture of its own we may use): the film's poster, never just words
-  const pic = (m, p) => pic0(m) || (p && p.film && p.film.posterUrl ? window.mediaUrl(p.film.posterUrl) : '');
+  const film = (p) => (p && p.film && p.film.posterUrl ? window.mediaUrl(p.film.posterUrl) : '');
+  // a TikTok: its own cover (founder 12-17), the film's poster if that doesn't come
+  const pic = (m, p) => pic0(m) || (m.p === 'tiktok' ? window.mediaUrl(`/api/embed-thumb/tiktok/${m.id}`) : film(p));
   box.innerHTML = `<div class="rs-head"><b>${icon('play', 16)} Reels</b><button type="button" class="rs-all">See all ${icon('chevronRight', 14)}</button></div>
     <div class="rs-row">${list.map(({ p, v }, i) => `<button type="button" class="rs-card" data-i="${i}" aria-label="Reel by ${escapeHtml(p.displayName || p.username)}">
-      ${pic(v, p) ? `<img src="${escapeHtml(pic(v, p))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : !v.p && v.url ? `<video src="${escapeHtml(window.mediaUrl(v.url))}#t=0.5" muted playsinline preload="metadata"></video>` : `<span class="rs-text">${escapeHtml(((p.body || '').replace(/https?:\/\/\S+/g, '').trim() || (p.film && p.film.title) || '').slice(0, 70))}</span>`}<span class="rs-play" aria-hidden="true">${icon('play', 20)}</span>
+      ${pic(v, p) ? `<img src="${escapeHtml(pic(v, p))}"${v.p === 'tiktok' && film(p) ? ` data-alt="${escapeHtml(film(p))}"` : ''} alt="" loading="lazy" referrerpolicy="no-referrer">` : !v.p && v.url ? `<video src="${escapeHtml(window.mediaUrl(v.url))}#t=0.5" muted playsinline preload="metadata"></video>` : `<span class="rs-text">${escapeHtml(((p.body || '').replace(/https?:\/\/\S+/g, '').trim() || (p.film && p.film.title) || '').slice(0, 70))}</span>`}<span class="rs-play" aria-hidden="true">${icon('play', 20)}</span>
       <span class="rs-who">${avatar(p, 'sm')}<span>${escapeHtml(p.displayName || p.username)}</span></span></button>`).join('')}</div>`;
   box.hidden = false;
+  box.addEventListener('error', (e) => { const i = e.target; if (i.tagName !== 'IMG' || !i.closest('.rs-card')) return; if (i.dataset.alt) { i.src = i.dataset.alt; delete i.dataset.alt; } else i.remove(); }, true);
   box.addEventListener('click', (e) => {
     if (e.target.closest('.rs-all')) { openReels(); return; }
     const c = e.target.closest('.rs-card'); if (!c) return; const { p, v } = list[Number(c.dataset.i)]; openReels(p, keyOf(v));
