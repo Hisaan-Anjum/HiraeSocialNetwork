@@ -69,10 +69,13 @@ const markSeen = (id) => { if (!id || !window.apiRequest) return; seenQ.add(id);
 // how much of each reel was watched (the ranking's strongest signal, founder 12-15): the furthest point and the length, sent
 // when the reel is left, in a batch
 const watchQ = []; let watchT = 0;
-const reportWatch = (w) => { if (!w || !w.id || !window.apiRequest || w.max < 300) return; watchQ.push({ id: w.id, ms: Math.round(w.max), dur: Math.round(w.dur || 0) }); clearTimeout(watchT);
+const reportWatch = (w) => { if (!w || !w.id || !window.apiRequest || w.max < 300 || !(window.getAuth && window.getAuth())) return;   // signed out: no account to learn for watchQ.push({ id: w.id, ms: Math.round(w.max), dur: Math.round(w.dur || 0) }); clearTimeout(watchT);
   watchT = setTimeout(() => { const items = watchQ.splice(0, 30); window.apiRequest('/api/posts/watched', { method: 'POST', body: JSON.stringify({ items }), keepalive: true }).catch(() => {}); }, 2000); };
 
 /** Open Reels at this post's video (key: the media url or "platform:id" of the one tapped), or at the top of the ranking. */
+// someone signed out (the public film page): Reels read only, comments included (founder 12-17); acting goes through sign-up and back
+const signedOut = () => !(window.getAuth && window.getAuth());
+const joinHref = (next) => `/signup.html?next=${encodeURIComponent(next)}`;
 export function openReels(start = null, key = null, { list: only = null, at: moment = 0, moment: night = null, onClose = null, trailers = null, title = null } = {}) {   // trailers: a film page's trailer scroll [{ id, film }] (12-17)   // night: a video moment to start at (its viewer, tapped again); onClose: what to put back
   let startAt = Number(moment) > 0 ? Number(moment) : 0;   // full screen from a post: its moment
   if (document.querySelector('.rl')) return;   // already open: a second call must not touch Reels' own videos (12-17: it paused the reel on screen)
@@ -111,7 +114,8 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
       const f = u.trailer.film;
       d.innerHTML = `${track}<div class="rl-info"><span class="rl-moment">${icon('film', 14)} ${escapeHtml(u.trailer.label || 'Trailer')}</span>
         <p class="rl-text"><b>${escapeHtml(f.title)}</b>${f.year ? ` (${f.year})` : ''}</p>${u.trailer.caption ? `<p class="rl-text">${escapeHtml(u.trailer.caption.replace(/https?:\/\/\S+/g, '').trim())}</p>` : ''}
-        <a class="rl-film" href="movie.html?id=${Number(f.id)}">${f.posterUrl ? `<img class="rl-film-img" src="${escapeHtml(f.posterUrl)}" alt="">` : `<span class="rl-film-ph">${icon('play', 16)}</span>`}<span class="rl-film-t"><b>Watch it together</b></span>${icon('chevronRight', 16)}</a></div>`;
+        <a class="rl-film" href="movie.html?id=${Number(f.id)}">${f.posterUrl ? `<img class="rl-film-img" src="${escapeHtml(f.posterUrl)}" alt="">` : `<span class="rl-film-ph">${icon('play', 16)}</span>`}<span class="rl-film-t"><b>Watch it together</b></span>${icon('chevronRight', 16)}</a></div>
+        ${u.post ? `<div class="rl-rail"><button type="button" class="rl-act rl-cmt" aria-label="Comments"><span class="rl-ico">${icon('chat', 25)}</span><span class="rl-n">${count(u.post.commentCount || 0)}</span></button></div>` : ''}`;   // its post's comments (founder 12-17)
       return d;
     }
     if (!u.post) {   // a moment of a night: whose, which film, and the way to the night
@@ -124,7 +128,7 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
     const p = u.post, likes = (p.likes && p.likes.count) || 0, mine = !!(p.likes && p.likes.likedByMe), cap = caption(p);
     d.innerHTML = `${track}
       <div class="rl-info">
-        <a class="rl-who" href="user.html?u=${encodeURIComponent(p.username)}">${avatar(p)}<span>${escapeHtml(p.displayName || p.username)}</span></a>
+        ${p.anonymous && !p.isMine ? `<span class="rl-who">${avatar(p)}<span>A Herae member</span></span>` : `<a class="rl-who" href="user.html?u=${encodeURIComponent(p.username)}">${avatar(p)}<span>${escapeHtml(p.displayName || p.username)}</span></a>`}
         ${cap.html ? `<p class="rl-text">${cap.html}${cap.cut ? '<button type="button" class="rl-more">… more</button>' : ''}</p>` : ''}
         ${p.poll ? '<button type="button" class="rl-more rl-poll-btn">Poll · tap to vote</button>' : ''}${filmHtml(p)}
       </div>
@@ -140,7 +144,7 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
     const e = el.querySelector('.rl-empty'); e.hidden = units.length > 0; if (!more && !units.length) e.innerHTML = '<p>No videos yet. Post one and it shows here.</p>'; };
   async function load() {
     if (only) { more = false; only.forEach((p) => addPost(p)); only = null; paint(); return; }   // a playlist: just its reels, nothing ranked after
-    if (trailers) { more = false; trailers.forEach((t) => units.push({ trailer: t, videos: [{ p: t.p || 'youtube', id: t.id, start: t.start || 0, tall: !!t.tall }] })); trailers = null; paint(); return; }   // trailers only
+    if (trailers) { more = false; trailers.forEach((t) => units.push({ trailer: t, post: t.post || null, videos: [{ p: t.p || 'youtube', id: t.id, start: t.start || 0, tall: !!t.tall }] })); trailers = null; paint(); return; }   // trailers only
     if (loading || !more || !window.apiRequest) return; loading = true;
     try {
       const r = await window.apiRequest(`/api/posts/reels${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`); cursor = r.nextCursor; more = !!cursor;
@@ -194,6 +198,8 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
     const d = e.target.closest('.rl-item'); if (!d) return; const p = d._u.post;
     const vl0 = e.target.closest('.pc-vlink, a, [data-post-act]');
     if (p && (e.target.closest('.rl-more, .rl-cmt') || (e.target.closest('.rl-text') && !vl0))) { openSheet(d); return; }   // the caption opens the post and its comments (founder 12-14)
+    if (p && signedOut() && e.target.closest('.rl-like, .rl-send, .rl-save, [data-post-act="vote"]')) {   // signed out: through sign-up, back to it done
+      location.href = joinHref(e.target.closest('.rl-like') ? `post.html?id=${p.id}&do=like` : `${location.pathname.replace(/^\//, '')}${location.search}`); return; }
     const vl = e.target.closest('.pc-vlink');
     if (vl && p) { const em = embedsOf(p).find((x) => `${x.p}:${x.id}` === vl.dataset.embKey); if (em) openLinkMenu(em, {}); return; }
     const vote = e.target.closest('[data-post-act="vote"]');
@@ -208,7 +214,7 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
     // one tap: pause or play; two quick taps: like or unlike, never a pause (founder 12-15)
     const sl = e.target.closest('.rl-slide'); if (!sl || e.target.closest('[data-vp], .vp-seek')) return;
     clearTimeout(sl._tapT);
-    if (Date.now() - (sl._t || 0) < 250) { sl._t = 0; const l = d && d._u.post && d.querySelector('.rl-like'); if (l) l.click(); return; }
+    if (Date.now() - (sl._t || 0) < 250) { sl._t = 0; const l = !signedOut() && d && d._u.post && d.querySelector('.rl-like'); if (l) l.click(); return; }
     sl._t = Date.now(); sl._tapT = setTimeout(() => tapVideo(sl), 250);
   });
   async function vote3(p, vote) { const box = vote.closest('.pc-poll'); if (box.dataset.busy) return; box.dataset.busy = '1';
@@ -226,11 +232,11 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
     sh.innerHTML = `<div class="rl-sheet" role="dialog" aria-label="The post and its comments"><div class="rl-grab" aria-hidden="true"></div>
       <div class="rl-sh-head"><b class="rl-sh-n">Comments</b><button type="button" class="rl-sh-x" aria-label="Close">${icon('x', 20)}</button></div>
       <div class="rl-sh-list">
-        <div class="rl-sh-post"><a class="rl-who dark" href="user.html?u=${encodeURIComponent(p.username)}">${avatar(p, 'sm')}<span>${escapeHtml(p.displayName || p.username)}</span></a>
+        <div class="rl-sh-post">${p.anonymous && !p.isMine ? `<span class="rl-who dark">${avatar(p, 'sm')}<span>A Herae member</span></span>` : `<a class="rl-who dark" href="user.html?u=${encodeURIComponent(p.username)}">${avatar(p, 'sm')}<span>${escapeHtml(p.displayName || p.username)}</span></a>`}
           ${p.createdAt ? `<span class="rl-c-t">${escapeHtml(formatRelative(p.createdAt))}</span>` : ''}
           ${(p.body || '').trim() ? `<p class="rl-sh-body">${html(pieces(p))}</p>` : ''}<div class="rl-poll">${renderPoll(p.poll)}</div>${renderFilm(p)}</div>
         <div class="rl-sh-cmts"><span class="rl-spin dark" aria-hidden="true"></span></div></div>
-      ${p.locked ? '<p class="rl-sh-off">Comments are turned off.</p>' : `<form class="rl-sh-form"><input type="text" maxlength="1000" placeholder="Add a comment…" aria-label="Add a comment"><button type="submit" aria-label="Post comment">${icon('send', 18)}</button></form>`}</div>`;
+      ${p.locked ? '<p class="rl-sh-off">Comments are turned off.</p>' : signedOut() ? `<a class="rl-sh-join" href="${escapeHtml(joinHref(`post.html?id=${p.id}&do=comment`))}">${icon('chat', 16)} Sign up free to comment</a>` : `<form class="rl-sh-form"><input type="text" maxlength="1000" placeholder="Add a comment…" aria-label="Add a comment"><button type="submit" aria-label="Post comment">${icon('send', 18)}</button></form>`}</div>`;
     // as on TikTok (founder 12-15): the video moves up and shrinks into the space above the comments, still playing
     el.appendChild(sh); requestAnimationFrame(() => { sh.classList.add('is-in'); d.classList.add('is-sheet'); el.classList.add('has-sheet'); });
     const rel = lockScroll(() => shut());

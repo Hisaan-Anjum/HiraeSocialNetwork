@@ -353,6 +353,8 @@ const deviceIds = () => [deviceId(), hwHash && 'h:' + hwHash].filter(Boolean);
 
 async function apiRequest(path, options = {}) {
   const auth = getAuth();
+  // signed out (a public page): a post's comments are read from the public, read-only list (founder 12-17)
+  if (!auth?.token && (!options.method || options.method === 'GET') && /^\/api\/posts\/\d+\/comments(\/\d+\/replies)?(\?|$)/.test(path)) path = path.replace('/api/posts/', '/api/public/posts/');
   const base = (auth?.serverUrl || getSavedServerUrl()).replace(/\/+$/, '');
   const headers = { 'Content-Type': 'application/json', 'X-Herae-Device': deviceIds().join(','), ...(options.headers || {}) };
   if (auth?.token) headers.Authorization = `Bearer ${auth.token}`;
@@ -400,6 +402,8 @@ async function apiRequest(path, options = {}) {
       if (now && now !== sent) return apiRequest(path, { ...options, __retried: true });
     }
     if (sent && getAuth()?.token === sent) clearAuth();
+    // a public page someone is reading signed out (the film page, 12-17): nothing to expire, they stay where they are
+    if (!sent && window.heraePublic) throw new Error('Sign in to do that.');
     window.location.href = '/index.html';
     throw new Error('Session expired — please log in again.');
   }

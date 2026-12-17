@@ -27,7 +27,7 @@ const { requireAuth, logout, getRecommendationById } = window;
 const pub = !(window.getAuth && window.getAuth()) && (/^\/film\/\d+/.test(location.pathname) || /\/movie(\.html)?$/.test(location.pathname)) && !new URLSearchParams(location.search).get('do');
 const auth = pub ? null : requireAuth();
 const contentEl = document.getElementById('content');
-if (pub) { try { sessionStorage.setItem('herae_android_pop', '1'); } catch (e) { /* private mode */ } loadPublic(); }   // someone arriving from a search gets the film, not an app sheet over it
+if (pub) { window.heraePublic = true; try { sessionStorage.setItem('herae_android_pop', '1'); } catch (e) { /* private mode */ } loadPublic(); }   // someone arriving from a search gets the film, not an app sheet over it
 
 if (auth) {
   document.getElementById('whoAmI').textContent = `logged in as ${auth.username}`;
@@ -85,8 +85,10 @@ function mountReelsRow(rec, clips, after) {
     const c = e.target.closest('.rs-card'); if (!c && !e.target.closest('.rs-all')) return;
     const k = c ? Number(c.dataset.i) : 0, order = [...clips.slice(k), ...clips.slice(0, k)];
     window.heraeSoundOn = true; window.heraeSoundChosen = true;   // a tap asked for it, with its sound
+    // each clip with its post (founder 12-17: comments on reels for everyone), from the film's public posts
+    const posts = new Map(); await Promise.all(['posts', 'reviews'].map((kd) => fetch(`/api/public/film/${encodeURIComponent(rec.id)}/posts?kind=${kd}`).then((x) => x.json()).then((r) => (r.posts || []).forEach((q) => posts.set(q.id, q))).catch(() => {})));
     const { openReels } = await import('../components/reels.js');
-    openReels(null, null, { title: 'Reels', trailers: order.map((x) => ({ id: x.id, p: x.p, tall: x.tall, start: x.start || 0, label: 'Clip', caption: x.caption, film: filmOf(rec) })) });
+    openReels(null, null, { title: 'Reels', trailers: order.map((x) => ({ id: x.id, p: x.p, tall: x.tall, start: x.start || 0, label: 'Clip', caption: x.caption, post: posts.get(x.post) || null, film: filmOf(rec) })) });
   });
   return sec;
 }
@@ -200,12 +202,14 @@ async function loadPublic() {
     attachPlayers(l); };
   const gate = (e) => { const card = e.target.closest('.post-card'); if (!card) return;
     if (e.target.closest('[data-vp], .vp-seek, .pc-nav, .pc-slide, a[href]')) return;   // videos, the carousel and links work as they are
+    if (e.target.closest('.comment-toggle-btn, .comments-more, .comments-sort, .replies-more')) return;   // reading the comments is open to all (founder 12-17)
     const ctl = e.target.closest('button, input, textarea, select, label, [role="button"]'); if (!ctl) return;
     e.preventDefault(); e.stopPropagation(); if (e.type === 'focusin') ctl.blur();
     const pid = card.dataset.postId, act = ctl.closest('.like-btn') ? 'like' : /comment/.test(ctl.className + ' ' + (ctl.parentElement ? ctl.parentElement.className : '')) ? 'comment' : null;
     location.href = `/signup.html?next=${encodeURIComponent(act ? `post.html?id=${pid}&do=${act}` : `movie.html?id=${rec.id}#reviews`)}`; };
   rv.querySelectorAll('.frs-list').forEach((l) => { l.addEventListener('click', gate, true); l.addEventListener('focusin', gate, true);
     l.addEventListener('click', (x) => { if (x.target.closest('[data-vp], .vp-seek, .pc-nav')) return; const sl = x.target.closest('.pc-slide'); if (sl) tapVideo(sl); }); });
+  attachReactionHandlers(rv);   // the comments open read only (the public list); writing goes through the gate above
   loadKind('reviews');
   rv.querySelector('.frs-tabs').addEventListener('click', (e) => { const b = e.target.closest('.frs-tab'); if (!b) return;
     rv.querySelectorAll('.frs-tab').forEach((t) => { const on = t === b; t.classList.toggle('is-on', on); t.setAttribute('aria-selected', on); });
