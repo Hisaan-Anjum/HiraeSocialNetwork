@@ -209,6 +209,9 @@
   .c-post-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #fff; filter: drop-shadow(0 2px 8px rgba(0,0,0,.5)); }
   .c-post-reel { position: absolute; left: 12px; bottom: 12px; width: 26px; height: 26px; border-radius: 7px; background: #fff; color: #111; display: grid; place-items: center; }
   .c-post-text { display: block; padding: 0 14px 14px; font-size: 14.5px; line-height: 1.4; }
+  .c-post-tile { background: linear-gradient(160deg, var(--h-brand, #d6246e), #5b2bd1); color: #fff; } .c-post-tile.is-facebook { background: linear-gradient(160deg, #1877f2, #5b2bd1); } .c-post-tile.is-tiktok { background: linear-gradient(160deg, #111, #2a1530 55%, #d6246e); }
+  .c-post-words { position: absolute; left: 14px; right: 14px; top: 18px; font-size: 16px; font-weight: 700; line-height: 1.3; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; text-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  .c-post-badge { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 4px 12px; border-radius: 999px; background: rgba(0,0,0,.35); font-size: 12.5px; font-weight: 700; white-space: nowrap; }
   .c-post-skel { display: block; aspect-ratio: 9 / 16; max-height: 410px; background: linear-gradient(100deg, rgba(0,0,0,.06) 40%, rgba(0,0,0,.12) 50%, rgba(0,0,0,.06) 60%); background-size: 200% 100%; animation: c-skel 1.2s linear infinite; }
   @keyframes c-skel { to { background-position: -200% 0; } } .c-post.is-gone { padding: 14px; } .c-post-gone { font-size: 14px; opacity: .75; }
   .c-media { padding: 4px !important; overflow: hidden; }
@@ -255,6 +258,7 @@
   .c-ico svg { width: 20px; height: 20px; }
   /* inside a conversation on a phone the bottom tabs give their space to the chat */
   @media (max-width: 640px) { body.in-thread .s-tabs { display: none; } body.in-thread .c-view { min-height: calc(100dvh - 72px); } }
+  @media (min-width: 641px) { body.in-thread .s-tabs { position: static; } }   /* laptop: in a chat the tabs scroll away; stuck, the chat's own header sat over them (founder 12-17) */
   .row-main { flex: 1; min-width: 0; }
   .row-main strong { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tap-row { cursor: pointer; }
@@ -995,6 +999,10 @@
           // the author in a strip above the picture, as Instagram does (over it, they clashed with words in the picture)
           if (thumb) { card.classList.add('has-media'); card.append(head, el('span', { class: 'c-post-media' }, el('img', { class: 'c-post-img', src: thumb, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }),
             isVideo ? el('span', { class: 'c-post-play', 'aria-hidden': 'true' }, ic('play', 30)) : null)); }
+          // a TikTok / Facebook video has no picture we may show (founder 12-17: "fix this for fb and tiktok"): a video tile in Herae's colours with its words, as the Reels row has
+          else if (isVideo) { const emb = (p.embeds || []).find((e) => e.p === 'tiktok' || e.p === 'facebook') || {}, words = (p.body || '').replace(/https?:\/\/\S+/g, '').trim().slice(0, 120);
+            card.classList.add('has-media'); card.append(head, el('span', { class: `c-post-media c-post-tile is-${emb.p || 'video'}` }, el('span', { class: 'c-post-words' }, words || (emb.p === 'tiktok' ? 'TikTok' : 'Facebook video')),
+              el('span', { class: 'c-post-play', 'aria-hidden': 'true' }, ic('play', 30)), el('span', { class: 'c-post-badge' }, emb.p === 'tiktok' ? 'TikTok' : emb.tall ? 'Facebook Reel' : 'Facebook video'))); }
           else { card.append(head, el('span', { class: 'c-post-text' }, (p.body || '').replace(/https?:\/\/\S+/g, '').trim().slice(0, 160) || (p.film && p.film.title) || 'A post on Herae')); }
         });
         return wrap;
