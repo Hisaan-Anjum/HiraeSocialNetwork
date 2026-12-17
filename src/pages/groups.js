@@ -21,11 +21,11 @@ const pub = !(window.getAuth && window.getAuth());
 if (pub) window.heraePublic = true;
 const auth = pub ? null : requireAuth();
 const root = document.getElementById('groupsRoot');
-const slug = (new URLSearchParams(location.search).get('g') || '').toLowerCase().slice(0, 64);
+const slug = (new URLSearchParams(location.search).get('g') || (/^\/g\/([a-z0-9-]{1,80})/.exec(location.pathname) || [])[1] || '').toLowerCase().slice(0, 64);   // /g/<slug>: the public address
 const linkToken = (new URLSearchParams(location.search).get('t') || '').slice(0, 64);   // the group's link (unlisted/private)
 // Pages (founder 12-06: "allow people to create pages too") share this page: pages.html is the same screens for a
 // community of kind 'page' — always public, followed rather than joined, its managers post as it.
-const KIND = /pages\.html$/.test(location.pathname) ? 'page' : 'group';
+const KIND = /pages\.html$/.test(location.pathname) || window.heraeGroupKind === 'page' ? 'page' : 'group';
 const W = KIND === 'page'
   ? { file: 'pages.html', title: 'Pages', sub: 'Pages for film clubs, cinemas, creators and fans. Follow the ones you love; their posts come to your feed.',
       start: 'Create a page', create: 'Create page', yours: 'Pages you follow', forYou: 'Pages for you', noun: 'page', join: 'Follow', joined: 'Following',
@@ -529,12 +529,15 @@ async function onGroupClick(e, g) {
   }
 }
 
+// a group's picture that won't load: its letter, never a broken image
+root.addEventListener('error', (e) => { const i = e.target; if (i.tagName !== 'IMG') return; const m = i.closest('.gr-avatar, .gr-mark, .pc-page-mark, .pymk-mark'); if (!m) return;
+  const name = (m.closest('.ph-group, .gr-card, .post-card, .pymk') || document).querySelector('.ph-name, .gr-name, b, .user-link'); const l = document.createElement('span'); l.textContent = ((name && name.textContent) || '?').trim().charAt(0).toUpperCase(); m.classList.remove('has-logo'); i.replaceWith(l); }, true);   // the same as a group without a picture
 if (pub) mountPublic();
 if (auth || pub) (slug ? renderGroup() : renderIndex()).catch(() => { root.innerHTML = '<p class="h-empty">Something went wrong. Reload the page.</p>'; });
 
 function mountPublic() {
   try { sessionStorage.setItem('herae_android_pop', '1'); } catch (e) { /* private mode */ }   // someone from a search gets the group, not an app sheet
-  const here = () => { const q = new URLSearchParams(location.search); ['in', 'joined', 'party'].forEach((k) => q.delete(k)); const s2 = q.toString(); return `${W.file}${s2 ? `?${s2}` : ''}`; };
+  const here = () => { const q = new URLSearchParams(location.search); ['in', 'joined', 'party'].forEach((k) => q.delete(k)); if (slug && !q.has('g')) q.set('g', slug); const s2 = q.toString(); return `${W.file}${s2 ? `?${s2}` : ''}`; };
   const join = (next) => `/signup.html?next=${encodeURIComponent(next)}`;
   document.querySelector('.s-tabs')?.remove();
   const top = document.createElement('header'); top.className = 'pub-top';

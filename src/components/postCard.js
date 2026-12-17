@@ -301,7 +301,7 @@ export function renderPostCard(post, opts) {   // opts.focus: a comment's id, sh
   // Like Facebook (founder 12-11): a Page's or group's post leads with its logo and name, the person who posted it small on
   // the logo's corner and named underneath. Inside the group itself the person leads, as everyone there knows the group.
   const g = post.group; const gHref = g ? `${pagePost ? 'pages' : 'groups'}.html?g=${encodeURIComponent(g.slug)}` : '';
-  const led = !!g && (pagePost || !(location.pathname.endsWith('/groups.html') && new URLSearchParams(location.search).get('g') === g.slug));
+  const led = !!g && (pagePost || !((location.pathname.endsWith('/groups.html') && new URLSearchParams(location.search).get('g') === g.slug) || location.pathname === `/g/${g.slug}`));   // /g/<slug>: its public address
   const person = { username: post.username, avatarUrl: post.avatarUrl };
   const anon = !!post.anonymous && !post.isMine;   // an anonymous review (founder 12-17): no name, picture or profile for anyone else
   return `
