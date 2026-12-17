@@ -86,7 +86,7 @@ function playIn(ig) {
   const at = slideAt(ig.querySelector('.pc-track'));
   ig.querySelectorAll('.pc-slide').forEach((sl, k) => { const v = sl.querySelector('video, herae-embed'); if (!v) return;
     if (document.fullscreenElement === sl) return;
-    if (ig._vis && k === at && !document.querySelector('.rl')) { if (sl._held || sl._scrub || (navigator.connection && navigator.connection.saveData)) return; v.preload = 'auto'; v.muted = !sl._sound; paintSound(sl); v.play().catch(() => {}); }   // the feed plays silent, as Instagram's (founder 12-15); its sound button, or Reels, for sound
+    if (ig._vis && k === at && !document.querySelector('.rl')) { if (sl._held || sl._scrub || (navigator.connection && navigator.connection.saveData)) return; v.preload = 'auto'; v.muted = !window.heraeSoundOn; paintSound(sl);   /* one choice for every post and reel (founder 12-17: "I have to unmute every one") */ v.play().catch(() => {}); }   // the feed plays silent, as Instagram's (founder 12-15); its sound button, or Reels, for sound
     // on a good line a carousel's linked videos either side load too, and wait on their first frame: a swipe starts one at once,
     // from its start (founder 12-16: fast, never a second missed)
     else if (ig._vis && Math.abs(k - at) === 1 && v.tagName === 'HERAE-EMBED' && /^(youtube|facebook)$/.test(v.dataset.p) && document.documentElement.classList.contains('emb-hq') && !document.querySelector('.rl')) {
@@ -95,16 +95,18 @@ function playIn(ig) {
       else { const track = ig.querySelector('.pc-track'), away = () => !(ig._vis && slideAt(track) === k); warmUp(v, away); if (v._warmDone && !v.paused && away()) v.pause(); } }
     else { v.pause(); sl._held = false; sl.classList.remove('is-held'); if (ig._vis && Math.abs(k - at) === 1) v.preload = 'auto'; } });   // the slides either side ready for a swipe
 }
+// of the posts at least half on screen — in every list on the page, one choice for all (12-17: two lists each played their own) — the
+// one nearest the middle plays: never two at once
+const onScreen = new Set(); let front = null, due = 0, pageWide = false;
 function mediaBehaviour(container) {
-  // of the posts at least half on screen, the one nearest the middle plays: never two at once
-  const onScreen = new Set(); let front = null, due = 0;
   const choose = () => { due = 0; let best = null, far = Infinity;
     for (const ig of onScreen) { if (!ig.isConnected) { onScreen.delete(ig); continue; } if (!ig.querySelector('video, herae-embed')) continue; const r = ig.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - innerHeight / 2); if (d < far) { far = d; best = ig; } }
     if (best === front) return; if (front) { front._vis = false; playIn(front); } front = best; if (best) { best._vis = true; playIn(best); } };
   const soonChoose = () => { if (!due) due = requestAnimationFrame(choose); };
   const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { es.forEach((en) => { if (en.isIntersecting) onScreen.add(en.target); else onScreen.delete(en.target); }); soonChoose(); }, { threshold: 0.5 }) : null;
-  addEventListener('scroll', () => { if (onScreen.size > 1) soonChoose(); }, { passive: true });
-  document.addEventListener('visibilitychange', () => { if (front) { front._vis = !document.hidden; playIn(front); } });
+  if (!pageWide) { pageWide = true;
+    addEventListener('scroll', () => { if (onScreen.size > 1) soonChoose(); }, { passive: true });
+    document.addEventListener('visibilitychange', () => { if (front) { front._vis = !document.hidden; playIn(front); } }); }
   // full screen on a post's video: Reels from that video (founder 12-14); caught before the player's own full screen
   container.addEventListener('click', (e) => {
     const b = e.target.closest('[data-vp="full"]'); const card = b && b.closest('.post-card'); if (!card) return;
@@ -208,18 +210,47 @@ export function renderFilm(post) {
         ${post.film.id ? `<span class="pc-film-go" role="button" tabindex="0" data-post-act="watch">${icon('play', 14)} Watch together</span>` : `<span class="pc-film-go">${icon('chat', 14)} Reviews</span>`}
       </a>${post.film.id ? rateRow(post.film) : ''}`;
 }
-/** The small "Rate it" under a linked film (founder 12-15): your stars, one tap to set them (POST /api/posts/film-rate). */
-const rateRow = (f) => `<div class="pc-rate" data-rate-film="${Number(f.id)}"><span>${f.myRating ? 'Your rating' : 'Rate it'}</span>${[1, 2, 3, 4, 5].map((k) =>
-  `<button type="button" data-rate="${k}" class="${f.myRating >= k ? 'on' : ''}" aria-label="${k} star${k > 1 ? 's' : ''}">${f.myRating >= k ? '★' : '☆'}</button>`).join('')}</div>`;
+/** The small "Rate it" under a linked film (founder 12-15), and a few words with it (founder 12-17: "a small box for a tiny review …
+ *  wherever the same film is, your review and rating, edited or deleted"). Stars save at once; the words are an invitation, never a
+ *  step (no keyboard pops up). After that, the same film anywhere shows your card: stars, your words, edit, delete. */
+const filmRate = new Map();   // film id → { rating, review } as this person left it (every copy on the page agrees)
+const stars = (n, cls = '') => [1, 2, 3, 4, 5].map((k) => `<button type="button" data-rate="${k}" class="${n >= k ? 'on' : ''}${cls}" aria-label="${k} star${k > 1 ? 's' : ''}">${n >= k ? '★' : '☆'}</button>`).join('');
+function rateInner(st, mode, draft) {
+  if (!st || !st.rating) return `<div class="pc-rate-ask"><span>Rate it</span>${stars(0)}</div>`;
+  if (mode === 'edit') return `<div class="pc-rate-ask"><span>Your rating</span>${stars(draft ? draft.rating : st.rating)}</div>
+    <div class="pc-rv-edit"><textarea class="pc-rv-text" rows="2" maxlength="500" placeholder="What did you think? (optional)" aria-label="A few words about it">${escapeHtml(draft ? draft.review : st.review || '')}</textarea>
+      <div class="pc-rv-acts"><button type="button" class="pc-rv-quiet" data-rv="${st.review || st.saved ? 'cancel' : 'skip'}">${st.review || st.saved ? 'Cancel' : 'Skip'}</button><button type="button" class="pc-rv-save" data-rv="save">Save</button></div></div>`;
+  if (mode === 'del') return `<div class="pc-rv-card is-del"><span>Delete your rating${st.review ? ' and review' : ''}?</span><div class="pc-rv-acts"><button type="button" class="pc-rv-quiet" data-rv="keep">Keep</button><button type="button" class="pc-rv-danger" data-rv="del-yes">Delete</button></div></div>`;
+  return `<div class="pc-rv-card"><div class="pc-rv-head"><span class="pc-rv-stars" aria-label="${st.rating} of 5 stars">${'★'.repeat(st.rating)}<i>${'★'.repeat(5 - st.rating)}</i></span><b>Your review</b>
+      <button type="button" class="pc-rv-ico" data-rv="edit" aria-label="Edit your review">${icon('edit', 15)}</button><button type="button" class="pc-rv-ico" data-rv="del" aria-label="Delete your review">${icon('trash', 15)}</button></div>
+    ${st.review ? `<p class="pc-rv-words">${escapeHtml(st.review)}</p>` : '<button type="button" class="pc-rv-add" data-rv="edit">Add a few words</button>'}</div>`;
+}
+const rateRow = (f) => { const id = Number(f.id); if (!filmRate.has(id) && f.myRating) filmRate.set(id, { rating: f.myRating, review: f.myReview || '', saved: true });
+  return `<div class="pc-rate" data-rate-film="${id}">${rateInner(filmRate.get(id), 'mine')}</div>`; };
+const paintAll = (id, mode = 'mine', except = null) => document.querySelectorAll(`.pc-rate[data-rate-film="${id}"]`).forEach((r) => { if (r !== except) r.innerHTML = rateInner(filmRate.get(id), mode); });
 document.addEventListener('click', async (e) => {
-  const b = e.target.closest && e.target.closest('.pc-rate [data-rate]'); if (!b) return; e.preventDefault(); e.stopPropagation();
-  const row = b.closest('.pc-rate'), k = Number(b.dataset.rate), id = Number(row.dataset.rateFilm); if (row.dataset.busy) return; row.dataset.busy = '1';
-  const paint = (n) => { row.querySelectorAll('[data-rate]').forEach((x) => { const on = Number(x.dataset.rate) <= n; x.classList.toggle('on', on); x.textContent = on ? '★' : '☆'; }); row.querySelector('span').textContent = n ? 'Your rating' : 'Rate it'; };
-  const was = row.querySelectorAll('[data-rate].on').length; paint(k);
-  try { await window.apiRequest('/api/posts/film-rate', { method: 'POST', body: JSON.stringify({ titleId: id, rating: k }) });
-    document.querySelectorAll(`.pc-rate[data-rate-film="${id}"]`).forEach((r) => { if (r !== row) { r.querySelectorAll('[data-rate]').forEach((x) => { const on = Number(x.dataset.rate) <= k; x.classList.toggle('on', on); x.textContent = on ? '★' : '☆'; }); r.querySelector('span').textContent = 'Your rating'; } });
-  } catch (x) { paint(was); } finally { delete row.dataset.busy; }
+  const row = e.target.closest && e.target.closest('.pc-rate'); if (!row) return;
+  const b = e.target.closest('[data-rate], [data-rv]'); e.stopPropagation(); if (!b) return; e.preventDefault();   // inside the box: never the post's own tap
+  const id = Number(row.dataset.rateFilm), st = filmRate.get(id); if (row.dataset.busy) return;
+  const save = async (body) => { row.dataset.busy = '1'; try { return await window.apiRequest('/api/posts/film-rate', { method: 'POST', body: JSON.stringify({ titleId: id, ...body }) }); } finally { delete row.dataset.busy; } };
+  const draft = () => ({ rating: row.querySelectorAll('[data-rate].on').length, review: (row.querySelector('.pc-rv-text') || {}).value || '' });
+  if (b.dataset.rate) { const k = Number(b.dataset.rate);
+    if (row.querySelector('.pc-rv-edit')) { row.querySelectorAll('[data-rate]').forEach((x) => { const on = Number(x.dataset.rate) <= k; x.classList.toggle('on', on); x.textContent = on ? '★' : '☆'; }); return; }   // editing: stars change with Save
+    const before = st ? { ...st } : null; filmRate.set(id, { rating: k, review: st ? st.review : '', saved: !!(st && st.saved) });
+    row.innerHTML = rateInner(filmRate.get(id), 'edit'); paintAll(id, 'mine', row); row.querySelector('.pc-rv-edit').classList.add('is-in');
+    try { await save({ rating: k }); } catch (x) { if (before) filmRate.set(id, before); else filmRate.delete(id); paintAll(id); } return; }
+  const act = b.dataset.rv;
+  if (act === 'edit') { row.innerHTML = rateInner(st, 'edit'); const t = row.querySelector('.pc-rv-text'); row.querySelector('.pc-rv-edit').classList.add('is-in'); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } return; }
+  if (act === 'skip' || act === 'cancel' || act === 'keep') { if (st) st.saved = true; row.innerHTML = rateInner(st, 'mine'); return; }
+  if (act === 'del') { row.innerHTML = rateInner(st, 'del'); return; }
+  if (act === 'save') { const d = draft(); if (!d.rating) return; b.disabled = true;
+    try { await save({ rating: d.rating, review: d.review.trim() }); filmRate.set(id, { rating: d.rating, review: d.review.trim(), saved: true }); paintAll(id); }
+    catch (x) { b.disabled = false; const n = row.querySelector('.pc-rv-note') || row.querySelector('.pc-rv-edit').appendChild(Object.assign(document.createElement('p'), { className: 'pc-rv-note' })); n.textContent = x.message || 'That didn’t save. Try again.'; } return; }
+  if (act === 'del-yes') { row.dataset.busy = '1';
+    try { await window.apiRequest(`/api/posts/film-rate/${id}`, { method: 'DELETE' }); filmRate.delete(id); paintAll(id); } catch (x) { row.innerHTML = rateInner(st, 'mine'); } finally { delete row.dataset.busy; } }
 }, true);
+// Ctrl / ⌘ + Enter saves the words
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target.classList && e.target.classList.contains('pc-rv-text')) { const s2 = e.target.closest('.pc-rate').querySelector('[data-rv="save"]'); if (s2) s2.click(); } });
 function filmHref(film) { return film.id ? `movie.html?id=${film.id}` : `movie.html?title=${encodeURIComponent(film.title)}`; }
 
 // a post is where people meet (COMMUNITY-PLAN: connect): one tap to ask its author to be friends

@@ -20,7 +20,7 @@ export function paintSound(slide) {
   b.innerHTML = SPK(on); b.setAttribute('aria-label', on ? 'Mute' : 'Sound on');
 }
 function sound(on) {   // one choice for every video on the page (the nights' clips share it: window.heraeSoundOn)
-  window.heraeSoundOn = on;
+  window.heraeSoundOn = on; window.heraeSoundChosen = true;   // chosen: Reels opened from here keep it, and so does the feed after (founder 12-17)
   document.querySelectorAll('.pc-slide.is-video').forEach((sl) => { sl._sound = on; const v = videoOf(sl), ig = sl.closest('.pc-ig');
     // a feed clip loading silently ahead keeps quiet (12-16: it played a second sound, and the browser paused it); it gets the sound when it's reached
     // a reel: only the one on screen (the next one warming up off screen takes the choice when it starts, reels.js)

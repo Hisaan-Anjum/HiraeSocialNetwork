@@ -128,7 +128,7 @@ class HeraeEmbed extends HTMLElement {
   get paused() { return this._paused; }
   get muted() { return this._muted; }
   set muted(v) {
-    this._muted = !!v; this._unmuteOnPlay = false; if (!this._ready || this._sentMute === this._muted) return;   // not ready: sent once it is; no change: no command (each one shows YouTube's controls on a phone)
+    this._muted = !!v; this._unmuteOnPlay = false; this._soundAt = Date.now(); if (!this._ready || this._sentMute === this._muted) return;   // not ready: sent once it is; no change: no command (each one shows YouTube's controls on a phone)
     if (!v && this._paused && /^(youtube|facebook)$/.test(this._e.p)) { this._unmuteOnPlay = true; return; }   // paused: its sound comes the moment it plays (_state, 12-16)
     this._sentMute = this._muted; this._cmd(v ? 'mute' : 'unmute');
     // unmuting a playing video: the browser (or Facebook) may pause it: _state plays it again, or silent if it won't. Never a play
@@ -236,9 +236,10 @@ class HeraeEmbed extends HTMLElement {
     if (this._want !== this._sentWant) { this._sentWant = this._want; this._cmd(this._want); }   // only a change is sent (each command shows a phone player's controls)
     // a browser won't start a video WITH sound unless it was tapped: then it starts muted, as Instagram does (one tap for sound)
     // (still loading — buffering — is not a refusal: it waits, up to ~6 s)
-    clearTimeout(this._mt); if (this._want === 'play' && !this._muted && !this._unmuteOnPlay) { let tries = 0; const check = () => {
+    clearTimeout(this._mt); if (this._want === 'play' && !this._muted && !this._unmuteOnPlay) { let tries = 0, again = 0; const check = () => {
       if (this._want !== 'play' || !this._paused || this._muted) return;
       if (this._lastState === 3 && tries++ < 3) { this._mt = setTimeout(check, 1500); return; }
+      if (!again++) { this._sentWant = null; this._cmd('play'); this._mt = setTimeout(check, 1500); return; }   // slow to resume isn't a refusal: asked once more (12-17: it muted a video that was only slow)
       this._muted = true; this._sentMute = true; this._cmd('mute'); this._cmd('play'); this._fire('volumechange'); };
       this._mt = setTimeout(check, 1500); }
   }
@@ -282,7 +283,9 @@ class HeraeEmbed extends HTMLElement {
       if (i) {
         if ('playerState' in i) this._state(num(i.playerState, -9));
         if ('videoLoadedFraction' in i) { this._frac = Math.min(1, Math.max(0, num(i.videoLoadedFraction))); this._fire('progress'); }
-        if ('muted' in i) this._muted = !!i.muted;
+        // YouTube's own word on sound, except while Herae's choice is on its way (12-17: a video starting with sound on reported "muted" before
+        // the deferred unmute went, and that report silenced every post after the first — "I have to unmute every one")
+        if ('muted' in i && !this._unmuteOnPlay && Date.now() - (this._soundAt || 0) > 1500 && !!i.muted !== this._muted) { this._muted = !!i.muted; this._fire('volumechange'); }
         this._time('currentTime' in i ? num(i.currentTime, NaN) : NaN, 'duration' in i ? num(i.duration, NaN) : NaN);
       }
       return;

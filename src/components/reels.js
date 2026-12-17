@@ -75,9 +75,9 @@ const reportWatch = (w) => { if (!w || !w.id || !window.apiRequest || w.max < 30
 /** Open Reels at this post's video (key: the media url or "platform:id" of the one tapped), or at the top of the ranking. */
 export function openReels(start = null, key = null, { list: only = null, at: moment = 0, moment: night = null, onClose = null } = {}) {   // night: a video moment to start at (its viewer, tapped again); onClose: what to put back
   let startAt = Number(moment) > 0 ? Number(moment) : 0;   // full screen from a post: its moment
+  if (document.querySelector('.rl')) return;   // already open: a second call must not touch Reels' own videos (12-17: it paused the reel on screen)
   document.querySelectorAll('video, herae-embed').forEach((x) => x.pause());   // nothing under Reels plays (founder 12-15; 12-17: a film page's trailer, the Reels row too)   // only: a playlist's posts, in order (Play all)
-  if (document.querySelector('.rl')) return;
-  window.heraeSoundOn = true;   // reels play with sound, as TikTok does (opening them was a tap)
+  if (!window.heraeSoundChosen) window.heraeSoundOn = true;   // the sound they chose in the posts carries in (founder 12-17); never chosen: reels play with sound, as TikTok does (opening them was a tap)
   const units = [], seen = new Set();   // a unit: a post (one or more videos) or a night's moment
   const addPost = (post, from = null) => { if (!post || seen.has(post.id)) return; seen.add(post.id); let v = videosOf(post);
     if (from) { const k = v.findIndex((m) => keyOf(m) === from); if (k > 0) v = [...v.slice(k), ...v.slice(0, k)]; }

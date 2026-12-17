@@ -4655,9 +4655,27 @@ herae-embed[data-p="tiktok"] iframe { top: -240px; height: calc(100% + 480px); }
 .rl .rl-sheet .pc-opt i { background: rgba(214, 31, 105, .14); } .rl .rl-sheet .pc-poll-n { color: var(--muted, #6b6475); } .rl .rl-sheet .rl-sh-body { color: var(--ink, #1a1020); text-shadow: none; }
 .rl-grab, .rl-sh-head { touch-action: none; cursor: grab; } .rl-grab { padding: 10px 0; margin: -10px auto 0; background-clip: content-box; }
 /* the small "Rate it" under a linked film (founder 12-15) */
-.pc-rate { display: flex; align-items: center; gap: 2px; margin: 6px 2px 0; font-size: 12.5px; color: var(--muted, #6b6475); }
-.pc-rate span { margin-right: 6px; font-weight: 600; } .pc-rate button { border: 0; background: none; padding: 2px 3px; font-size: 17px; line-height: 1; color: #c9c3cf; cursor: pointer; }
-.pc-rate button.on { color: #f59e0b; } .pc-rate button:hover { transform: scale(1.12); }
+/* the small "Rate it" and your review (postCard.js rateInner, founder 12-17): quiet until it's yours, then a soft card that's clearly you */
+.pc-rate { margin: 6px 2px 0; font-size: 12.5px; color: var(--muted, #6b6475); }
+.pc-rate-ask { display: flex; align-items: center; gap: 2px; } .pc-rate-ask span { margin-right: 6px; font-weight: 600; }
+.pc-rate [data-rate] { border: 0; background: none; padding: 2px 3px; font-size: 17px; line-height: 1; color: #c9c3cf; cursor: pointer; transition: transform .12s; }
+.pc-rate [data-rate].on { color: #f59e0b; } .pc-rate [data-rate]:hover { transform: scale(1.15); } .pc-rate [data-rate]:active { transform: scale(.92); }
+.pc-rv-edit { display: grid; gap: 8px; margin-top: 8px; } .pc-rv-edit.is-in { animation: pc-rv-in .22s cubic-bezier(.2, .8, .2, 1); }
+@keyframes pc-rv-in { from { opacity: 0; transform: translateY(-4px); } }
+.pc-rv-text { width: 100%; box-sizing: border-box; min-height: 44px; max-height: 140px; resize: vertical; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border, #e5e0e8); background: var(--field, #f7f6f8); color: var(--ink, #1a1020); font: inherit; font-size: 14px; line-height: 1.4; field-sizing: content; }
+.pc-rv-text:focus { outline: none; border-color: rgba(214, 31, 105, .45); box-shadow: 0 0 0 3px rgba(214, 31, 105, .12); background: var(--card, #fff); }
+.pc-rv-acts { display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
+.pc-rv-save, .pc-rv-danger { border: 0; border-radius: 999px; padding: 7px 16px; font: inherit; font-size: 13px; font-weight: 700; color: #fff; background: #d61f69; cursor: pointer; } .pc-rv-danger { background: #c0262d; } .pc-rv-save:disabled { opacity: .6; }
+.pc-rv-quiet { border: 0; background: none; padding: 7px 10px; font: inherit; font-size: 13px; font-weight: 600; color: var(--muted, #6b6475); cursor: pointer; border-radius: 999px; } .pc-rv-quiet:hover { background: var(--field, #f4f4f5); }
+.pc-rv-card { margin-top: 2px; padding: 9px 10px 9px 12px; border-radius: 14px; background: linear-gradient(180deg, rgba(245, 158, 11, .07), rgba(214, 31, 105, .04)); border: 1px solid rgba(245, 158, 11, .18); animation: pc-rv-in .22s ease; }
+.pc-rv-card.is-del { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--ink, #1a1020); font-weight: 600; background: rgba(192, 38, 45, .05); border-color: rgba(192, 38, 45, .18); }
+.pc-rv-head { display: flex; align-items: center; gap: 8px; } .pc-rv-head b { flex: 1; font-size: 12.5px; font-weight: 700; color: var(--ink, #1a1020); }
+.pc-rv-stars { color: #f59e0b; font-size: 14px; letter-spacing: 1px; } .pc-rv-stars i { font-style: normal; color: rgba(160, 150, 170, .35); }
+.pc-rv-ico { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--muted, #6b6475); cursor: pointer; } .pc-rv-ico:hover { background: rgba(0, 0, 0, .05); color: var(--ink, #1a1020); }
+.pc-rv-words { margin: 4px 0 1px; font-size: 13.5px; line-height: 1.45; color: var(--ink, #1a1020); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: pre-line; }
+.pc-rv-add { border: 0; background: none; padding: 4px 0 1px; font: inherit; font-size: 13px; font-weight: 600; color: var(--accent, #d61f69); cursor: pointer; }
+.pc-rv-note { margin: 0; font-size: 12.5px; color: #c0262d; }
+html[data-theme="dark"] .pc-rv-ico:hover { background: rgba(255, 255, 255, .08); }
 /* posts (founder 12-15): no full screen (one tap opens Reels) and no pause sign over a video as it starts */
 .post-card [data-vp="full"] { display: none; } .post-card herae-embed.is-shield::after { display: none; }
 /* a profile's filter (founder 12-15) */

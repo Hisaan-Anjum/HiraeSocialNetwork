@@ -1124,6 +1124,12 @@ function saveWatchProfile(changes) {
 document.addEventListener('playing', function (e) {
   var v = e.target, warming = function (x) { return x._warm && !x._warmDone; };
   if (!v || (v.tagName !== 'VIDEO' && v.tagName !== 'HERAE-EMBED') || warming(v)) return;
+  // a late "playing" from a video Herae just stopped is not a start (12-17: it paused the reel or slide actually on screen)
+  if (v.tagName === 'HERAE-EMBED' && v._want !== 'play') return;
+  // one starting where it can't be watched — mostly off screen, or under Reels — is the one that stops (12-17: a post below started and
+  // stopped the one being watched)
+  var r = v.getBoundingClientRect(), seen = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+  if ((document.querySelector('.rl') && !v.closest('.rl')) || (r.height > 0 && seen < r.height * 0.5)) { v.pause(); return; }
   document.querySelectorAll('video, herae-embed').forEach(function (o) {
     if (o !== v && !warming(o) && (o.tagName === 'HERAE-EMBED' ? o._want === 'play' || !o.paused : !o.paused)) o.pause();
   });
