@@ -113,6 +113,8 @@ function mediaBehaviour(container) {
     const em = sl && sl.dataset.embKey ? sl.dataset.embKey : null; const k = em || (post.media || [])[Number(sl && sl.dataset.postPhoto)]?.url;
     openReels(post, k, { at: v ? v.currentTime : 0 });   // carries on from where the post was (founder 12-15)
   }, true);
+  // a touch, a key or a scroll inside a post that isn't on its video: they're reading or writing there (the 'ended' rule below)
+  for (const t of ['pointerdown', 'keydown', 'input', 'wheel']) container.addEventListener(t, (e) => { const cd = e.target.closest && e.target.closest('.post-card'); if (cd && !e.target.closest('.pc-slide')) cd._touchedAt = Date.now(); }, { capture: true, passive: true });
   attachPlayers(container);
   // a linked video its platform won't play (private, deleted, not allowed here): its slide goes, its name says so (founder 12-14)
   container.addEventListener('error', (e) => {
@@ -129,6 +131,11 @@ function mediaBehaviour(container) {
   // a video that finished: the next slide, or the next post (founder 12-14: "when a video finishes, focus on the next post")
   container.addEventListener('ended', (e) => {
     const sl = e.target.closest && e.target.closest('.pc-slide'); if (!sl || document.fullscreenElement) return;
+    // only while they're just scrolling (founder 12-17): reading its comments or its words, typing, a menu or sheet open — it stays
+    const cd = sl.closest('.post-card'), ae = document.activeElement;
+    if (cd && (Date.now() - (cd._touchedAt || 0) < 15000 || [...cd.querySelectorAll('.comments-block')].some((b) => b.style.display === 'block')
+      || (ae && ae !== document.body && cd.contains(ae) && !ae.closest('.pc-slide')) || String(getSelection() || '').trim()
+      || document.querySelector('.rl, .modal-overlay, dialog[open], .ss2-wrap, .pf-wrap'))) return;
     const next = sl.nextElementSibling;
     if (next) { sl.parentElement.scrollTo({ left: next.offsetLeft, behavior: 'smooth' }); return; }
     const card = sl.closest('.post-card'); let n = card && card.nextElementSibling;
