@@ -4754,3 +4754,13 @@ html.emb-hq herae-embed[data-p="youtube"]:not([data-tall="1"]) iframe { width: 2
 
 /* a group just joined from its public page (groups.js ?joined=1): the Joined button glows once */
 .gr-flash { animation: gr-flash 1.6s ease-out 2; } @keyframes gr-flash { 0%, 100% { box-shadow: 0 0 0 0 rgba(214, 31, 105, 0); } 30% { box-shadow: 0 0 0 6px rgba(214, 31, 105, .35); } }
+
+/* the film page signed out (movie.js loadPublic, founder 12-17): the app's view, read-only, every action through sign-in */
+.film-pre{max-width:760px;margin:0 auto;padding:16px}
+.pub-sec,.film-reviews-sec{margin:22px 12px}.pub-where{display:grid;gap:8px}.pub-where a{display:flex;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--border,#ececf0);color:var(--ink,#1a1020);font-weight:700;text-decoration:none}
+.pub-where span{font-weight:500;font-size:13px;color:var(--muted,#6b6475)}.pub-avg{margin:0 0 10px;font-weight:600}
+.pub-rev{padding:12px 14px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--border,#ececf0);margin-bottom:8px}.pub-rev p{margin:4px 0;line-height:1.5}.pub-rev span{font-size:12.5px;color:var(--muted,#6b6475)}
+.pub-rev.is-note{background:rgba(214,31,105,.05);border-color:rgba(214,31,105,.18)}.pub-empty{color:var(--muted,#6b6475)}.pub-write{margin-top:8px;display:inline-flex}
+.pub-posts{display:grid;gap:8px}.pub-posts a{display:block;padding:12px 14px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--border,#ececf0);color:var(--ink,#1a1020);text-decoration:none;line-height:1.45}
+.pub-more{font-weight:700;color:var(--accent,#d61f69);text-decoration:none}.pub-join{padding:20px;border-radius:18px;background:linear-gradient(160deg,rgba(214,31,105,.1),rgba(91,43,209,.08));text-align:center}
+.pub-join p{margin:6px auto 14px;max-width:420px;color:var(--muted,#6b6475);line-height:1.5}.topbar-right .btn+.btn{margin-left:6px}
