@@ -92,6 +92,8 @@ window.heraeXp = xpToast;
 // The pop-up: one suggestion, at most once every 2 hours, never the same one twice; closing it counts as seen.
 export async function mountNudgePopup() {
   if (!(window.getAuth && (window.getAuth() || {}).token)) return;
+  // never over what they just came back to do (a do=… intent after sign-up), nor in their first minutes
+  try { if (/[?&](do|in|party)=/.test(location.search) || Date.now() - Number(localStorage.getItem('herae_signup_at') || 0) < 20 * 6e4) return; } catch (e) { /* */ }
   await new Promise((r) => setTimeout(r, 4000));   // after the page has settled, never over it while it loads
   try { if (Date.now() - Number(localStorage.getItem(LAST) || 0) < 2 * 36e5) return; } catch (e) { return; }
   let d; try { d = await loadCommunity(); } catch (e) { return; }

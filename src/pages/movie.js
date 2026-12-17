@@ -62,6 +62,37 @@ async function openTrailers(rec, slide) {
 // The signed-out view: the app's hero (poster, title, Add to…, Find it on…), the description, the trailer directly above the reviews,
 // the clips, posts and films like it. Every action is a link through sign-in (it's done once they're in); "Log in" brings them back
 // focused on the reviews (founder 12-17).
+// The film's groups (founder 12-17: film-page sign-ups never joined a group and never came back): right under the reviews, where
+// they land after signing up. Signed out, Join goes through sign-up and comes back here with the join done (do=join&g=…).
+function groupsHtml(rec, groups, signedIn) {
+  if (!(groups || []).length) return '';
+  const back = (g) => `/signup.html?next=${encodeURIComponent(`movie.html?id=${rec.id}&do=join&g=${g.slug}#film-groups`)}`;
+  return `<h2 class="recs-title">Watch it with people who love films like it</h2><div class="pub-groups">${groups.map((g) => `<div class="pub-group" data-slug="${escapeHtml(g.slug)}">
+    <a class="pub-group-txt" href="/groups.html?g=${encodeURIComponent(g.slug)}"><b>${escapeHtml(g.name)}</b><span>${g.members ? `${g.members} ${g.members === 1 ? 'member' : 'members'} · ` : ''}${escapeHtml(g.about || 'A Herae group')}</span></a>
+    ${signedIn ? `<button type="button" class="btn btn-primary pub-group-join">Join</button>` : `<a class="btn btn-primary" href="${escapeHtml(back(g))}">Join</a>`}</div>`).join('')}</div>`;
+}
+async function joinGroup(row, slug) {
+  const b = row && row.querySelector('.pub-group-join'); if (b) b.disabled = true;
+  const r = await window.apiRequest(`/api/groups/${encodeURIComponent(slug)}/join`, { method: 'POST', body: '{}' }).catch(() => null);
+  if (!row) return r;
+  if (r && r.state) { const open = document.createElement('a'); open.className = 'btn btn-ghost'; open.href = `/groups.html?g=${encodeURIComponent(slug)}`;
+    open.textContent = r.state === 'member' ? 'You’re in · Open' : 'Requested'; b ? b.replaceWith(open) : row.appendChild(open); row.classList.add('gr-flash'); }
+  else if (b) b.disabled = false;
+  return r;
+}
+async function mountGroups(rec, after) {
+  const d = await fetch(`/api/public/film/${encodeURIComponent(rec.id)}`).then((x) => x.json()).catch(() => null);
+  const html = groupsHtml(rec, d && d.groups, true); if (!html || document.getElementById('film-groups')) return;
+  const sec = document.createElement('section'); sec.className = 'pub-sec'; sec.id = 'film-groups'; sec.innerHTML = html;
+  (after && after.isConnected ? after : contentEl.lastElementChild).after(sec);
+  sec.addEventListener('click', (e) => { const b = e.target.closest('.pub-group-join'); if (b) joinGroup(b.closest('.pub-group'), b.closest('.pub-group').dataset.slug); });
+  // the ones they're already in say so
+  for (const g of d.groups) window.apiRequest(`/api/groups?q=${encodeURIComponent(g.name)}`).then((r) => {
+    const mine = (r && r.groups || []).find((x) => x.slug === g.slug && x.role === 'member'); const b = mine && sec.querySelector(`.pub-group[data-slug="${CSS.escape(g.slug)}"] .pub-group-join`);
+    if (b) { const a = document.createElement('a'); a.className = 'btn btn-ghost'; a.href = `/groups.html?g=${encodeURIComponent(g.slug)}`; a.textContent = 'You’re in · Open'; b.replaceWith(a); } }).catch(() => {});
+  return sec;
+}
+
 async function loadPublic() {
   const id = getId(); let d = window.__HERAE_FILM__;
   if (!d || !d.recommendation || String(d.recommendation.id) !== String(id)) { try { d = await (await fetch(`/api/public/film/${encodeURIComponent(id)}`)).json(); } catch (e) { d = null; } }
@@ -88,6 +119,7 @@ async function loadPublic() {
     ${r.note ? `<div class="pub-rev is-note"><p>${escapeHtml(r.note.body)}</p><span>Herae</span></div>` : ''}
     ${(r.list || []).map((x) => `<div class="pub-rev">${x.rating ? renderStars(x.rating, { size: 'sm' }) : ''}<p>${escapeHtml(x.body)}</p><span>A Herae member</span></div>`).join('') || (r.note ? '' : '<p class="pub-empty">No reviews yet. Be the first.</p>')}
     <a class="btn btn-primary pub-write" href="/signup.html?next=${back}">${icon('star', 16)} Rate it and write yours</a></div>`);
+  { const gh = groupsHtml(rec, d.groups, false); if (gh) add(gh, 'pub-sec').id = 'film-groups'; }
   if ((d.clips || []).length) { const sec = add(`<h2 class="recs-title">Clips from ${escapeHtml(rec.title)}</h2>${renderEmbeds(d.clips.map((c) => checked({ p: c.p, id: c.id, start: c.start || 0, tall: !!c.tall, link: '' })).filter(Boolean))}
       <p><a class="pub-more" href="${escapeHtml(d.clipsPath)}">Scroll more clips →</a></p>`, 'movie-trailer');
     attachPlayers(sec); sec.addEventListener('click', (x) => { if (x.target.closest('[data-vp], .vp-seek, .pc-nav')) return; const sl = x.target.closest('.pc-slide'); if (sl) tapVideo(sl); }); }
@@ -218,6 +250,10 @@ async function load() {
     });
     mountSimilar(rec.id, similar, res.similarNext);   // recommendations first, then the reviews (founder 12-13)
     mountReviews({ id: rec.id, title: rec.title, year: rec.releaseYear || null, posterUrl: rec.posterUrl || null })
+      .then(() => mountGroups(rec, document.getElementById('reviews')?.closest('section') || document.getElementById('reviews')))
+      .then(async (sec) => { const qp = new URLSearchParams(location.search);
+        if (sec && location.hash === '#film-groups') { const g = qp.get('g'), row = g && sec.querySelector(`.pub-group[data-slug="${CSS.escape(g)}"]`);
+          row?.scrollIntoView({ block: 'center', behavior: 'smooth' }); } })
       .then(() => { if (location.hash === '#reviews') setTimeout(() => document.getElementById('reviews')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 300); }).catch(() => {});   // back from signing in on the public page (founder 12-17)
     mountReviewsJump();
     // signed up / in from the film's public page (founder 12-17: "whatever they tapped is done after sign-up, and they see it"):
@@ -231,7 +267,11 @@ async function load() {
           .then(() => { const m = document.getElementById('movieActionMsg'); if (m) { m.textContent = `You rated it ${'★'.repeat(k)}`; m.scrollIntoView({ block: 'center' }); m.classList.add('gr-flash'); } })
           .catch(() => {}); }
       else if (doIt === 'watch') document.getElementById('movieFindOn')?.click();
-      if (doIt) { qp.delete('do'); qp.delete('r'); history.replaceState(history.state, '', `${location.pathname}?${qp}`); } }
+      else if (doIt === 'join' && /^[a-z0-9-]{1,80}$/.test(qp.get('g') || '')) {   // joined now; the card under the reviews shows it once it's there
+        const g = qp.get('g'); joinGroup(null, g).then((r) => { const t = setInterval(() => { const row = document.querySelector(`.pub-group[data-slug="${g}"]`); if (!row) return; clearInterval(t);
+          const b = row.querySelector('.pub-group-join'); if (r && r.state && b) { const a = document.createElement('a'); a.className = 'btn btn-ghost'; a.href = `/groups.html?g=${g}`; a.textContent = r.state === 'member' ? 'You’re in · Open' : 'Requested'; b.replaceWith(a); }
+          row.classList.add('gr-flash'); row.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 300); setTimeout(() => clearInterval(t), 15000); }); }
+      if (doIt) { qp.delete('do'); qp.delete('r'); qp.delete('g'); history.replaceState(history.state, '', `${location.pathname}?${qp}`); } }
   } catch (err) {
     contentEl.innerHTML = renderErrorState(escapeHtml(err.message));
   }
