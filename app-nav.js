@@ -590,6 +590,7 @@
     }
     // Chose "just people I invite" (or the fork's "someone I already know"): their next step is the invite, not a profile.
     let step = st.inviteFirst || (skipped && st.step === 'no_profile') ? 'invite_first' : st.step;
+    if (partyLink) return;   // a party they came for (founder 12-17, Dar-e-Nijaat): its page alone — no "first night is two steps away" on top of it
     // A couple who already watch together, while the Founding offer is open (to 31 Oct, program terms): the real next
     // step is that offer, not "find someone new". Never shown to anyone who pays or is covered by a partner who pays.
     if (step === 'connected') {

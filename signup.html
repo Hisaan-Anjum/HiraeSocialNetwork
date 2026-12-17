@@ -320,6 +320,7 @@
           // the reserved seat right after a brand-new account is created.
           var returnTo = sessionStorage.getItem('moments_return_to');
           sessionStorage.removeItem('moments_return_to');
+          try { localStorage.setItem('herae_signup_at', String(Date.now())); } catch (e) { /* private mode */ }
           window.location.href = returnTo || landing();
         })
         .catch(function (err) {
@@ -352,7 +353,8 @@
               return window.redeemPendingInvite().then(function () {
                 var returnTo = sessionStorage.getItem('moments_return_to');
                 sessionStorage.removeItem('moments_return_to');
-                window.location.href = returnTo || landing();
+                try { localStorage.setItem('herae_signup_at', String(Date.now())); } catch (e) { /* private mode */ }
+          window.location.href = returnTo || landing();
               });
             })
             .catch(function (err) { errorText.textContent = err.message; });

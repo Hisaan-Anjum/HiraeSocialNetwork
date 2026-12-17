@@ -67,7 +67,11 @@
   }
   var me = document.currentScript && document.currentScript.getAttribute('data-ask');
   // the server decides (it knows who hit the limit and who already pays); a pricing page waits while they read the prices
-  var go = function () { api('/api/ask/next').then(function (r) { if (r && r.q && (!me || r.q === me) && !(r.q === 'tester' && /^\/android/.test(location.pathname))) show(r.q, r); }).catch(function () {}); };
+  // never in the way of what they came to do (founder 12-17, Dar-e-Nijaat: the question covered the party's Join for someone who had just
+  // signed up for it): not on a party, not when a tap brought them (in= / do= / party=), not in their first 20 minutes
+  var busy = function () { try { if (/^#parties\//.test(location.hash) || /[?&](in|do|party)=/.test(location.search)) return true;
+    return Date.now() - Number(localStorage.getItem('herae_signup_at') || 0) < 20 * 60e3; } catch (e) { return false; } };
+  var go = function () { if (busy()) return; api('/api/ask/next').then(function (r) { if (r && r.q && (!me || r.q === me) && !(r.q === 'tester' && /^\/android/.test(location.pathname))) show(r.q, r); }).catch(function () {}); };
   var wait = me ? 8000 : 1500;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(go, wait); }); else setTimeout(go, wait);
 })();

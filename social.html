@@ -461,6 +461,13 @@
     async function needExtension(why) {
       // A phone can't add the extension: no "Add to Chrome" that goes nowhere, and a way to carry on from the computer.
       // 11-12: copying a link on the phone was still a dead end; one tap emails this page to their computer (src-tag.js).
+      // Android: the Herae app plays it on the phone (founder 12-17, Dar-e-Nijaat fans are on phones); it's in early access, so the way in
+      // is the tester sign-up — two minutes, free — and every one of them helps the app go public on Play
+      if (/Android/i.test(navigator.userAgent)) {
+        const go = await dialog('Watch it on your phone', el('p', { class: 'muted' }, 'The Herae app for Android plays it on your phone, in sync with everyone, with the chat beside it. It’s free and in early access: getting it takes about two minutes. Then open this party in the app.'), [['Not now', 'hb-quiet', false], ['Get the Android app', 'hb-primary', true]]);
+        if (go) location.href = `/android?utm_source=party&utm_medium=watch&from=${encodeURIComponent(location.hash)}`;
+        return;
+      }
       if (/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent)) {
         const send = await dialog('Watching runs on a computer', el('p', { class: 'muted' }, 'Herae plays the film in Chrome on a laptop or desktop. We’ll email you this page so it’s waiting there. You can keep chatting here meanwhile.'), [['Not now', 'hb-quiet', false], ['Send me the link for my computer', 'hb-primary', true]]);
         if (!send) return;
