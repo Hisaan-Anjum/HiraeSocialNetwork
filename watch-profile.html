@@ -281,6 +281,7 @@
         <button type="button" class="hb hb-quiet" id="back" hidden>Back</button>
         <button type="button" class="hb hb-primary" id="next" hidden>Next</button>
         <button type="submit" class="hb hb-primary" id="save">Save</button>
+        <a class="hb hb-quiet" id="skipNext" hidden>Skip for now</a>
         <span class="wp-status" id="status" role="status" aria-live="polite"></span>
       </div>
     </form>
@@ -350,6 +351,9 @@
     const HOBBY_EMOJI = {};
     const VIBE_EMOJI = {};
     let state, options, dirty = false, firstTime = false;
+    // signed up from a public page (founder 12-17): profile first, then straight back to that page, where what they tapped is done
+    const NEXT = (() => { const n = new URLSearchParams(location.search).get('next'); return n && /^[a-z0-9-]+\.html([?#][^\s<>"]*)?$/i.test(n) ? '/' + n : null; })();
+    if (NEXT) { const k = document.getElementById('skipNext'); k.href = NEXT; k.hidden = false; k.onclick = () => { dirty = false; }; }
     let photos = [], pendingVis = null, step = 1;
     const say = (t) => { $('status').textContent = t; };
     // The vibe box's own little wizard: questions 1–3 one at a time, 4 = done (a one-line summary with Edit).
@@ -536,6 +540,7 @@
         const r = await apiRequest('/api/profile/watch', { method: 'PUT', body: JSON.stringify(body) });
         state = r.profile; confirmAdult = false; dirty = false; render(); say('Saved.');
         if (pendingVis) { apiRequest('/api/photos/visibility', { method: 'PUT', body: JSON.stringify({ visibility: pendingVis }) }).catch(() => {}); pendingVis = null; }
+        if (NEXT) { dirty = false; location.href = NEXT; return; }   // back to the page they signed up on
         if (firstTime && state.discoverable) { location.href = 'social.html#discover'; return; }   // the quickest path: straight to people
         if (firstTime) { firstTime = false; setWizard(false); }
         meter();

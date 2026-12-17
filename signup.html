@@ -152,6 +152,12 @@
     document.querySelectorAll('input[name=mode]').forEach(function (r) { r.addEventListener('change', rememberMode); });
     rememberMode();
     // Public → straight into the 3-step profile wizard, which ends in Discover. Private → home, where the invite lives.
+    // signed up from a page (?next=…): meeting people → the profile first, then back there; otherwise straight back (founder 12-17)
+    function afterSignup(returnTo) {
+      var l = landing();
+      if (returnTo && /^watch-profile\.html/.test(l)) return l + (l.indexOf('?') < 0 ? '?' : '&') + 'next=' + encodeURIComponent(returnTo.replace(/^\//, ''));
+      return returnTo || l;
+    }
     function landing() {
       // A Google account just created through the username dialog answers there (it may differ from this page's radios).
       try { var post = sessionStorage.getItem('herae_post_signup'); if (post !== null) { sessionStorage.removeItem('herae_post_signup'); return post || 'memories.html'; } } catch (e) { /* storage blocked */ }
@@ -321,7 +327,7 @@
           var returnTo = sessionStorage.getItem('moments_return_to');
           sessionStorage.removeItem('moments_return_to');
           try { localStorage.setItem('herae_signup_at', String(Date.now())); } catch (e) { /* private mode */ }
-          window.location.href = returnTo || landing();
+          window.location.href = afterSignup(returnTo);
         })
         .catch(function (err) {
           errorText.textContent = err.message || 'Could not reach the server. Check the address and that it is running.';
@@ -354,7 +360,7 @@
                 var returnTo = sessionStorage.getItem('moments_return_to');
                 sessionStorage.removeItem('moments_return_to');
                 try { localStorage.setItem('herae_signup_at', String(Date.now())); } catch (e) { /* private mode */ }
-          window.location.href = returnTo || landing();
+          window.location.href = afterSignup(returnTo);
               });
             })
             .catch(function (err) { errorText.textContent = err.message; });
