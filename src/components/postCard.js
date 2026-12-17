@@ -67,7 +67,7 @@ const slideAt = (track) => Math.round(track.scrollLeft / (track.clientWidth || 1
 /** A slide's own shape (width / height), kept between 9:16 and 1.91:1; null while it isn't known yet. */
 function slideShape(sl) {
   if (!sl) return null; const e = sl.querySelector('herae-embed'), m = sl.querySelector('img, video');
-  const pic = e && e.dataset.tall === '1' && e.querySelector('.emb-poster img'), own = pic && pic.naturalWidth ? pic.naturalWidth / pic.naturalHeight : 0;
+  const pic = e && e.dataset.tall === '1' && e.querySelector('.emb-poster img[src*="oardefault"]'), own = pic && pic.naturalWidth > 120 ? pic.naturalWidth / pic.naturalHeight : 0;   // a fallback picture (api.js) isn't the Short's shape
   const ar = e ? (own || (e.dataset.tall === '1' || e.dataset.p === 'tiktok' ? 9 / 16 : 16 / 9)) : m ? (m.naturalWidth || m.videoWidth) / (m.naturalHeight || m.videoHeight) : NaN;
   return Number.isFinite(ar) && ar > 0 ? Math.min(1.91, Math.max(0.5625, ar)) : null;
 }
@@ -145,7 +145,7 @@ function mediaBehaviour(container) {
   // lost its sides in a square (founder 12-07: "should look like Instagram")
   const shape = (el) => { if (el.classList.contains('pc-emb-ig')) {   // a linked video: its platform's shape, a Short its own (from its tall picture)
       const pic = el.querySelector('.pc-slide:first-child herae-embed[data-tall="1"] .emb-poster img'); if (!pic) return;
-      const set = () => { if (pic.naturalWidth) el.style.setProperty('--ig-ar', String(Math.min(1, Math.max(0.5625, pic.naturalWidth / pic.naturalHeight)))); };
+      const set = () => { if (pic.naturalWidth > 120 && /oardefault/.test(pic.src)) el.style.setProperty('--ig-ar', String(Math.min(1, Math.max(0.5625, pic.naturalWidth / pic.naturalHeight)))); };
       if (pic.complete) set(); else pic.addEventListener('load', set, { once: true }); return; }
     const m = el.querySelector('.pc-slide img, .pc-slide video'); if (!m) return;
     const set = () => { const w = m.naturalWidth || m.videoWidth, h = m.naturalHeight || m.videoHeight; if (w && h) el.style.setProperty('--ig-ar', String(Math.min(1.91, Math.max(m.tagName === 'VIDEO' ? 0.7 : 0.8, w / h)))); };

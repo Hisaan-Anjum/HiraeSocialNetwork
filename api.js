@@ -1128,3 +1128,17 @@ document.addEventListener('playing', function (e) {
     if (o !== v && !warming(o) && (o.tagName === 'HERAE-EMBED' ? o._want === 'play' || !o.paused : !o.paused)) o.pause();
   });
 }, true);
+
+// founder 12-17: "no clip should have YouTube's grey thumbnail". A Short's tall picture (oardefault) doesn't exist for every video, and
+// YouTube answers with its small grey placeholder (120 wide): the standard picture then, and if even that's missing the picture goes
+// (the card's own background shows, never grey)
+(function () {
+  var next = { oardefault: 'hqdefault', maxresdefault: 'hqdefault', hqdefault: 'mqdefault' };
+  var fix = function (e) {
+    var i = e.target; if (!i || i.tagName !== 'IMG' || !/^https:\/\/i\.ytimg\.com\/vi\//.test(i.currentSrc || i.src)) return;
+    if (e.type === 'load' && i.naturalWidth > 120) return;
+    var m = (i.currentSrc || i.src).match(/\/(oardefault|maxresdefault|hqdefault|mqdefault)\.jpg/);
+    if (m && next[m[1]]) i.src = i.src.replace(m[1] + '.jpg', next[m[1]] + '.jpg'); else i.style.visibility = 'hidden';
+  };
+  document.addEventListener('load', fix, true); document.addEventListener('error', fix, true);
+})();
