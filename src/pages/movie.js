@@ -186,7 +186,9 @@ async function loadPublic() {
     { const av = box.querySelector('.avatar'); if (av) av.innerHTML = icon('user', 22); }   // signed out: a person, not a letter
     const toSignUp = (e) => { const star = e.target.closest('.star-picker-btn'); e.preventDefault(); e.stopPropagation(); if (e.type === 'focusin') e.target.blur();
       location.href = `/signup.html?next=${encodeURIComponent(`movie.html?id=${rec.id}&do=${star ? `rate&r=${star.dataset.value}` : 'review'}#reviews`)}`; };
-    ['pointerdown', 'click', 'focusin', 'keydown', 'change'].forEach((t) => box.addEventListener(t, (e) => { if (t === 'pointerdown' && e.pointerType === 'mouse' && e.button !== 0) return; toSignUp(e); }, true)); }
+    // only a real tap (a click) or keyboard focus: a scroll that starts on the composer is never a tap (founder 12-17: "too sensitive")
+    ['click', 'focusin'].forEach((t) => box.addEventListener(t, toSignUp, true));
+    box.addEventListener('pointerdown', (e) => { if (e.target.closest('textarea, input')) e.preventDefault(); }, true); }   // no keyboard pops up first
   // the posts themselves, as the app shows them (founder 12-17: "how they normally look"); anything that needs an account goes through
   // sign-up and comes back to it done: a like or a comment on that post (post.html do=…), the rest to these reviews
   const lists = {}, loadKind = async (kind) => { const l = rv.querySelector(`.frs-list[data-kind="${kind}"]`); if (lists[kind]) return; lists[kind] = 1;
