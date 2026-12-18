@@ -147,7 +147,8 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
     if (trailers) { more = false; trailers.forEach((t) => units.push({ trailer: t, post: t.post || null, videos: [{ p: t.p || 'youtube', id: t.id, start: t.start || 0, tall: !!t.tall }] })); trailers = null; paint(); return; }   // trailers only
     if (loading || !more || !window.apiRequest) return; loading = true;
     try {
-      const r = await window.apiRequest(`/api/posts/reels${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`); cursor = r.nextCursor; more = !!cursor;
+      const q = [cursor ? `cursor=${encodeURIComponent(cursor)}` : '', start && start.id ? `like=${Number(start.id)}` : ''].filter(Boolean).join('&');   // the opened reel seeds the rest: its kind, other films (12-18)
+      const r = await window.apiRequest(`/api/posts/reels${q ? `?${q}` : ''}`); cursor = r.nextCursor; more = !!cursor;
       if (moments === null) { moments = []; try { const f = window.getFeed ? await window.getFeed() : null;   // the video moments of nights (yours and friends', as the server allows), every fourth reel
         for (const m of (f && f.moments) || []) if (m.mediaType === 'video' && m.videoUrl) moments.push({ moment: m, m: { url: m.videoUrl, posterUrl: m.url } }); } catch (x) { /* none */ } }
       for (const p of r.posts || []) { addPost(p); if (units.length % 4 === 3 && moments.length) units.push(moments.shift()); }
