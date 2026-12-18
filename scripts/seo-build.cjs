@@ -238,6 +238,13 @@ const lines = [
   `- Privacy: ${facts.privacy}`, `- Install: ${facts.chromeWebStore}`, `- Support: ${facts.support}`, '',
   '## Pages', '',
   ...PUBLIC.filter(([f, s]) => s !== 'Policies' && fs.existsSync(path.join(DIST, f))).map(([f]) => `- [${esc(titleOf(f)).replace(/&lt;/g, '<')}](${url(f)}): ${descOf(f)}`),
+  '', '## Public film, clip and community pages', '',
+  // the 12-17 public funnels: readable signed out, each one links into Herae (12-18: tell AI tools they exist)
+  '- Film pages (https://herae.app/film/<id>-<title>, one per film in the catalogue): where the film streams in each country, the trailer, short official scene clips, ratings and reviews from Herae members, similar films, and groups for people who love films like it. Example: https://herae.app/film/1907-wild-tales',
+  '- Clips (https://herae.app/clips/<film>): a vertical, scrollable feed of short official scenes from a film, embedded from their public sources.',
+  '- Groups and Pages (https://herae.app/g/<slug>): public communities around a show, film or genre, with posts and scheduled watch parties anyone can join, where everyone plays the episode on their own service in sync. Examples: https://herae.app/g/dar-e-nijaat-watch-parties, https://herae.app/g/emily-in-paris-watch-parties',
+  '- Lists (https://herae.app/best/): films to watch together, ranked from real Herae ratings.',
+  '- Fan votes (https://herae.app/vote/<topic>): public polls anyone can vote in without an account.',
   '', '## Official profiles', '', ...facts.sameAs.map((u) => `- ${u}`), '',
 ];
 fs.writeFileSync(path.join(DIST, 'llms.txt'), lines.join('\n'));
