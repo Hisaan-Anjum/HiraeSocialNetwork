@@ -350,7 +350,8 @@ async function load() {
     // about any one contact — adding has to ask who it's for.
     const actionsHtml = `
       <div class="movie-modal-actions">
-        <button class="btn btn-primary" id="movieAddWatchlist">${icon('heart', 17)} Add to…</button>
+        <button class="btn btn-primary" id="movieWatchTogether">${icon('play', 17)} Watch it together</button>
+        <button class="btn btn-ghost" id="movieAddWatchlist">${icon('heart', 17)} Add to…</button>
         ${(rec.watchLinks || []).length ? `<button class="btn btn-ghost" id="movieFindOn">${icon('play', 16)} Find it on…</button>` : ''}
         <span class="movie-modal-msg" id="movieActionMsg"></span>
       </div>`;
@@ -367,6 +368,9 @@ async function load() {
     pubData.then((d) => { if (!d) return; mountHeraeRating(d.herae); mountReelsRow(rec, d.clips, contentEl.querySelector('.movie-recs') || contentEl.querySelector('.movie-body') || contentEl.querySelector('.movie-trailer') || contentEl.querySelector('.movie-hero')); });   // below the recommendations (founder 12-17)
 
     // "Add to…" (founder 10-23): a shared watchlist, a suggestion in a chat, or my own watchlist.
+    document.getElementById('movieWatchTogether')?.addEventListener('click', async () => {   // with someone on Herae, or their invite link (12-19)
+      const { openWatchSheet } = await import('../components/sendSheet.js');
+      openWatchSheet({ film: { id: rec.id, title: rec.title, posterUrl: rec.posterUrl, year: rec.releaseYear || rec.year } }); });
     document.getElementById('movieAddWatchlist')?.addEventListener('click', async () => {
       const { openAddTo } = await import('../watchlist/addTo.js');
       openAddTo({ movie: rec, onDone: (kind, who) => {
@@ -397,6 +401,7 @@ async function load() {
           .then(() => { const m = document.getElementById('movieActionMsg'); if (m) { m.textContent = `You rated it ${'★'.repeat(k)}`; m.scrollIntoView({ block: 'center' }); m.classList.add('gr-flash'); } })
           .catch(() => {}); }
       else if (doIt === 'watch') document.getElementById('movieFindOn')?.click();
+      else if (doIt === 'together') document.getElementById('movieWatchTogether')?.click();   // the public page's "Watch it together →" (12-19)
       else if (doIt === 'review') { const t = setInterval(() => { const x = document.querySelector('#reviews .cmp-text'); if (!x) return; clearInterval(t); x.scrollIntoView({ block: 'center' }); x.focus(); }, 300); setTimeout(() => clearInterval(t), 15000); }
       else if (doIt === 'join' && /^[a-z0-9-]{1,80}$/.test(qp.get('g') || '')) {   // joined now; the card under the reviews shows it once it's there
         const g = qp.get('g'); joinGroup(null, g).then((r) => { const t = setInterval(() => { const row = document.querySelector(`.pub-group[data-slug="${g}"]`); if (!row) return; clearInterval(t);

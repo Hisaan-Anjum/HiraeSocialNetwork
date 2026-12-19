@@ -55,6 +55,11 @@ export async function openSendSheet(post, { over = false, note: privacy = '', wa
     n = 0;
     // founder 12-15 ("make searching easy"): your own people match any part of a name; someone new only by their exact username
     // (privacy: nobody can be found by guessing), so the hint says exactly that, and only once there is enough to search
+    // nobody on Herae yet and they want to WATCH (12-19 panic mode: the film page's "Watch it together" ended here): their own link,
+    // the guest link their person opens without an account, instead of a dead end
+    if (!shown.length && !t && watch) { people.innerHTML = `<div class="ss2-none ss2-inv"><p><b>Watch it with your person.</b> Send them your link: they join in one tap, no account needed, and ${what} plays for both of you.</p>
+      <button type="button" class="btn btn-primary ss2-invite">${icon('link', 17)} Copy my invite link</button><p class="ss2-inv-msg" role="status"></p></div>`;
+      wrap.querySelector('.ss2-search').hidden = true; wrap.querySelector('.ss2-row').hidden = true; return; }   // nobody to search, and a film link alone starts nothing
     people.innerHTML = shown.length ? '' : `<p class="ss2-none">${!t ? 'When you have a friend or a match on Herae, you can send them posts here.'
       : t.length < 3 ? 'Keep typing a name or a username…' : `No one called <b>@${escapeHtml(t)}</b> among your people. To send it to someone new, type their exact username (it's on their profile).`}</p>`; if (shown.length) more(); };
   try {
@@ -64,6 +69,13 @@ export async function openSendSheet(post, { over = false, note: privacy = '', wa
     for (const c of (contacts && contacts.contacts) || []) if (c.username && !seenU.has(c.username)) { seenU.add(c.username); all.push({ username: c.username, name: c.displayName || c.username, avatarUrl: c.avatarUrl || null }); }
     show('');
   } catch (e) { people.innerHTML = '<p class="ss2-none">Your conversations didn’t load. Copy the link instead.</p>'; }
+  people.addEventListener('click', async (e) => { if (!e.target.closest('.ss2-invite')) return; const msg = people.querySelector('.ss2-inv-msg');
+    try { const inv = await window.getMyInvite(); const text = `Watch ${(watch.film && watch.film.title) || 'this'} with me on Herae: ${inv.url}`;
+      if (navigator.share) { try { await navigator.share({ title: 'Herae', text, url: inv.url }); } catch (x) { if (x && x.name === 'AbortError') return; } }
+      else { await navigator.clipboard.writeText(text); }
+      if (msg) msg.textContent = navigator.share ? 'Sent. When they join, the night opens.' : 'Link copied. Paste it in your chat with them: when they join, the night opens.';
+      try { window.trackEvent && window.trackEvent('partner_invite_sent', { via: navigator.share ? 'share' : 'copy', from: 'watch_sheet' }); } catch (x) { /* fine */ }
+    } catch (x) { if (msg) msg.textContent = 'Your link didn’t load. Open Friends to copy it.'; } });
   const form = wrap.querySelector('.ss2-send'), go = wrap.querySelector('.ss2-go'), acts = wrap.querySelector('.ss2-acts');
   const paintSend = () => { if (form) { form.hidden = !picked.size; go.textContent = picked.size > 1 ? `Send separately (${picked.size})` : 'Send'; }
     if (acts) { acts.hidden = !picked.size; acts.querySelector('[data-wa="now"]').hidden = picked.size !== 1; }   // watching now is with one person
