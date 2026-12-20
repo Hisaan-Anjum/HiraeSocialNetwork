@@ -630,10 +630,13 @@
       matched: ['Ready to watch? Suggest a film to your match.', 'Open chats', 'social.html#chats'],
       // Persistent (founder 10-22): even someone with a partner always has one tap to more people to watch with.
       android: ['Herae is on Android now: the film, the call and the chat on your phone, in sync.', 'Get the app', '/android'],
-      connected: ['Find someone new to watch with: people who love the same films are here.', 'Find someone', 'social.html#discover'],
+      // 12-20: was "Find someone new" for people who have a person (3,033 shown, 5 taps); the next step is a night with them
+      connected: st.partner ? (st.partnerOnline ? [`${st.partner} is on Herae now. Watch something together?`, 'Watch together', 'contacts.html']
+        : [`Watch with ${st.partner} tonight? Pick a time: they get a tap to say they’re in.`, 'Plan a night', `memories.html?plan=1&with=${encodeURIComponent(st.partner)}&via=bar`])
+        : ['Find someone new to watch with: people who love the same films are here.', 'Find someone', 'social.html#discover'],
       founding: ['Founding price until 31 October: a whole year of Herae for both of you for $29 (less in some countries), and it stays that price while you keep it.', 'See the offer', 'upgrade.html?utm_source=app&utm_medium=founding_bar'],
     }[step];
-    if (!MSG) return;
+    if (!MSG || (step === 'connected' && st.planned)) return;   // a planned night: the bell reminds them
     const [text, cta, href] = MSG; const key = `hz-connect-${step}`;
     try { if (Date.now() - Number(localStorage.getItem(key) || 0) < 3600e3) return; } catch (e) { /* storage blocked: still show */ }   // "hide" lasts an hour, then it's back
     const [hPathQ, hTab] = href.split('#'); const hPath = hPathQ.split('?')[0]; const curTab = (location.hash.slice(1) || (hPath === 'social.html' ? 'discover' : '')).split('/')[0];
