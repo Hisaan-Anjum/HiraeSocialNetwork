@@ -32,6 +32,7 @@ export async function mountPlanNext(anchor, { partner, startedAt, via = 'review'
   const card = document.createElement('div');
   card.className = 'plan-next';
   anchor.after(card);
+  try { window.trackEvent && window.trackEvent('plan_next', { action: 'shown', via }); } catch (e) { /* best-effort */ }   // its reach, measured (12-20)
 
   let existing = null; let stats = {};
   try {

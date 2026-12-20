@@ -279,7 +279,8 @@ async function loadSession() {
   // The next night, planned before they say goodnight (PMF.md 2026-10-03: the second night is the funnel's biggest
   // leak). Below the share card, above the review.
   if (others.length) {
-    const anchor = contentEl.querySelector('.review-share-night') || contentEl.querySelector('.review-moment-strip, .review-no-moments');
+    // 12-20: 32 of 34 people who watched reached this page and 1 planned anything; the card sat under the moments and the share card. It leads now.
+    const anchor = contentEl.querySelector('.review-content-banner') || contentEl.querySelector('.review-share-night') || contentEl.querySelector('.review-moment-strip, .review-no-moments');
     mountPlanNext(anchor, { partner: others[0], startedAt: detail.startedAt || null, via: 'review', session: sessionId }).catch(() => {});
   }
 
