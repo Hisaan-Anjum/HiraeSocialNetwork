@@ -343,6 +343,8 @@
         <li role="none"><a role="menuitem" href="pages.html">Pages</a></li>
         <li role="none"><a role="menuitem" href="refer.html">Invite friends</a></li>
         <li role="none"><a role="menuitem" href="help.html">Help</a></li>
+        <li role="none"><a role="menuitem" href="https://ig.me/m/heraeapp" target="_blank" rel="noopener">Message us on Instagram</a></li>
+        <li role="none"><a role="menuitem" href="mailto:admin.herae@gmail.com">Email us<br><small>admin.herae@gmail.com</small></a></li>
         <li role="none"><button role="menuitem" type="button" data-logout>Log out</button></li>`;
       menu.querySelector('.an-who b').textContent = me;   // text, never markup
       menu.querySelector('[data-logout]').onclick = () => (typeof logout === 'function' ? logout() : (localStorage.removeItem('moments_auth'), location.href = 'index.html'));
@@ -625,7 +627,7 @@
     const MSG = {
       // The fastest route for people who signed up before the setup existed (founder 10-23: "old users, fast and quick"):
       // no profile → the 3-step setup that ends in Discover; profile but Discover off → the one-tap switch in Discover.
-      invite_first: ['Your first night is two steps away: add Herae to Chrome, then send your person your link.', 'Show me', 'memories.html'],
+      invite_first: ['Your first night is one link away: send it, and you’re both watching the moment they tap it.', 'Start', 'room.html'],
       // A2 (matching plan 11-10): proof that people are here leads, but only from 3 up — real counts, never a padded one.
       no_profile: [`${here ? here + ' ' : ''}Find someone to watch with tonight — set up your profile in a minute.`, 'Set up', 'watch-profile.html?start=public&meet=1'],
       discovery_off: [`${here ? here + ' ' : ''}Your profile is ready. Start meeting people who love the same films.`, 'Start', 'social.html#discover'],

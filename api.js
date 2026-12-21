@@ -348,7 +348,8 @@ async function hardwareId() {
   } catch (e) { return ''; }
 }
 let hwHash = '';
-hardwareId().then((h) => { hwHash = h; });
+// Never from a phone (12-22): two people with the same model share it, and a new couple would inherit strangers' used-up hours.
+hardwareId().then((h) => { if (!/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) hwHash = h; });
 const deviceIds = () => [deviceId(), hwHash && 'h:' + hwHash].filter(Boolean);
 
 async function apiRequest(path, options = {}) {

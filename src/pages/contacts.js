@@ -99,6 +99,7 @@ async function onActionClick(e) {
     return;
   }
   const { contactAction, contactId, contactName } = btn.dataset;
+  if (contactAction === 'watch') { location.href = `room.html?with=${encodeURIComponent(contactName)}`; return; }   // a night in the page itself (12-22)
   if (contactAction === 'message') {
     btn.disabled = true;
     try { await openChatWith(contactName); } catch (err) { btn.disabled = false; btn.textContent = 'Try again'; }
@@ -217,7 +218,7 @@ function revealMore() {
   const next = allContacts.slice(shown, shown + CHUNK);
   listEl.insertAdjacentHTML('beforeend', next.map((c) => renderContactRow(c, {
     // Binge-moat B4: "You and X" — every night the two of you had (their page, #nights).
-    actions: `<div class="contact-actions"><a class="btn btn-ghost btn-you-and" href="user.html?u=${encodeURIComponent(c.username)}#nights">You and ${escapeHtml(c.username)}</a>${actionBtn('message', c, 'Message', 'btn-primary btn-message')}${actionBtn('remove', c, icon('x', 16))}</div>`,
+    actions: `<div class="contact-actions"><a class="btn btn-ghost btn-you-and" href="user.html?u=${encodeURIComponent(c.username)}#nights">You and ${escapeHtml(c.username)}</a>${actionBtn('watch', c, 'Watch now', 'btn-primary btn-watch')}${actionBtn('message', c, 'Message', 'btn-ghost btn-message')}${actionBtn('remove', c, icon('x', 16))}</div>`,
   })).join(''));
   shown += next.length;
   if (shown >= allContacts.length) {

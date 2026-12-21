@@ -48,6 +48,7 @@ export default defineConfig({
         search: resolve(__dirname, 'search.html'),
         review: resolve(__dirname, 'review.html'),
         movie: resolve(__dirname, 'movie.html'),
+        room: resolve(__dirname, 'room.html'),   // a night in the page itself (12-22)
       },
     },
   },

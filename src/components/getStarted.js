@@ -78,16 +78,20 @@ export async function mountGetStarted(el) {
     : hasExtension
     ? `<p class="gs-text">Herae is installed in this browser.</p>`
     : onPhone
-      ? `<p class="gs-text">Your account is ready. Herae runs in Chrome on a computer, so send yourself the link and add it on your laptop. It takes a minute.</p>
-       <a class="btn btn-gold gs-cta" href="${STORE_URL}" target="_blank" rel="noopener"
-          data-handoff-email="${escapeHtml((invite && invite.email) || '')}">Send it to my laptop</a>`
+      ? `<p class="gs-text">Your phone is enough. Open your room, send your person the link, and it plays for both of you the moment they tap it.</p>
+       <a class="btn btn-gold gs-cta" href="room.html">Open your room</a>
+       <p class="gs-text">For Netflix, Disney+ and the rest, Herae runs in Chrome on a laptop:
+       <a href="${STORE_URL}" target="_blank" rel="noopener" data-handoff-email="${escapeHtml((invite && invite.email) || '')}">send it to my laptop</a></p>`
       : `<p class="gs-text">Herae runs inside Chrome, beside whatever you're watching. It takes about a minute.</p>
-       <a class="btn btn-gold gs-cta" href="${STORE_URL}" target="_blank" rel="noopener">Add to Chrome — free</a>`;
+       <a class="btn btn-gold gs-cta" href="${STORE_URL}" target="_blank" rel="noopener">Add to Chrome — free</a>
+       <p class="gs-text">Or start this minute: <a href="room.html">watch YouTube together in this tab</a>, nothing to install.</p>`;
 
   // One tap to send it the way they already talk (2026-10-01: "even a non-tech user should be able to do it").
-  const shareText = invite ? `Watch a film with me? Open this on your laptop in Chrome, it's free and you don't need an account: ${invite.url}` : '';
+  // no Herae in this browser: the link opens the web room, where they'll be waiting (room.js)
+  if (invite && !hasExtension && !window.HERAE_APP) invite.url += '?room=1';
+  const shareText = invite ? `Watch something with me? Tap this, it plays for both of us. Phone or laptop, nothing to install: ${invite.url}` : '';
   const inviteBody = invite
-    ? `<p class="gs-text">Send them this link however you normally talk. They'll add Herae too, but they don't need an account.</p>
+    ? `<p class="gs-text">Send them this link however you normally talk. One tap and they're in: no account, nothing to install.</p>
        <div class="gs-share">
          <a class="btn btn-gold gs-share-btn" href="https://wa.me/?text=${encodeURIComponent(shareText)}" target="_blank" rel="noopener">${icon('chat', 16)} WhatsApp</a>
          <a class="btn btn-ghost gs-share-btn gs-sec" href="mailto:?subject=${encodeURIComponent('Movie night?')}&body=${encodeURIComponent(shareText)}">${icon('mail', 16)} Email</a>
@@ -120,7 +124,7 @@ export async function mountGetStarted(el) {
         <button type="button" class="gs-hide" title="Hide this">Hide</button>
       </div>
       <ol class="gs-steps">
-        ${step(1, hasExtension || window.HERAE_APP, window.HERAE_APP ? 'Get Herae' : 'Add Herae to Chrome', installBody)}
+        ${step(1, hasExtension || window.HERAE_APP, window.HERAE_APP ? 'Get Herae' : onPhone ? 'Watch on this phone, now' : 'Add Herae to Chrome', installBody)}
         ${step(2, invited, 'Send your partner your link', inviteBody)}
         ${step(3, false, 'Press play together', watchBody)}
       </ol>

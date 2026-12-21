@@ -205,6 +205,8 @@
           <a class="btn btn-gold invite-cta" id="installBtn" target="_blank" rel="noopener"
              href="https://chromewebstore.google.com/detail/kadhimjoddiaenogicbdnejoabdiimgn?utm_source=invite">Add Herae to Chrome — free →</a>
           <div class="invite-waiting"><span class="invite-spinner"></span><span>Waiting for Herae…</span></div>
+          <button class="btn btn-ghost invite-cta" data-watch-here type="button">Or watch YouTube together right here, nothing to install</button>
+          <div class="invite-error" data-watch-error></div>
           <button class="invite-secondary" id="installedBtn" type="button">Already installed it? Check again</button>
         </div>
 
@@ -214,10 +216,13 @@
              This hands the link to their computer instead. -->
         <div class="invite-panel" id="panelPhone">
           <!-- 11-12: a phone can still ACCEPT (account + contact + chat now); only the watching waits for the computer. -->
-          <p class="invite-sub" id="phoneLead" style="margin-bottom:18px">Accept on your phone now and you two are connected. The watching itself runs in Chrome on a computer.</p>
-          <a class="btn btn-primary invite-cta" id="phoneAccept" href="#">Accept: create my free account</a>
+          <!-- 12-22: the first night happens on this phone, now, in the page (room.html); accounts and laptops come after -->
+          <button class="btn btn-primary invite-cta" data-watch-here type="button">Watch together now</button>
+          <div class="invite-error" data-watch-error></div>
+          <p class="invite-sub" id="phoneLead" style="margin:10px 0 18px">Nothing to install, no account needed. One tap and you’re both watching the same thing.</p>
+          <a class="invite-secondary" id="phoneAccept" href="#">Create my free account first</a>
           <button class="invite-secondary" id="phoneLogin" type="button">I already have a Herae account</button>
-          <a class="btn btn-gold invite-cta" id="phoneEmail" href="#">Send me the link for my computer</a>
+          <a class="invite-secondary" id="phoneEmail" href="#">Send me the link for my computer (for Netflix, Disney+ and the rest)</a>
           <div class="invite-phone-row">
             <button class="invite-secondary" id="phoneCopy" type="button">Copy link</button>
             <button class="invite-secondary" id="phoneShare" type="button" hidden>Share…</button>
@@ -524,6 +529,7 @@
     // strand it on an install step for something already installed.
     function route(detected) {
       const preview = host;
+      if (new URLSearchParams(location.search).get('room') === '1') { showPhone(preview); return; }   // sent from the web room: the host is waiting there, whatever this device is
 
       // No extension. Everyone needs it — signed in or not — so the install
       // step is the honest next screen either way, and the page keeps watching
@@ -592,6 +598,7 @@
       // an Android phone (founder 12-10: "no possible way android users don't use this"): accepting leads to the Herae
       // app for this phone; the laptop link stays as the other way
       const droid = /Android/i.test(navigator.userAgent || '') && !/HeraeAndroid\//.test(navigator.userAgent || '');
+      el('panelPhone').querySelector('[data-watch-here]').textContent = `Watch with ${who} now`;
       if (droid) el('phoneNote').textContent = `Then get the Herae app on this phone: ${who} can be on a phone or a laptop. Or open it on your computer.`;
       const after = droid ? '/android' : '/user.html?u=' + encodeURIComponent(who);
       const go = (page) => { try { sessionStorage.setItem('moments_return_to', after); } catch (e) { /* lands on home */ } location.href = page + inviteQuery; };
@@ -604,8 +611,8 @@
         el('phoneAccept').textContent = 'Accepting…';
         redeemPendingInvite().then((r) => {
           if (!r || !r.ok || r.self) { el('phoneAccept').textContent = 'Accept: open my account'; return; }
-          el('phoneLead').textContent = droid ? `You’re connected to ${who}. Get the Herae app on this phone and watch together from here.`
-            : `You’re connected to ${who}. Say hi and pick a film now; the watching runs in Chrome on a computer.`;
+          el('phoneLead').textContent = droid ? `You’re connected to ${who}. Watch right here now, nothing to install.`
+            : `You’re connected to ${who}. Watch right here now, nothing to install.`;
           el('phoneAccept').textContent = droid ? 'Get the Herae Android app' : `Open ${who}’s page`;
           el('phoneAccept').href = after; accepted = true;
         });
@@ -618,6 +625,7 @@
         el('phoneShare').hidden = false;
         el('phoneShare').addEventListener('click', () => { navigator.share({ title: subject, url: link }).catch(() => {}); });
       }
+      if (!cannotRunExtensions()) ['phoneEmail', 'phoneNote'].forEach((id) => { el(id).hidden = true; });
       show('phone');
     }
 
@@ -629,6 +637,34 @@
     function waitForExtension() {
       detectExtension(10 * 60 * 1000).then((found) => { if (found) route(found); });
     }
+
+    // ── Watch right here (room.html): phones, and laptops without Herae ──
+    // Signed in: connect and go. Otherwise a guest pass, kept for the room alone; the same person coming back keeps theirs.
+    const GUEST_KEY = 'herae_guest';
+    async function watchHere(button) {
+      if (joinInFlight) return; joinInFlight = true;
+      const label = button.textContent; button.disabled = true; button.textContent = 'Getting you in…';
+      const error = button.parentElement.querySelector('[data-watch-error]'); error.textContent = '';
+      const open = () => { location.href = '/room.html?with=' + encodeURIComponent(host.host); };
+      const post = async (path, token) => {
+        const r = await fetch(getSavedServerUrl().replace(/\/+$/, '') + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+          body: JSON.stringify({ code, name: '', devices: deviceIds() }) });
+        const d = await r.json().catch(function () { return {}; }); if (!r.ok) throw new Error(d.error || 'Could not get you in just now.'); return d;
+      };
+      try {
+        if (getAuth()) { savePendingInvite(code); const r = await redeemPendingInvite(); if (r && r.self) { location.href = '/room.html'; return; } open(); return; }
+        let g = null; try { g = JSON.parse(localStorage.getItem(GUEST_KEY) || 'null'); } catch (e) { /* a fresh pass */ }
+        let d = null;
+        if (g && g.token && g.host === host.host) d = await post('/api/guest/renew', g.token).catch(function () { return null; });
+        if (!d) d = await post('/api/guest');
+        localStorage.setItem(GUEST_KEY, JSON.stringify({ token: d.token, username: d.username, host: host.host }));
+        clearPendingInvite(); open();
+      } catch (e) {
+        error.textContent = e.message === 'Failed to fetch' ? 'Could not reach Herae. Check your connection and try again.' : e.message;
+        button.disabled = false; button.textContent = label; joinInFlight = false;
+      }
+    }
+    document.querySelectorAll('[data-watch-here]').forEach((b) => b.addEventListener('click', () => watchHere(b)));
 
     // ── Wiring ────────────────────────────────────────────────────────
     // One handler, one action variable — the guest-pass branch above swaps the

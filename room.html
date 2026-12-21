@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="herae-memories-site" content="1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Watch together — Herae</title>
+<meta name="description" content="Your watch room on Herae.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<style>
+  /* A dark room beside a film, whatever the site's theme. */
+  @view-transition { navigation: none; }   /* the fade swallowed the first tap of a page still arriving */
+  html, body.rm-body { background: #0C0A0E; } body.rm-body { margin: 0; color: #FAF8FA; font-family: var(--font-sans, system-ui, sans-serif); min-height: 100dvh; }
+  .rm-top { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 max(14px, calc((100vw - 1240px) / 2)); }
+  .rm-top img { height: 22px; width: auto; display: block; }
+  .rm-who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; color: #D6D0DA; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rm-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #7C7682; } .rm-dot.on { background: #34D399; }
+  .rm-btn { font: 600 15px var(--font-sans, system-ui); min-height: 44px; padding: 0 18px; border-radius: 999px; border: 0; cursor: pointer; background: #D61F69; color: #fff; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .rm-btn.quiet { background: #1F1B24; color: #FAF8FA; border: 1px solid #3A3441; } .rm-btn:disabled { opacity: .55; }
+  .rm-btn:focus-visible, .rm-pick:focus-visible, .rm input:focus-visible { outline: 2px solid #F9A8D4; outline-offset: 2px; }
+  .rm { max-width: 1240px; margin: 0 auto; padding: 0 0 calc(24px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; } .rm h1, .rm h2 { color: #FAF8FA; }
+  .rm-stage { position: relative; aspect-ratio: 16 / 9; background: #000; overflow: hidden; }
+  .rm-stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .rm-cover { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 18px; text-align: center; background: #15121A; }
+  .rm-cover h1 { margin: 0; font-size: clamp(20px, 5.4vw, 30px); line-height: 1.2; } .rm-cover p { margin: 0; color: #B9B2BF; font-size: 15px; line-height: 1.45; max-width: 420px; }
+  .rm-pad { padding: 0 14px; } .rm-line { min-height: 20px; font-size: 14px; color: #B9B2BF; }
+  .rm-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .rm-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .rm-tiles video { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; background: #1F1B24; display: block; } .rm-tiles .mine { transform: scaleX(-1); }
+  .rm-chat { background: #16131A; border: 1px solid #2E2933; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .rm-log { min-height: 60px; max-height: 32vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; } .rm-log b { color: #F9A8D4; font-weight: 600; } .rm-log .me b { color: #A8A2AE; }
+  .rm-form { display: flex; gap: 8px; } .rm input { flex: 1; min-width: 0; font: 16px var(--font-sans, system-ui); padding: 0 14px; min-height: 44px; border-radius: 999px; border: 1px solid #3A3441; background: #0C0A0E; color: #FAF8FA; }
+  .rm h2 { font-size: 16px; margin: 6px 0 8px; } .rm-row { display: grid; grid-auto-flow: column; grid-auto-columns: min(46vw, 210px); gap: 10px; overflow-x: auto; padding: 2px 14px 8px; margin: 0 -14px; scroll-snap-type: x proximity; }
+  .rm-pick { scroll-snap-align: start; align-self: start; text-align: left; background: none; border: 0; padding: 0; color: inherit; font: 600 13.5px/1.3 var(--font-sans, system-ui); cursor: pointer; border-radius: 12px; } .rm-pick img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; display: block; margin-bottom: 6px; background: #1F1B24; } .rm-pick small { display: block; color: #A8A2AE; font-weight: 400; margin-top: 2px; }
+  .rm-friends { display: grid; gap: 8px; width: min(420px, 100%); } .rm-friends .rm-btn { width: 100%; }
+  .rm-end { background: #16131A; border: 1px solid #2E2933; border-radius: 16px; padding: 16px; } .rm-end h2 { margin-top: 0; font-size: 19px; } .rm-end p { margin: 0 0 12px; color: #B9B2BF; }
+  .rm-lobby { padding: 24px 14px; display: grid; justify-items: center; text-align: center; gap: 14px; } .rm-lobby h1 { margin: 0; font-size: 26px; line-height: 1.2; } .rm-lobby p { margin: 0; color: #B9B2BF; max-width: 440px; line-height: 1.5; }
+  .rm-help { font-size: 13px; color: #A8A2AE; } .rm-help a { color: #F9A8D4; }
+  [hidden] { display: none !important; }
+  @media (max-width: 899px) { .rm.is-room:not(.has-video) .rm-side { order: 3; } }   /* nothing playing yet: the choices come first */
+  @media (min-width: 900px) { .rm.is-room { grid-template-columns: minmax(0, 1fr) 340px; padding: 0 14px 24px; } .rm-stage { border-radius: 16px; } .rm-side { grid-column: 2; grid-row: 1 / span 2; padding: 0; align-content: start; } .rm-main { grid-column: 1; } .rm-log { max-height: 46vh; } .rm-pad { padding: 0; } }
+  .rm-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; } .rm-main { min-width: 0; }
+</style>
+</head>
+<body class="rm-body">
+  <header class="rm-top">
+    <a href="/memories.html" id="rmHome" aria-label="Herae, home"><img src="/herae-logo-on-dark.svg" alt="herae"></a>
+    <div class="rm-who" role="status"><span class="rm-dot" id="rmDot"></span><span id="rmWho"></span></div>
+    <button type="button" class="rm-btn quiet" id="rmLeave" hidden>Leave</button>
+  </header>
+  <main class="rm" id="rm"></main>
+  <script src="/config.js"></script>
+  <script src="/api.js"></script>
+  <script type="module" src="/src/pages/room.js"></script>
+</body>
+</html>

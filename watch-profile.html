@@ -149,9 +149,9 @@
     <!-- The fork (founder 10-23): watching with someone you know comes first and is big — it should never feel hidden — but
          it is one tap away, not a box beside the form: once "Meet people" is chosen only the three steps remain. -->
     <div class="wp-fork" id="fork" hidden>
-      <a class="wp-fork-tile known" id="forkKnown" href="memories.html">
+      <a class="wp-fork-tile known" id="forkKnown" href="room.html">
         <span class="wp-fork-ico" aria-hidden="true"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-9-9.4C2 7.3 4.3 4.5 7.4 4.5c1.9 0 3.5 1 4.6 2.6 1.1-1.6 2.7-2.6 4.6-2.6 3.1 0 5.4 2.8 4.4 6.1C19.5 15.4 12 20 12 20z"/></svg></span><b>Watch with someone I already know</b>
-        <small>Send them your link and press play together. No profile needed.</small><span class="wp-fork-go">Get my link →</span></a>
+        <small>Send them your link and you’re both watching the moment they tap it. Nothing to install.</small><span class="wp-fork-go">Watch now →</span></a>
       <button type="button" class="wp-fork-tile meet" id="forkMeet">
         <span class="wp-fork-ico" aria-hidden="true"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.7c1.9.7 3.1 2.4 3.5 5.3"/></svg></span><b>Find film friends</b>
         <small>People who love the same films, to watch with. Three quick steps, about a minute.</small><span class="wp-fork-go">Start →</span></button>
@@ -589,7 +589,9 @@
       // The choice is recorded on the account too, so the extension and other devices never ask again (founder 10-24).
       const record = (choice) => Promise.race([apiRequest('/api/profile/watch/choice', { method: 'POST', body: JSON.stringify({ choice, via: 'site' }) }).catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
       $('forkKnown').onclick = async (e) => { e.preventDefault(); try { localStorage.setItem('herae_setup_skipped', String(Date.now())); } catch (er) { /* fine */ }   // app-nav.js holds off 3 days
-        await record('know'); location.href = $('forkKnown').getAttribute('href'); };
+        // With Herae in this Chrome the home steps start a night on any site; without it, the web room starts one now (12-22).
+        const ext = await new Promise((ok) => { window.addEventListener('message', (m) => { if (m.source === window && m.data && m.data.__heraeExtension) ok(true); }); window.postMessage({ __heraePing: true }, location.origin); setTimeout(() => ok(false), 600); });
+        await record('know'); location.href = ext ? 'memories.html' : $('forkKnown').getAttribute('href'); };
       $('forkMeet').onclick = () => { try { sessionStorage.setItem('herae_fork', 'meet'); } catch (e) { /* fine */ } record('meet');
         if (!on) { location.href = 'social.html#discover'; return; }
         $('fork').hidden = true; $('form').hidden = false; $('steps').hidden = false; $('intro').hidden = false; $('blocksSec').hidden = false; document.querySelector('main h1').textContent = 'Your watch profile'; showStep(1); };

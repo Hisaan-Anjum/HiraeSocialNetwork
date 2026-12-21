@@ -281,7 +281,7 @@
         planName.textContent = 'Payment received';
         planStatus.textContent = 'Your plan turns on in a minute or two — this page updates by itself, and we’ll email you a receipt.';
         for (let i = 0; i < 60 && !s.unlimited; i++) { await sleep(5000); try { s = await apiRequest('/api/subscription/status'); } catch (e) {} }
-        if (!s.unlimited) { planStatus.textContent = 'Still confirming your payment with Paddle. If your plan isn’t on within an hour, email support@herae.app and we’ll sort it.'; return; }
+        if (!s.unlimited) { planStatus.textContent = 'Still confirming your payment with Paddle. If your plan isn’t on within an hour, email admin.herae@gmail.com and we’ll sort it.'; return; }
       }
     }
 
