@@ -84,6 +84,7 @@
   .h2 .wp-golive input { width: 58px; height: 34px; } .h2 .wp-golive input::after { width: 26px; height: 26px; }
   .h2 .wp-golive input:not(:checked) { background: #334155; border-color: #64748B; } .h2 .wp-golive input:not(:checked)::after { background: #E2E8F0; }
   .h2 .wp-golive input:checked { background: linear-gradient(135deg, var(--x6366f1, #D61F69), var(--xec4899, #D61F69)); border-color: transparent; } .h2 .wp-golive input:checked::after { transform: translateX(24px); background: #fff; }
+  .wp-now { display: grid; gap: 6px; padding: 18px 20px; margin: 0 0 18px; border-radius: 20px; background: var(--grad-cta, #D61F69); color: #fff !important; text-decoration: none !important; } .wp-now[hidden] { display: none; } .wp-now b { font-size: 18px; line-height: 1.25; } .wp-now span { font-size: 15px; line-height: 1.4; } .wp-now i { font-style: normal; font-weight: 700; margin-top: 4px; }
   .wp-fork { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 18px 0 8px; }
   @media (max-width: 640px) { .wp-fork { grid-template-columns: 1fr; } }
   .wp-fork-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-height: 190px; padding: 22px; border-radius: 20px; text-align: left; cursor: pointer;
@@ -145,6 +146,8 @@
       </div>
     </section>
     <h1>Your watch profile</h1>
+    <!-- 12-22: 54 of 149 sign-ups were gone within two minutes and none ever watched; this wizard was their whole first screen -->
+    <a class="wp-now" id="wpNow" href="room.html" hidden><b>Watching with someone you already know?</b><span>Send a link and you’re both watching the moment they tap it.</span><i>Watch now →</i></a>
     <p class="muted wp-intro" id="intro">Three quick steps. Private until you turn discovery on.</p>
     <!-- The fork (founder 10-23): watching with someone you know comes first and is big — it should never feel hidden — but
          it is one tap away, not a box beside the form: once "Meet people" is chosen only the three steps remain. -->
@@ -585,7 +588,7 @@
       const fork = wantPublic && !chose && (on || gate);
       if (!on) { $('forkMeet').querySelector('small').textContent = 'Your profile is ready. Start meeting people in one tap.'; $('forkMeet').querySelector('.wp-fork-go').textContent = 'Turn it on →'; }
       document.querySelector('main h1').textContent = fork ? 'Who do you want to watch with?' : 'Your watch profile';
-      $('fork').hidden = !fork; $('form').hidden = fork; $('steps').hidden = !on || fork; $('intro').hidden = fork; if (fork) $('blocksSec').hidden = true;
+      $('fork').hidden = !fork; $('form').hidden = fork; $('steps').hidden = !on || fork; $('intro').hidden = fork; $('wpNow').hidden = fork || !on; if (fork) $('blocksSec').hidden = true;
       // The choice is recorded on the account too, so the extension and other devices never ask again (founder 10-24).
       const record = (choice) => Promise.race([apiRequest('/api/profile/watch/choice', { method: 'POST', body: JSON.stringify({ choice, via: 'site' }) }).catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
       $('forkKnown').onclick = async (e) => { e.preventDefault(); try { localStorage.setItem('herae_setup_skipped', String(Date.now())); } catch (er) { /* fine */ }   // app-nav.js holds off 3 days

@@ -233,6 +233,8 @@ function renderList() {
   observer = null;
   shown = 0;
 
+  // someone to watch with comes before adding one more: "Watch now" was below the fold (12-22)
+  const add = document.querySelector('.add-someone'); if (allContacts.length && add) contentEl.after(add);
   document.getElementById('contactsHeading').innerHTML = allContacts.length
     ? `Your friends <span class="pill-count">${allContacts.length}</span>`
     : 'Your friends';

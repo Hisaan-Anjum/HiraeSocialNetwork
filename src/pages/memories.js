@@ -25,6 +25,7 @@ import { mountGetStarted, getStartedShows } from '../components/getStarted.js';
 import { mountFoundVia } from '../components/foundVia.js';
 import { mountPlanNext } from '../components/planNext.js';
 import { mountWatchLink } from '../components/watchLink.js';
+import { mountTonight } from '../components/tonight.js';
 import { mountComposer } from '../components/composer.js';
 import { renderStrength, levelPill } from '../components/pageStrength.js';
 import { renderPostCard, attachPostCardHandlers } from '../components/postCard.js';
@@ -164,6 +165,7 @@ async function loadMyPanel() {
     if (!el.dataset.avView) { el.dataset.avView = '1'; wireAvatarViewer(el); }
     celebrate(p);   // a level reached or a badge earned since the last visit
     mountAvatarControls(document.getElementById('feedAvatarWrap'), p.avatarUrl, () => {});
+    mountTonight(el).catch(() => {});
     // "Paste a movie link → watch together" (watchLink.js) for anyone with a partner connected.
     mountWatchLink(el.querySelector('header') || el.firstElementChild, { inviteBox: !(p.counts.sessions === 0 && getStartedShows()) }).catch(() => {});
     // Binge-moat B5: a milestone night ("Night 10 with Sam 💜 — …") or "A year ago tonight", once each, in the app only.

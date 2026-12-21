@@ -4811,3 +4811,10 @@ body.rl-open .nudge-pop, body.rl-open .reviews-jump { display: none !important; 
 .frs-tab:not(.is-on) .frs-n{background:rgba(23,19,28,.12);color:var(--ink-2,#5b5563)}
 .film-reviews-sec .post-card,.film-reviews-sec .frs-empty{scroll-margin-top:84px}
 .pub-sec > .wp-grid{margin-top:14px}
+
+/* Home's first card for a couple (tonight.js) */
+.tonight { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; padding: 20px; margin: 0 0 16px; border-radius: 20px; background: var(--grad-cta, #D61F69); color: #fff; }
+.tonight-txt { flex: 1 1 240px; display: grid; gap: 4px; } .tonight-txt b { font-size: 20px; line-height: 1.2; overflow-wrap: anywhere; } .tonight-txt span { font-size: 15px; line-height: 1.4; }
+.tonight-acts { display: flex; flex-wrap: wrap; gap: 10px; } .tonight .btn { background: #fff !important; color: #B4153A !important; } .tonight .btn-ghost { background: transparent !important; color: #fff !important; border: 1px solid rgba(255, 255, 255, .7) !important; }
+/* A friend's name was covered by its buttons on phones (12-22): the buttons get their own line */
+@media (max-width: 520px) { .contacts-list .contact-row { flex-wrap: wrap; } .contacts-list .contact-info { flex: 1 1 calc(100% - 64px); } .contacts-list .contact-actions { width: 100%; } .contacts-list .contact-actions .btn-watch { flex: 1; } }

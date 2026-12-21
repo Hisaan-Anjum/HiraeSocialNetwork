@@ -418,7 +418,8 @@
     const paid = !!st.unlimited && ['own', 'partner', 'special'].includes(st.source);   // special: the founder's own Plus (12-07); a gift (comp) stays white
     const name = st.plan === 'together' ? 'Herae Together' : st.plan === 'plus' ? 'Herae Plus' : 'Herae Unlimited';
     const fmt = (d) => (d % 1 === 0 ? String(d) : d.toFixed(1));
-    const limit = st.hoursLimit > 0 ? st.hoursLimit : 4; const left = Math.max(0, Math.round((limit - (st.hoursUsed || 0)) * 10) / 10); const welcome = st.welcomeNightsLeft || 0;
+    const limit = st.hoursLimit > 0 ? st.hoursLimit : 10; const left = Math.max(0, Math.round((limit - (st.hoursUsed || 0)) * 10) / 10); const welcome = st.welcomeNightsLeft || 0;
+    if (!st.unlimited && welcome && welcome === st.welcomeNightsTotal && !st.hoursUsed) return;   // no Upgrade before their first night (12-22)
     const rest = st.unlimited ? (!paid ? 'a gift · unlimited nights' : st.source === 'partner' ? 'with your partner · unlimited nights' : 'unlimited nights')
       : st.inWelcomeNight && !welcome ? 'tonight is a welcome night' : welcome ? `${welcome} welcome night${welcome === 1 ? '' : 's'} left, then ${fmt(left)} h`
       : st.atLimit ? `all ${fmt(limit)} h used this month` : `${fmt(left)} of ${fmt(limit)} h left this month`;
@@ -645,6 +646,7 @@
         : ['Find someone new to watch with: people who love the same films are here.', 'Find someone', 'social.html#discover'],
       founding: ['Founding price until 31 October: a whole year of Herae for both of you for $29 (less in some countries), and it stays that price while you keep it.', 'See the offer', 'upgrade.html?utm_source=app&utm_medium=founding_bar'],
     }[step];
+    if (step === 'connected' && page === 'memories.html') return;   // home says it itself, bigger (tonight.js)
     if (!MSG || (step === 'connected' && st.planned)) return;   // a planned night: the bell reminds them
     const [text, cta, href] = MSG; const key = `hz-connect-${step}`;
     try { if (Date.now() - Number(localStorage.getItem(key) || 0) < 3600e3) return; } catch (e) { /* storage blocked: still show */ }   // "hide" lasts an hour, then it's back
