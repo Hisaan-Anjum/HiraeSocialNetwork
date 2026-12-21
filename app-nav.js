@@ -599,7 +599,11 @@
     // Paying, the app and help are never behind the question (12-13: a Russian test account opening pricing.html from the
     // paywall landed on the choice screen instead of the ruble price)
     const neverGated = ['pricing.html', 'upgrade.html', 'billing.html', 'android.html', 'help.html'].includes(page);
-    if (st.setupFirst && !skipped && !partyLink && !filmPage && !ownProfile && !pushAsk && !neverGated && page !== 'watch-profile.html' && !(st.chosen === 'meet' && st.step === 'discovery_off' && onDiscover)) {
+    // Once per visit (12-21): 5 of 11 new installs who never invited left within 2 min, bounced back to profile step 1 from
+    // every page they opened (one 6 times in 42 s). After the first time they may look around; the bar keeps the next step.
+    let gatedOnce = false; try { gatedOnce = sessionStorage.getItem('herae_gated') === '1'; } catch (e) { /* storage blocked */ }
+    if (st.setupFirst && !gatedOnce && !skipped && !partyLink && !filmPage && !ownProfile && !pushAsk && !neverGated && page !== 'watch-profile.html' && !(st.chosen === 'meet' && st.step === 'discovery_off' && onDiscover)) {
+      try { sessionStorage.setItem('herae_gated', '1'); } catch (e) { /* storage blocked: then it stays as before */ }
       location.replace(st.chosen === 'meet' ? (st.step === 'discovery_off' ? 'social.html#discover' : 'watch-profile.html?start=public&meet=1') : 'watch-profile.html?start=public&gate=1');
       return;
     }
