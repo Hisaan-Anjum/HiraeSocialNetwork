@@ -212,7 +212,7 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
       like.querySelector('.rl-n').textContent = count(p.likes.count);
       try { await window.apiRequest(`/api/posts/${p.id}/like`, { method: 'POST' }); } catch (x) { like.classList.toggle('is-on', !on); } return; }
     if (e.target.closest('.rl-send') && p) { openSendSheet(p, { over: true }); return; }
-    if (e.target.closest('.rl-watch') && p && p.film) { openWatchSheet({ film: p.film, over: true }); return; }   // the film, with someone, from the reel (founder 12-22)
+    if (e.target.closest('.rl-watch') && p && p.film) { try { window.trackEvent && window.trackEvent('watch_tap', { from: 'reel' }); } catch (x) { /* fine */ } openWatchSheet({ film: p.film, over: true }); return; }   // the film, with someone, from the reel (founder 12-22)
     if (e.target.closest('.rl-save') && p) { openSaveSheet(p, { over: true }); return; }   // Save to… a playlist (founder 12-15)
     // one tap: pause or play; two quick taps: like or unlike, never a pause (founder 12-15)
     const sl = e.target.closest('.rl-slide'); if (!sl || e.target.closest('[data-vp], .vp-seek')) return;

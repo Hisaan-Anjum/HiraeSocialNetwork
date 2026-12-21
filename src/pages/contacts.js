@@ -101,7 +101,7 @@ async function onActionClick(e) {
     return;
   }
   const { contactAction, contactId, contactName } = btn.dataset;
-  if (contactAction === 'watch') { location.href = `room.html?with=${encodeURIComponent(contactName)}`; return; }   // a night in the page itself (12-22)
+  if (contactAction === 'watch') { try { window.trackEvent && window.trackEvent('watch_tap', { from: 'friends' }); } catch (x) { /* fine */ } location.href = `room.html?with=${encodeURIComponent(contactName)}`; return; }   // a night in the page itself (12-22)
   if (contactAction === 'message') {
     btn.disabled = true;
     try { await openChatWith(contactName); } catch (err) { btn.disabled = false; btn.textContent = 'Try again'; }

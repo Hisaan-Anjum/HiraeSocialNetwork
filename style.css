@@ -4838,3 +4838,28 @@ body.rl-open .nudge-pop, body.rl-open .reviews-jump { display: none !important; 
 @media (max-width: 380px) { .fr-watch span { display: none; } .fr-watch { width: 40px; padding: 0; justify-content: center; } }
 /* Reels: watch the film with someone, one tap (12-22) */
 .rl-act.rl-watch .rl-ico { background: linear-gradient(135deg, #B8185A, #D61F69 55%, #DB2777); border-color: rgba(255,255,255,.35); box-shadow: 0 8px 20px -8px rgba(214, 31, 105, .9); }
+
+/* Person picker (founder 12-22): the name in the sentence, plainly tappable; the modal in the watch sheet's look */
+span.pp.pp { display: inline; font-size: inherit; font-weight: inherit; line-height: inherit; color: inherit; }   /* never a card's own span rule */
+.pp-name { display: inline; padding: 0 1px; margin: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; line-height: inherit; cursor: pointer; border-radius: 3px; min-height: 0; vertical-align: baseline;   /* a word in a sentence, not a 44-px touch button */
+  text-decoration: underline dashed rgba(214, 31, 105, .6); text-decoration-thickness: 2px; text-underline-offset: .22em; }
+.pp-name > .pp-n { all: unset; }   /* a card's own "span" rule (the Home card's subtitle) must never restyle the name */
+.pp-name svg { display: inline-block; width: .7em; height: .7em; margin-left: .12em; vertical-align: .02em; opacity: .85; transition: transform .2s; }
+.pp-name:hover svg { transform: translateY(2px); }
+.pp-name:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.pp-light .pp-name { text-decoration-color: rgba(255, 255, 255, .8); }
+.pp-sheet { display: flex; flex-direction: column; max-height: min(78vh, 640px); }
+.pp-list { overflow-y: auto; overscroll-behavior: contain; min-height: 120px; margin: 0 -6px; padding: 0 6px; }
+.pp-opt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 10px; border: 0; border-radius: 14px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.pp-opt:hover, .pp-opt:focus-visible { background: rgba(var(--fg-rgb, 20,10,30), .05); outline: none; }
+.pp-opt[aria-selected="true"] { background: rgba(214, 31, 105, .08); }
+.pp-av { position: relative; flex: none; display: inline-flex; border-radius: 50%; }
+.pp-av.is-on::after { content: ''; position: absolute; right: 0; bottom: 0; width: 11px; height: 11px; border-radius: 50%; background: #22C55E; box-shadow: 0 0 0 2.5px var(--card, #fff); }
+.pp-txt { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.pp-txt b { font-weight: 650; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-txt small { font-size: 13px; color: var(--ink-faint); }
+.pp-tick { color: #D61F69; display: inline-flex; }
+.pp-new { margin-top: 6px; border-top: 1px solid var(--card-line, rgba(0,0,0,.08)); border-radius: 0 0 14px 14px; padding-top: 12px; }
+.pp-plus { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 50%; color: #fff; background: linear-gradient(135deg, #F0457F, #D61F69); }
+.pp-msg { margin: 6px 10px 0; font-size: 13px; color: var(--ink-dim); }
+.pp-end { display: block; height: 1px; }

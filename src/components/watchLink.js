@@ -11,6 +11,7 @@ const ILL = `<div class="watch-link-ill" aria-hidden="true"><svg width="30" heig
 // extension opens the link, starts the night and invites the partner). Shown to anyone with at least one contact.
 import { escapeHtml } from '../lib/util.js';
 import { handOffToExtension, offlineNote } from '../watchlist/panel.js';
+import { personPick, defaultWith } from './personPick.js';
 
 export async function mountWatchLink(anchor, { inviteBox = true } = {}) {
   if (!anchor || !window.getContacts) return null;
@@ -37,13 +38,12 @@ export async function mountWatchLink(anchor, { inviteBox = true } = {}) {
   contacts = [...contacts].sort((a, b) => (b.watchingWithMe ? 1 : 0) - (a.watchingWithMe ? 1 : 0));
   const box = document.createElement('section');
   box.className = 'watch-link';
-  const pick = contacts.length > 1
-    ? `<select class="watch-link-who" aria-label="Who to watch with">${contacts.map((c) => `<option value="${escapeHtml(c.username)}">${escapeHtml(c.username)}</option>`).join('')}</select>`
-    : `<input type="hidden" class="watch-link-who" value="${escapeHtml(contacts[0].username)}">`;
+  const first = await defaultWith(contacts[0].username);
+  const pick = `<input type="hidden" class="watch-link-who" value="${escapeHtml(first)}">`;
   box.innerHTML = `
     ${ILL}
     <div class="watch-link-title">Watch something together now</div>
-    <div class="watch-link-sub">Paste the link to the movie or video (Netflix, Prime Video, YouTube or almost any site)${contacts.length > 1 ? ' and pick who to watch with' : ` and we'll invite ${escapeHtml(contacts[0].username)}`}. Herae opens it, keeps you both in sync, and puts your call beside it.</div>
+    <div class="watch-link-sub">Paste the link to the movie or video (Netflix, Prime Video, YouTube or almost any site). Herae opens it for you and <span class="watch-link-pp"></span>, keeps you in sync, and puts your call beside it.</div>
     <form class="watch-link-row" novalidate>
       <input type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" class="watch-link-url" placeholder="Paste a link — netflix.com/… or any site" aria-label="Movie or video link" required>
       <button type="submit" class="watch-link-go" aria-label="Watch together" title="Watch together">${icon('arrowRight', 22)}</button>
@@ -51,6 +51,7 @@ export async function mountWatchLink(anchor, { inviteBox = true } = {}) {
     </form>
     <div class="watch-link-note" role="status"></div>`;
   anchor.after(box);
+  box.querySelector('.watch-link-pp').replaceWith(personPick(contacts, first, (u) => { box.querySelector('.watch-link-who').value = u; }));   // the name is the picker (founder 12-22)
   const note = box.querySelector('.watch-link-note');
   box.querySelector('form').addEventListener('submit', async (e) => {
     e.preventDefault();

@@ -6,6 +6,7 @@
 import { icon } from '../lib/icons.js';
 import { escapeHtml } from '../lib/util.js';
 import { lockScroll } from '../lib/scrollLock.js';
+import { chosenWith, chooseWith } from './personPick.js';
 
 /** Watch together (founder 12-15: "replace all those watch together with something like the send overlay"): pick people,
  *  then Add to list (a film: your shared list with each) / Suggest in chat / Watch now (one person only: it starts the night). */
@@ -67,6 +68,7 @@ export async function openSendSheet(post, { over = false, note: privacy = '', wa
     const seenU = new Set();
     for (const c of (chats && chats.conversations) || []) { seenU.add(c.with.username); all.push({ chat: c.id, username: c.with.username, name: c.with.name, avatarUrl: c.with.avatarUrl }); }
     for (const c of (contacts && contacts.contacts) || []) if (c.username && !seenU.has(c.username)) { seenU.add(c.username); all.push({ username: c.username, name: c.displayName || c.username, avatarUrl: c.avatarUrl || null }); }
+    if (watch) { const w = chosenWith(), i = all.findIndex((x) => x.username === w); if (i > 0) all.unshift(...all.splice(i, 1)); }   // the person picked last, first
     show('');
   } catch (e) { people.innerHTML = '<p class="ss2-none">Your conversations didn’t load. Copy the link instead.</p>'; }
   people.addEventListener('click', async (e) => { if (!e.target.closest('.ss2-invite')) return; const msg = people.querySelector('.ss2-inv-msg');
@@ -80,6 +82,8 @@ export async function openSendSheet(post, { over = false, note: privacy = '', wa
   const paintSend = () => { if (form) { form.hidden = !picked.size; go.textContent = picked.size > 1 ? `Send separately (${picked.size})` : 'Send'; }
     if (acts) { acts.hidden = !picked.size; acts.querySelector('[data-wa="now"]').hidden = picked.size !== 1; }   // watching now is with one person
     people.querySelectorAll('[data-chat], [data-user]').forEach((b) => { const k = b.dataset.chat ? `c${b.dataset.chat}` : `u${b.dataset.user}`; b.classList.toggle('is-picked', picked.has(k)); }); };
+  // watching: the person picked last is already chosen, so "Watch now" with them is one tap; tap someone else to change (founder 12-22)
+  if (watch && all[0] && all[0].username === chosenWith()) { const x = all[0]; picked.set(x.chat ? `c${x.chat}` : `u${x.username}`, x.chat ? { chat: String(x.chat) } : { user: x.username }); paintSend(); }
   // a chat with each picked person (a friend you haven't messaged yet gets one; someone new, a message request)
   const chatOf = async (t) => t.chat || (await window.apiRequest(`/api/chats/with/${encodeURIComponent(t.user)}`, { method: 'POST' })).id;
   const userOf = (t) => t.user || (all.find((x) => String(x.chat) === String(t.chat)) || {}).username;
@@ -131,7 +135,9 @@ export async function openSendSheet(post, { over = false, note: privacy = '', wa
     const who = e.target.closest('[data-chat], [data-user]');
     if (who) { const k = who.dataset.chat ? `c${who.dataset.chat}` : `u${who.dataset.user}`;
       if (picked.has(k)) picked.delete(k); else picked.set(k, who.dataset.chat ? { chat: who.dataset.chat } : { user: who.dataset.user });
-      who.classList.toggle('is-picked', picked.has(k)); who.setAttribute('aria-pressed', String(picked.has(k))); paintSend(); return; }
+      who.classList.toggle('is-picked', picked.has(k)); who.setAttribute('aria-pressed', String(picked.has(k))); paintSend();
+      if (watch && picked.size === 1) chooseWith(who.dataset.user || (all.find((x) => String(x.chat) === who.dataset.chat) || {}).username);   // remembered for the next watch
+      return; }
     const opt = e.target.closest('[data-ss]'); if (!opt) return;
     if (opt.dataset.ss === 'copy') { try { await navigator.clipboard.writeText(url); note.textContent = 'Link copied.'; } catch (x) { note.textContent = url; } }
     else if (opt.dataset.ss === 'apps') { try { await navigator.share({ url }); close(); } catch (x) { /* closed */ } }
