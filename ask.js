@@ -9,7 +9,7 @@
     back: ['What kept you two away from movie nights?', ['We just haven’t had the time', 'Something didn’t work last time', 'The free time ran out', 'We use something else now']],
     waiting: ['Your partner hasn’t joined yet. What’s in the way?', ['They haven’t seen the link', 'They’re on a phone', 'Setting it up is confusing', 'We haven’t picked a time']],
     device: ['Where will you two watch?', ['On laptops', 'On Android phones', 'On iPhones']],
-    tester: ['Have an Android phone?', ['Yes, I’ll help', 'I have an iPhone', 'Not right now']],
+    tester: ['Have an Android phone?', ['Get the Android app', 'I have an iPhone', 'Not now']],
     plus_back: ['What’s kept you two from watching lately?', ['We’ve just been busy', 'Something didn’t work last time', 'We forgot Herae was there', 'We’re thinking of cancelling']],
   };
   var auth = null; try { auth = JSON.parse(localStorage.getItem('moments_auth') || 'null'); } catch (e) { /* no storage */ }
@@ -29,7 +29,8 @@
     if (q === 'plus_back') return (p ? 'You and ' + p : 'You') + ' have Plus, but your last night was ' + esc(when(r.since)) + '. What’s kept you from watching?';
     if (q === 'waiting') return 'You sent your invite on ' + esc(when(r.since)) + ' and nobody has joined yet. What’s in the way?';
     if (q === 'device') return 'You signed up on your phone. Where will you two watch?';
-    if (q === 'tester') return 'Google won’t put Herae’s Android app on Play for everyone until a few people have tested it for two weeks. Have an Android phone? It takes two minutes, and testers get 10 days of unlimited movie nights.';
+    // founder 12-22: ask what they want, not what we need (20 saw "Google won't put Herae's app on Play until…", 0 said yes)
+    if (q === 'tester') return 'Want to watch on your phone' + (/Android/i.test(navigator.userAgent) ? '' : ' too') + '?</h3><p class="ht">Netflix, YouTube and more play on both your phones at the same second, with your call on top. It’s free.</p><h3 hidden>';
     return esc(Q[q][0]);
   }
   function show(q, r) {
@@ -40,11 +41,11 @@
       + '.hask button{display:block;width:100%;text-align:left;margin:6px 0 0;padding:11px 14px;border-radius:12px;border:1px solid rgba(214,31,105,.35);background:#fff;color:#1a1020;font:inherit;font-size:15px;cursor:pointer}'
       + '.hask button:hover{background:#fdeef4}.hask .hx{position:absolute;top:10px;right:10px;width:32px;height:32px;padding:0;border:0;text-align:center;font-size:20px;color:#6b5f73;margin:0}'
       + '.hask textarea{width:100%;box-sizing:border-box;margin-top:8px;border-radius:12px;border:1px solid #d8d0de;padding:10px;font:inherit;font-size:15px;min-height:64px}'
-      + '.hask .hs{background:#D61F69;color:#fff;border-color:#D61F69;text-align:center;font-weight:700}.hask p{margin:0;font-size:14px;color:#6b5f73}';
+      + '.hask .hs{background:#D61F69;color:#fff;border-color:#D61F69;text-align:center;font-weight:700}.hask p{margin:0;font-size:14px;color:#6b5f73}.hask .ht{margin:0 0 12px;font-size:15px;line-height:1.45}';
     document.head.appendChild(css);
     var box = document.createElement('div'); box.className = 'hask'; box.id = 'heraeAsk'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'A quick question');
     box.innerHTML = '<button type="button" class="hx" aria-label="Not now">×</button><h3>' + title(q, r || {}) + '</h3>'
-      + d[1].map(function (a, i) { return '<button type="button" data-a="' + (i + 1) + '">' + esc(a) + '</button>'; }).join('');
+      + d[1].map(function (a, i) { return q === 'tester' && i === 1 && /Android/i.test(navigator.userAgent) ? '' : '<button type="button"' + (q === 'tester' && i === 0 ? ' class="hs"' : '') + ' data-a="' + (i + 1) + '">' + esc(a) + '</button>'; }).join('');
     document.body.appendChild(box);
     // once per tab session: the answer rate needs who saw it (PROBLEMS.md 11, pass = 15%+ answer)
     try { if (!sessionStorage.getItem('herae_ask_seen_' + q) && typeof trackEvent === 'function') { sessionStorage.setItem('herae_ask_seen_' + q, '1'); trackEvent('ask_shown', { q: q }); } } catch (e) { /* fine */ }
@@ -54,6 +55,9 @@
         var a = Number(b.getAttribute('data-a'));
         api('/api/analytics/event', { method: 'POST', body: JSON.stringify({ name: 'ask_answer', props: { q: q, a: a } }) });
         if (q === 'tester' && a === 1) { setTimeout(function () { location.href = '/android?utm_source=ask'; }, 300); return; }   // straight to the steps
+        if (q === 'tester' && a === 3) { try { localStorage.setItem('herae_ask_' + q, String(Date.now())); } catch (e) { /* fine */ } box.remove(); return; }
+        if (q === 'tester') { box.innerHTML = '<button type="button" class="hx" aria-label="Close">×</button><h3>The iPhone app is coming</h3><p class="ht">Until then, watch together on a laptop in Chrome.</p><button type="button" class="hs">OK</button>';
+          box.querySelector('.hx').onclick = function () { box.remove(); }; box.querySelector('.hs').onclick = function () { box.remove(); }; return; }
         box.innerHTML = '<button type="button" class="hx" aria-label="Close">×</button><h3>Thank you. Anything to add? (optional)</h3>'
           + '<textarea maxlength="400" aria-label="Anything to add"></textarea><button type="button" class="hs">Send</button><p>We read every one.</p>';
         box.querySelector('.hx').onclick = function () { box.remove(); };
@@ -71,7 +75,7 @@
   // signed up for it): not on a party, not when a tap brought them (in= / do= / party= / plan=), not in their first 20 minutes
   var busy = function () { try { if (/^#(parties|chats)\/.*/.test(location.hash) || /[?&](in|do|party|plan)=/.test(location.search)) return true;
     return Date.now() - Number(localStorage.getItem('herae_signup_at') || 0) < 20 * 60e3; } catch (e) { return false; } };
-  var go = function () { if (busy()) return; api('/api/ask/next').then(function (r) { if (r && r.q && (!me || r.q === me) && !(r.q === 'tester' && /^\/android/.test(location.pathname))) show(r.q, r); }).catch(function () {}); };
+  var go = function () { if (busy()) return; api('/api/ask/next').then(function (r) { if (r && r.q && (!me || r.q === me) && !(r.q === 'tester' && (/^\/android/.test(location.pathname) || /iPhone|iPad/.test(navigator.userAgent)))) show(r.q, r); }).catch(function () {}); };
   var wait = me ? 8000 : 1500;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(go, wait); }); else setTimeout(go, wait);
 })();

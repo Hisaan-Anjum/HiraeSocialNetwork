@@ -572,7 +572,7 @@
         const d = ready ? null : await apiRequest('/api/profile/watch/draft').then((x) => x.draft).catch(() => null);
         const drafted = d && (d.favorite_titles.length || d.genres.length || d.watchlist.length);
         // A2: proof that people are here, from 3 up (real counts, never names).
-        const here = cs && cs.waiting >= 3 ? el('p', { class: 'muted', style: 'margin:0' }, `${cs.waiting} people who love films are meeting people on Herae${cs.online > 0 ? `, ${cs.online} online now` : ''}.`) : null;
+        const here = cs && cs.waiting >= 3 ? el('p', { class: 'muted', style: 'margin:0' }, `${cs.waiting} people who love films were meeting people on Herae this month${cs.online > 0 ? `, ${cs.online} online now` : ''}.`) : null;
         const go = el('button', { type: 'button', class: 'hb hb-primary' }, 'Start meeting people');
         const age = el('p', { class: 'muted', style: 'font-size:13px;margin:0' }, 'By turning it on, you confirm you’re 18 or older.');
         go.onclick = async () => {
