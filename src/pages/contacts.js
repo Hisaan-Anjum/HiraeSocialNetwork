@@ -11,7 +11,8 @@
 'use strict';
 
 import { icon } from '../lib/icons.js';
-import { escapeHtml, debounce } from '../lib/util.js';
+import { escapeHtml, debounce, formatRelative } from '../lib/util.js';
+import { renderAvatar } from '../components/avatar.js';
 import { renderEmptyState, renderErrorState } from '../components/skeleton.js';
 import { confirmDialog, listPhrase } from '../components/confirmDialog.js';
 import { renderContactRow } from '../components/contactRow.js';
@@ -56,6 +57,7 @@ if (auth) {
   // the reaction/media handlers elsewhere on the site are delegated.
   requestsEl.addEventListener('click', onActionClick);
   contentEl.addEventListener('click', onActionClick);
+  document.addEventListener('click', (e) => { document.querySelectorAll('.fr-more[open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; }); });
 
   load();
 }
@@ -216,10 +218,7 @@ function revealMore() {
   const listEl = contentEl.querySelector('.contacts-list');
   if (!listEl) return;
   const next = allContacts.slice(shown, shown + CHUNK);
-  listEl.insertAdjacentHTML('beforeend', next.map((c) => renderContactRow(c, {
-    // Binge-moat B4: "You and X" — every night the two of you had (their page, #nights).
-    actions: `<div class="contact-actions"><a class="btn btn-ghost btn-you-and" href="user.html?u=${encodeURIComponent(c.username)}#nights">You and ${escapeHtml(c.username)}</a>${actionBtn('watch', c, 'Watch now', 'btn-primary btn-watch')}${actionBtn('message', c, 'Message', 'btn-ghost btn-message')}${actionBtn('remove', c, icon('x', 16))}</div>`,
-  })).join(''));
+  listEl.insertAdjacentHTML('beforeend', next.map(friendRow).join(''));
   shown += next.length;
   if (shown >= allContacts.length) {
     observer?.disconnect();
@@ -228,13 +227,29 @@ function revealMore() {
   }
 }
 
+// One clean line per friend (founder 12-22: three big buttons under every name was ugly): who, when you last watched, one Watch
+// button, and the rest behind ⋯. Binge-moat B4's "You and X" (every night the two of you had) lives in that menu.
+const guestName = (u) => /^friend\d*(_\w{4})?$/.test(u);
+function friendRow(c) {
+  const name = c.displayName || (guestName(c.username) ? 'Your guest' : c.username);
+  const status = c.watchingWithMe ? 'Watching with you now' : c.online ? 'Online now'
+    : c.lastNight ? `Watched ${formatRelative(String(c.lastNight).replace(' ', 'T') + (/Z|[+-]\d\d:?\d\d$/.test(String(c.lastNight)) ? '' : 'Z'))}` : 'No nights yet';
+  return `<div class="fr" data-username="${escapeHtml(c.username)}">
+    <a class="fr-who" href="user.html?u=${encodeURIComponent(c.username)}"><span class="fr-av${c.online || c.watchingWithMe ? ' is-on' : ''}">${renderAvatar(c, { size: 'md' })}</span>
+      <span class="fr-txt"><b>${escapeHtml(name)}</b><small class="${c.online || c.watchingWithMe ? 'is-on' : ''}">${escapeHtml(status)}</small></span></a>
+    <button type="button" class="fr-watch" data-contact-action="watch" data-contact-id="${c.id}" data-contact-name="${escapeHtml(c.username)}" aria-label="Watch with ${escapeHtml(name)}">${icon('play', 16)}<span>Watch</span></button>
+    <details class="fr-more"><summary aria-label="More for ${escapeHtml(name)}">${icon('more', 20)}</summary><div class="fr-menu">
+      <button type="button" data-contact-action="message" data-contact-id="${c.id}" data-contact-name="${escapeHtml(c.username)}">${icon('chat', 16)} Message</button>
+      <a href="user.html?u=${encodeURIComponent(c.username)}#nights">${icon('film', 16)} Your nights together</a>
+      <button type="button" class="fr-rm" data-contact-action="remove" data-contact-id="${c.id}" data-contact-name="${escapeHtml(c.username)}">${icon('x', 16)} Remove</button></div></details>
+  </div>`;
+}
+
 function renderList() {
   observer?.disconnect();
   observer = null;
   shown = 0;
 
-  // someone to watch with comes before adding one more: "Watch now" was below the fold (12-22)
-  const add = document.querySelector('.add-someone'); if (allContacts.length && add) contentEl.after(add);
   document.getElementById('contactsHeading').innerHTML = allContacts.length
     ? `Your friends <span class="pill-count">${allContacts.length}</span>`
     : 'Your friends';

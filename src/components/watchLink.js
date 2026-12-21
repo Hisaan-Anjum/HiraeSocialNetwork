@@ -75,6 +75,8 @@ export async function startTogether(url, who, note) {
   const r = await handOffToExtension(url, who, { timeoutMs: 1500 });
   if (!r.handled) {
     track('no_extension');
+    // founder 12-22: an Android phone watches in the Herae app, always
+    if (/Android/i.test(navigator.userAgent)) { note.innerHTML = 'On Android, you watch together in the Herae app. <a href="/android?utm_source=watch_sheet">Get the app</a>'; return; }
     // A phone can't run Herae: say so, and email this page to their computer in one tap (src-tag.js).
     if (window.heraeSendToLaptop) {
       note.textContent = 'Watching together runs in Chrome on a computer. ';

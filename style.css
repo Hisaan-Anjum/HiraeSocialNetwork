@@ -4816,6 +4816,25 @@ body.rl-open .nudge-pop, body.rl-open .reviews-jump { display: none !important; 
 .tonight { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; padding: 20px; margin: 0 0 16px; border-radius: 20px; background: var(--grad-cta, #D61F69); color: #fff; }
 .tonight-txt { flex: 1 1 240px; display: grid; gap: 4px; } .tonight-txt b { font-size: 20px; line-height: 1.2; overflow-wrap: anywhere; } .tonight-txt span { font-size: 15px; line-height: 1.4; }
 .tonight-acts { display: flex; flex-wrap: wrap; gap: 10px; } .tonight .btn { background: #fff !important; color: #B4153A !important; } .tonight .btn-ghost { background: transparent !important; color: #fff !important; border: 1px solid rgba(255, 255, 255, .7) !important; }
-/* A friend's name was covered by its buttons on phones (12-22): the buttons get their own line */
-@media (max-width: 520px) { .contacts-list .contact-row { flex-wrap: wrap; } .contacts-list .contact-info { flex: 1 1 calc(100% - 64px); } .contacts-list .contact-actions { width: 100%; } .contacts-list .contact-actions .btn-watch { flex: 1; } }
-.pc-room { margin: 10px 16px 4px; }
+
+/* My friends (12-22, founder: "super ugly"): one calm line per person, like a messenger list */
+#content .contacts-list { gap: 0; background: var(--card, #fff); border: 1px solid var(--card-line, rgba(0,0,0,.06)); border-radius: 22px; overflow: visible; box-shadow: 0 10px 30px -22px rgba(30, 10, 40, .35); }
+.fr { display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 16px; position: relative; }
+.fr + .fr { border-top: 1px solid var(--card-line, rgba(0,0,0,.06)); }
+.fr-who { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; color: inherit; text-decoration: none !important; }
+.fr-av { position: relative; flex: none; display: inline-flex; border-radius: 50%; }
+.fr-av.is-on::after { content: ''; position: absolute; right: 1px; bottom: 1px; width: 12px; height: 12px; border-radius: 50%; background: #22C55E; box-shadow: 0 0 0 2.5px var(--card, #fff); }
+.fr-txt { display: grid; gap: 2px; min-width: 0; }
+.fr-txt b { font-size: 16px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fr-txt small { font-size: 13px; color: var(--ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .fr-txt small.is-on { color: #16A34A; font-weight: 600; }
+.fr-watch { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px 0 13px; border: 0; border-radius: 999px; cursor: pointer;
+  background: linear-gradient(135deg, #B8185A, #D61F69 55%, #DB2777); color: #fff; font: inherit; font-size: 14px; font-weight: 700; box-shadow: 0 6px 16px -8px rgba(214, 31, 105, .8); }
+.fr-watch:active { transform: scale(.96); } .fr-watch:focus-visible { outline: 3px solid var(--h-focus, #F9A8D4); outline-offset: 2px; }
+.fr-more { position: relative; flex: none; } .fr-more summary { list-style: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; cursor: pointer; color: var(--ink-faint); }
+.fr-more summary::-webkit-details-marker { display: none; } .fr-more summary:hover, .fr-more[open] summary { background: rgba(var(--fg-rgb, 20,10,30), .06); color: var(--ink); }
+.fr-menu { position: absolute; right: 0; top: 44px; z-index: 20; min-width: 210px; padding: 6px; border-radius: 16px; background: var(--card, #fff); border: 1px solid var(--card-line, rgba(0,0,0,.08)); box-shadow: 0 18px 40px -16px rgba(30, 10, 40, .4); }
+.fr-menu button, .fr-menu a { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 12px; border: 0; border-radius: 11px; background: none; color: var(--ink); font: inherit; font-size: 15px; text-align: left; text-decoration: none !important; cursor: pointer; }
+.fr-menu button:hover, .fr-menu a:hover { background: rgba(var(--fg-rgb, 20,10,30), .05); } .fr-menu .fr-rm { color: #DC2626; }
+@media (max-width: 380px) { .fr-watch span { display: none; } .fr-watch { width: 40px; padding: 0; justify-content: center; } }
+/* Reels: watch the film with someone, one tap (12-22) */
+.rl-act.rl-watch .rl-ico { background: linear-gradient(135deg, #B8185A, #D61F69 55%, #DB2777); border-color: rgba(255,255,255,.35); box-shadow: 0 8px 20px -8px rgba(214, 31, 105, .9); }

@@ -292,12 +292,6 @@ const ROLE_TAG = { owner: 'Admin', admin: 'Admin', mod: 'Moderator' };
 // every post drawn on this page, by id: the link menu and Reels need the whole post (data-post-json keeps only the media)
 const POSTS = new Map();
 export const postById = (id) => POSTS.get(Number(id)) || null;
-// A post's YouTube video is also a way into a night: the room opens on it (12-22; no post led to one before)
-function watchTogether(post) {
-  const e = embedsOf(post).find((x) => x.p === 'youtube' && /^[\w-]{11}$/.test(x.id));
-  return e ? `<p class="pc-room"><a class="btn btn-ghost btn-sm" rel="nofollow" href="/room.html?go=1&v=${e.id}">${icon('users', 15)} Watch this with someone</a></p>` : '';
-}
-
 export function renderPostCard(post, opts) {   // opts.focus: a comment's id, shown instead of the best two
   if (post && post.id) POSTS.set(Number(post.id), post);
   const focus = (opts && Number(opts.focus)) || 0;   // (lists call this with map(), whose second argument is a number)
@@ -346,7 +340,6 @@ export function renderPostCard(post, opts) {   // opts.focus: a comment's id, sh
     </header>
     ${renderMedia(post)}
     ${renderBody(post)}
-    ${watchTogether(post)}
     ${renderPoll(post.poll)}
     ${renderFilm(post)}
     <div class="pc-foot">
