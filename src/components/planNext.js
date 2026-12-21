@@ -48,7 +48,13 @@ export async function mountPlanNext(anchor, { partner, startedAt, via = 'review'
   const first = via === 'first';
   const { h, m } = sameTime(startedAt);
   const sat = (6 - new Date().getDay() + 7) % 7 || 7;
-  const options = first
+  // Out of free hours: only dates they can really watch on (12-21). The 1st, and the Saturday after it.
+  const back = stats.hours_back ? new Date(stats.hours_back) : null;
+  const backAt = (day) => new Date(back.getUTCFullYear(), back.getUTCMonth(), day, h, m);
+  const day1 = back && backAt(1) < back ? 2 : 1;   // 1 am on the 1st in Moscow is still the old month in UTC
+  const options = back
+    ? [backAt(day1), backAt(day1 + ((6 - backAt(day1).getDay() + 7) % 7 || 7))].map((when) => ({ label: when.toLocaleDateString(undefined, { day: 'numeric', month: 'long' }), when }))
+    : first
     ? [
       new Date().getHours() < 20 ? { label: 'Tonight', when: at(0, 21, 0) } : { label: 'Tomorrow night', when: at(1, 21, 0) },
       { label: 'This Saturday', when: at(sat, 20, 0) },
@@ -137,6 +143,7 @@ export async function mountPlanNext(anchor, { partner, startedAt, via = 'review'
   function renderPicker() {
     card.innerHTML = `${countLine}
       <div class="plan-next-title">${icon('calendar', 18)} Plan your ${which} movie night with ${escapeHtml(partner)}</div>
+      ${back ? `<div class="plan-next-sub">Your free hours come back on ${escapeHtml(backAt(1).toLocaleDateString(undefined, { day: 'numeric', month: 'long' }))}. To watch sooner, <a href="/upgrade.html">see Herae Together</a>.</div>` : ''}
       <div class="plan-next-sub">${first
     ? `Pick the evening now so it actually happens. We'll ask ${escapeHtml(partner)}, and once they're in you both get a reminder an hour before.`
     : `We'll ask ${escapeHtml(partner)} and remind you both an hour before.`}</div>
@@ -171,7 +178,7 @@ export async function mountPlanNext(anchor, { partner, startedAt, via = 'review'
     // In this person's local time (datetime-local has no zone); starts at the same time tomorrow (founder 2026-10-16).
     const local = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
     input.min = local(new Date(Date.now() + 10 * 60000));
-    input.value = local(new Date(Date.now() + 24 * 3600000));
+    input.value = local(back ? options[0].when : new Date(Date.now() + 24 * 3600000));
     saveBtn.hidden = false;
     input.addEventListener('change', () => { saveBtn.hidden = !input.value; });
     saveBtn.addEventListener('click', () => { const d = new Date(input.value); if (!Number.isNaN(d.getTime())) save(d, saveBtn); });

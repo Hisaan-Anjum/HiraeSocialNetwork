@@ -608,6 +608,7 @@
       return;
     }
     // Chose "just people I invite" (or the fork's "someone I already know"): their next step is the invite, not a profile.
+    let locked = false;   // out of free hours: "tonight?" would end at the block
     let step = st.inviteFirst || (skipped && st.step === 'no_profile') ? 'invite_first' : st.step;
     if (partyLink) return;   // a party they came for (founder 12-17, Dar-e-Nijaat): its page alone — no "first night is two steps away" on top of it
     // A couple who already watch together, while the Founding offer is open (to 31 Oct, program terms): the real next
@@ -615,6 +616,7 @@
     if (step === 'connected') {
       try {
         const [cfg, ent] = await Promise.all([apiRequest('/api/subscription/config'), apiRequest('/api/subscription/status')]);
+        locked = !!(ent.atLimit && !ent.canStartSession);
         if (cfg.founding && cfg.founding.open && !['own', 'partner', 'special'].includes(ent.source)) step = 'founding';
       } catch (e) { /* no offer bar if either call fails */ }
     }
@@ -635,7 +637,8 @@
       // Persistent (founder 10-22): even someone with a partner always has one tap to more people to watch with.
       android: ['Herae is on Android now: the film, the call and the chat on your phone, in sync.', 'Get the app', '/android'],
       // 12-20: was "Find someone new" for people who have a person (3,033 shown, 5 taps); the next step is a night with them
-      connected: st.partner ? (st.partnerOnline ? [`${st.partner} is on Herae now. Watch something together?`, 'Watch together', 'contacts.html']
+      connected: st.partner && locked ? [`Your free hours come back on the 1st. Pick your first night with ${st.partner} now?`, 'Plan a night', `memories.html?plan=1&with=${encodeURIComponent(st.partner)}&via=bar`]
+        : st.partner ? (st.partnerOnline ? [`${st.partner} is on Herae now. Watch something together?`, 'Watch together', 'contacts.html']
         : [`Watch with ${st.partner} tonight? Pick a time: they get a tap to say they’re in.`, 'Plan a night', `memories.html?plan=1&with=${encodeURIComponent(st.partner)}&via=bar`])
         : ['Find someone new to watch with: people who love the same films are here.', 'Find someone', 'social.html#discover'],
       founding: ['Founding price until 31 October: a whole year of Herae for both of you for $29 (less in some countries), and it stays that price while you keep it.', 'See the offer', 'upgrade.html?utm_source=app&utm_medium=founding_bar'],
