@@ -29,6 +29,7 @@
   </div>
 
   <script>/* Installed from Google Play: nothing sold in the app (Play's payments policy) */ if (/HeraePlay\b/.test(navigator.userAgent)) location.replace('upgrade.html');</script>
+  <script src="ru-pay.js"></script>
   <script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
   <script>
   'use strict';
@@ -56,6 +57,8 @@
     for (const plan of Object.values(cfg.prices || {})) for (const id of Object.values(plan || {})) sold.push(id);
     if (cfg.founding && cfg.founding.open) sold.push(cfg.founding.priceId);
     if (appPrice && !sold.includes(appPrice)) { show('That plan is not available right now', '<a href="pricing.html">Back to plans</a>'); return; }
+    const blocked = await window.heraePaddleBlocked();
+    if (blocked) { show('Checkout isn’t available here', blocked.text); return; }
     let done = false;
     Paddle.Environment.set(cfg.environment);
     Paddle.Initialize({

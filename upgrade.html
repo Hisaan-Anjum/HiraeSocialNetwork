@@ -170,7 +170,7 @@
 
   // Monthly first, always (founder 12-07), with Yearly's saving plain to see on its button and under the toggle.
   // ?from= says where they came from (wall, popup, …).
-  let cfg = null, cycle = 'month', userEmail = null, status = null, yearSave = 0;
+  let cfg = null, cycle = 'month', userEmail = null, status = null, yearSave = 0, blocked = null;
   const from = (new URLSearchParams(location.search).get('from') || 'upgrade').replace(/[^a-z_]/g, '').slice(0, 16) || 'upgrade';
   const formatted = {};
   const errorBox = el('errorBox');
@@ -182,13 +182,18 @@
     // access. Send them to billing, which waits for the webhook then shows the
     // new plan (and, for Together, the "choose who's covered" step).
     if (ev && ev.name === 'checkout.completed') location.href = 'billing.html?upgraded=1';
+    // how it ended when it didn't end in a payment (12-21: two tries, and nothing said why)
+    const result = { 'checkout.closed': 'closed', 'checkout.error': 'error', 'checkout.payment.failed': 'payment_failed' }[ev && ev.name];
+    if (result) trackEvent('checkout_result', { result });
   }
   function checkout(plan){
     const priceId = priceIdFor(plan);
     if (!priceId) { showError('That plan is not available right now.'); return; }
     openCheckout(priceId, plan);
   }
+  function showBlocked(){ showError(blocked.text + ' If the person you watch with lives somewhere it works, they can get Together, and it covers you both.'); }
   function openCheckout(priceId, plan){
+    if (blocked) { trackEvent('checkout_result', { result: 'blocked', country: blocked.country }); showBlocked(); errorBox.scrollIntoView({ block: 'center' }); return; }
     trackEvent('checkout_started', { plan, cycle: plan === 'founding' ? 'year' : cycle, from, provider: 'paddle' });
     Paddle.Checkout.open({
       items: [{ priceId, quantity: 1 }],
@@ -295,8 +300,10 @@
     Paddle.Environment.set(cfg.environment);
     Paddle.Initialize({ token: cfg.clientToken, eventCallback: onPaddleEvent });
     try { status = await apiRequest('/api/subscription/status'); userEmail = status.email || null; } catch (e) {}
+    blocked = await window.heraePaddleBlocked();
     renderPlans();
     renderFounding();
+    if (blocked && !(status && status.unlimited)) showBlocked();
     await loadPreview();
   })();
   </script>

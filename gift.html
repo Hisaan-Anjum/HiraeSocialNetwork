@@ -74,6 +74,7 @@
 
   <script src="config.js"></script>
   <script src="local-price.js"></script>
+  <script src="ru-pay.js"></script>
   <script src="api.js"></script>
   <script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
   <script>
@@ -111,6 +112,8 @@
       ]);
       giftCfg = gc;
       if (!pc.configured || !gc.open || !gc.priceId) { el('buy').disabled = true; say('Gifts aren’t available right now. Please check back soon.', 'err'); return; }
+      const blocked = await window.heraePaddleBlocked();
+      if (blocked) { el('buy').disabled = true; say(blocked.text, 'err'); return; }
       Paddle.Environment.set(pc.environment);
       Paddle.Initialize({ token: pc.clientToken, eventCallback: onPaddleEvent });
       // This visitor's own price (regional prices differ), so the page never shows more than checkout charges.
