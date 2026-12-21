@@ -10,15 +10,24 @@ import { PICKS } from '../lib/roomPicks.js';
 const $ = (id) => document.getElementById(id);
 const root = $('rm');
 const GUEST_KEY = 'herae_guest';   // a guest pass is used here only: the rest of the site needs a full account
-const guest = (() => { try { const g = JSON.parse(localStorage.getItem(GUEST_KEY) || 'null'); return g && g.token ? g : null; } catch (e) { return null; } })();
+let guest = (() => { try { const g = JSON.parse(localStorage.getItem(GUEST_KEY) || 'null'); return g && g.token ? g : null; } catch (e) { return null; } })();
 const params = new URLSearchParams(location.search);
 const other = String(params.get('with') || '').toLowerCase();
-// A guest pass is for its host's room; a full account wins everywhere else.
-const auth = guest && guest.host === other && !(getAuth() && getAuth().token) ? guest : getAuth();
-const isGuest = auth === guest;
+// A guest pass is for its host's room, or for whoever its owner invites when they started the night themselves (guest.url);
+// a full account wins everywhere else.
+const pick1 = () => (guest && (guest.url || guest.host === other) && !(getAuth() && getAuth().token) ? guest : getAuth());
+let auth = pick1(); let isGuest = !!auth && auth === guest;
+const myLink = () => (isGuest ? Promise.resolve(guest.url ? { url: guest.url } : null) : window.getMyInvite().catch(() => null));
+// "friend12" is a name we made up: to the other person it's just their person.
+const called = (u) => (/^friend\d*(_\w{4})?$/.test(u) ? 'your person' : u); const cap = (t) => t[0].toUpperCase() + t.slice(1); const name = called(other);
 
 const request = (path, body) => fetch(getSavedServerUrl().replace(/\/+$/, '') + path, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${auth.token}` }, body: body ? JSON.stringify(body) : undefined })
   .then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Something went wrong.'); return d; });
+
+// ?v=<YouTube id>&t=<title>: what they were looking at when they tapped "Watch this with someone"; it plays once both are in.
+const FIRST = 'rm_first'; if (/^[A-Za-z0-9_-]{11}$/.test(params.get('v') || '')) sessionStorage.setItem(FIRST, JSON.stringify({ id: params.get('v'), title: (params.get('t') || '').slice(0, 120) }));
+const first = () => { try { return JSON.parse(sessionStorage.getItem(FIRST) || 'null'); } catch (e) { return null; } };
+const heading = () => (first() && first().title ? `Watch “${esc(first().title)}” together` : 'Watch together right now');
 
 /** One tap to send the link the way they already talk. */
 const inviteText = (url) => `Watch something with me? Tap this, it plays for both of us. Phone or laptop, nothing to install: ${url}?room=1`;
@@ -29,19 +38,37 @@ function shareLink(url, name) {
   return navigator.clipboard.writeText(text).then(() => { const b = $('rmShare'); if (b) { b.textContent = 'Link copied'; setTimeout(() => { b.textContent = name; }, 2000); } }).catch(() => window.prompt('Copy your link:', `${url}?room=1`));
 }
 
+/** Nobody signed in: one tap makes a link, and both watch without an account (12-22). An email at the end keeps the night. */
+function start() {
+  root.innerHTML = `<section class="rm-lobby"><h1>${heading()}</h1><p>You get a link to send. The moment your person taps it, you’re both watching the same thing. Any phone or laptop, nothing to install, no account.</p>
+    <button type="button" class="rm-btn" id="rmStart">Get my link</button><a class="rm-btn quiet" href="/login.html">I have an account</a><p class="rm-line" role="status" id="rmLine"></p>${HELP}</section>`;
+  const go = async () => {
+    const b = $('rmStart'); if (b.disabled) return; b.disabled = true; b.textContent = 'Getting your link…';
+    try {
+      const r = await fetch(getSavedServerUrl().replace(/\/+$/, '') + '/api/guest/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ devices: typeof deviceIds === 'function' ? deviceIds() : undefined }) });
+      const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'That didn’t work. Try again.');
+      guest = { token: d.token, username: d.username, url: d.url }; localStorage.setItem(GUEST_KEY, JSON.stringify(guest)); auth = guest; isGuest = true;
+      history.replaceState(null, '', '/room.html'); lobby();
+    } catch (e) { b.disabled = false; b.textContent = 'Get my link'; $('rmLine').textContent = e.message; }
+  };
+  $('rmStart').onclick = go; if (params.get('go') === '1') go();   // they already tapped "Watch together now" to come here
+}
+
 async function lobby() {
-  const [invite, list] = await Promise.all([window.getMyInvite().catch(() => null), apiRequest('/api/contacts').catch(() => ({ contacts: [] }))]);
+  let lapsed = false;
+  const [invite, list] = await Promise.all([myLink(), request('/api/contacts').catch(() => { lapsed = isGuest; return { contacts: [] }; })]);
+  if (lapsed) { root.innerHTML = `<section class="rm-lobby"><h1>Your guest day is over</h1><div id="rmEnd"></div>${HELP}</section>`; return keepForm($('rmEnd')); }
   const people = (list.contacts || []).filter((c) => !c.official); const known = new Set(people.map((c) => c.username));
-  root.innerHTML = `<section class="rm-lobby"><h1>Watch together right now</h1>
+  root.innerHTML = `<section class="rm-lobby"><h1>${heading()}</h1>
     <p>${people.length ? 'Pick who’s watching with you, or send someone new your link.' : 'Send your person your link and stay here. The moment they tap it, you’re both in.'} Works on any phone or laptop, with nothing to install.</p>
     ${invite ? `<button type="button" class="rm-btn" id="rmShare">Send your link</button><a class="rm-btn quiet" href="https://wa.me/?text=${encodeURIComponent(inviteText(invite.url))}" target="_blank" rel="noopener" id="rmWa">WhatsApp</a>` : ''}
-    <div class="rm-friends">${people.slice(0, 12).map((c) => `<a class="rm-btn quiet" href="/room.html?with=${encodeURIComponent(c.username)}">${esc(c.username)}${c.online ? ' <span class="rm-dot on"></span>' : ''}</a>`).join('')}</div>
+    <div class="rm-friends">${people.slice(0, 12).map((c) => `<a class="rm-btn quiet" href="/room.html?with=${encodeURIComponent(c.username)}">${esc(cap(called(c.username)))}${c.online ? ' <span class="rm-dot on"></span>' : ''}</a>`).join('')}</div>
     <p class="rm-line" role="status" id="rmLine">${invite ? 'Waiting for your person…' : ''}</p>${HELP}</section>`;
   if (invite) { $('rmShare').onclick = () => shareLink(invite.url, 'Send your link'); $('rmWa').onclick = () => { try { trackEvent('partner_invite_sent', { via: 'room_whatsapp' }); } catch (e) { /* fine */ } }; }
   // Someone new accepted the link: into the room with them. Asked on return too (they were in WhatsApp sending it).
   const look = async () => {
     if (document.hidden) return;
-    const now = await apiRequest('/api/contacts').catch(() => null);
+    const now = await request('/api/contacts').catch(() => null);
     const fresh = now && (now.contacts || []).find((c) => !known.has(c.username) && !c.official);
     if (fresh) location.replace(`/room.html?with=${encodeURIComponent(fresh.username)}`);
   };
@@ -50,11 +77,22 @@ async function lobby() {
 
 const HELP = '<p class="rm-help">Stuck? <a href="mailto:admin.herae@gmail.com">admin.herae@gmail.com</a> or <a href="https://ig.me/m/heraeapp" target="_blank" rel="noopener">message us on Instagram</a></p>';
 
+/** A guest keeps the night: one email field, no password. */
+let kept = false;
+function keepForm(el, minutes) {
+  el.innerHTML = `<section class="rm-end"><h2>${minutes ? `${minutes} minute${minutes === 1 ? '' : 's'} together with ${esc(name)}` : 'Keep your nights'}</h2><p>Add your email to keep it and watch together again any time. Nothing else to fill in.</p>
+    <form class="rm-form" id="rmKeep"><input type="email" id="rmEmail" placeholder="your email" aria-label="Your email" autocomplete="email" required><button class="rm-btn" type="submit">Keep it</button></form><p class="rm-line" id="rmKeepMsg" role="status"></p></section>`;
+  $('rmKeep').onsubmit = async (e) => {
+    e.preventDefault(); const b = $('rmKeep').querySelector('button'); b.disabled = true;
+    try { const r = await request('/api/guest/claim', { email: $('rmEmail').value, quick: true }); localStorage.removeItem(GUEST_KEY); kept = true; setAuth({ token: r.token, username: r.username, serverUrl: getSavedServerUrl() }); el.innerHTML = '<section class="rm-end"><h2>Kept. This is your Herae now.</h2><a class="rm-btn" href="/memories.html">Open Herae</a></section>'; } catch (x) { $('rmKeepMsg').textContent = x.message; b.disabled = false; }
+  };
+}
+
 function room() {
   root.classList.add('is-room'); $('rmLeave').hidden = false;
   root.innerHTML = `<div class="rm-main"><div class="rm-stage" id="rmStage"><div class="rm-cover" id="rmCover"><h1>Opening your room…</h1></div></div></div>
     <div class="rm-side rm-pad"><div class="rm-line" id="rmLine" role="status"></div>
-      <div class="rm-acts"><button type="button" class="rm-btn quiet" id="rmCall">Start a video call</button>${isGuest ? '' : `<button type="button" class="rm-btn quiet" id="rmShare">Send ${esc(other)} the link</button>`}</div>
+      <div class="rm-acts"><button type="button" class="rm-btn quiet" id="rmCall">Start a video call</button>${isGuest && !guest.url ? '' : `<button type="button" class="rm-btn quiet" id="rmShare">Send ${esc(name)} the link</button>`}</div>
       <div class="rm-tiles" id="rmTiles" hidden><video id="rmThem" playsinline autoplay></video><video id="rmMe" class="mine" playsinline autoplay muted></video></div>
       <section class="rm-chat" aria-label="Chat"><div class="rm-log" id="rmLog" aria-live="polite"></div><form class="rm-form" id="rmForm"><input id="rmText" maxlength="400" placeholder="Say something" aria-label="Message" autocomplete="off"><button class="rm-btn" type="submit">Send</button></form></section></div>
     <div class="rm-main rm-pad"><div id="rmEnd"></div>
@@ -79,7 +117,7 @@ function room() {
     ws.onclose = (e) => {
       if (mine !== ws || over) return;
       if (e.code === 4009) { over = true; cover('This room is open in another tab', 'Carry on there, or take it back here.', 'Watch here', () => location.reload()); return; }
-      if (e.code === 4010) { over = true; cover(`You and ${other} aren’t connected yet`, 'Send them your link first. The moment they tap it, you’re both in.', 'Send your link', () => { location.href = '/room.html'; }); return; }
+      if (e.code === 4010) { over = true; cover(`You and ${name} aren’t connected yet`, 'Send them your link first. The moment they tap it, you’re both in.', 'Send your link', () => { location.href = '/room.html'; }); return; }
       if (e.code === 4003 || e.code === 4007 || e.code === 4001) { over = true; signedOut(); return; }
       line('Reconnecting…'); setTimeout(connect, Math.min(8000, 500 * 2 ** tries++));
     };
@@ -93,22 +131,23 @@ function room() {
 
   function onMessage(m) {
     if (m.type === 'pong') { lag = Math.min(1, Math.max(0, (now() - m.t) / 2)); return; }
-    if (m.type === 'who') { const was = together(); here = m.here; who(); if (together() && !was) rtcPeerBack(); if (!together() && was) rtcPeerGone(); return; }
-    if (m.type === 'state') { S = { ...m, recv: now() }; blocked = false; root.classList.toggle('has-video', !!m.video); follow(m.by); return; }
+    if (m.type === 'who') { const was = together(); here = m.here; who(); if (together() && S && !S.video) playFirst(); if (together() && !was) rtcPeerBack(); if (!together() && was) rtcPeerGone(); return; }
+    if (m.type === 'state') { S = { ...m, recv: now() }; blocked = false; root.classList.toggle('has-video', !!m.video); if (!m.video && together()) playFirst(); follow(m.by); return; }
     if (m.type === 'chat') return say(m.from, m.text);
     if (m.type === 'rtc') return onRtc(m.data).catch(() => {});
-    if (m.type === 'away') { if (together()) line(m.away ? `${other} stepped away for a second` : ''); return; }
+    if (m.type === 'away') { if (together()) line(m.away ? `${cap(name)} stepped away for a second` : ''); return; }
     if (m.type === 'blocked') return onBlocked(m);
     if (m.type === 'ended') return ended(m.minutes);
   }
+  const playFirst = () => { const f = first(); if (f && !blocked) { sessionStorage.removeItem(FIRST); tell({ type: 'load', id: f.id, title: f.title }); } };
   function who() {
     $('rmDot').classList.toggle('on', together());
-    $('rmWho').textContent = together() ? `You and ${other}` : `Waiting for ${other}`;
+    $('rmWho').textContent = together() ? `You and ${name}` : `Waiting for ${name}`;
     if (!S || !S.video) emptyCover();
   }
   function emptyCover() {
     if (together()) cover('You’re both here', 'Pick something below and it plays for you both.');
-    else cover(`Waiting for ${other}`, isGuest ? 'They’ll be here in a moment. Pick something meanwhile.' : `We’ve told ${other} you’re here. Pick something meanwhile, or send them the link.`);
+    else cover(`Waiting for ${name}`, isGuest ? 'They’ll be here in a moment. Pick something meanwhile.' : `We’ve told ${name} you’re here. Pick something meanwhile, or send them the link.`);
   }
   function cover(title, text, button, act) {
     const c = $('rmCover'); c.hidden = false;
@@ -121,9 +160,9 @@ function room() {
   }
   function onBlocked(m) {
     blocked = true; const me = m.who === auth.username; pauseVideo();
-    if (m.reason === 'busy') return cover(`${me ? 'You’re' : `${m.who} is`} already in a night with Herae open`, 'Finish that one first, then come back here.', 'Try again', () => location.reload());
-    if (m.reason === 'verify') return cover(me ? 'Confirm your email to keep watching' : `${m.who} needs to confirm their email`, me ? 'We sent you a link when you signed up. One tap and you’re back.' : 'One tap on the link we sent them, then you’re both in.', 'Try again', () => location.reload());
-    cover(me ? 'Your free hours for this month are used up' : `${m.who}’s free hours for this month are used up`, 'They come back on the 1st. Or carry on tonight with Herae Together: one plan covers you both.', isGuest ? '' : 'See Together', () => { location.href = '/upgrade.html'; });
+    if (m.reason === 'busy') return cover(`${me ? 'You’re' : `${cap(called(m.who))} is`} already in a night with Herae open`, 'Finish that one first, then come back here.', 'Try again', () => location.reload());
+    if (m.reason === 'verify') return cover(me ? 'Confirm your email to keep watching' : `${cap(called(m.who))} needs to confirm their email`, me ? 'We sent you a link when you signed up. One tap and you’re back.' : 'One tap on the link we sent them, then you’re both in.', 'Try again', () => location.reload());
+    cover(me ? 'Your free hours for this month are used up' : `${cap(called(m.who))}’s free hours for this month are used up`, 'They come back on the 1st. Or carry on tonight with Herae Together: one plan covers you both.', isGuest ? '' : 'See Together', () => { location.href = '/upgrade.html'; });
   }
 
   // ── YouTube's player ──
@@ -134,7 +173,7 @@ function room() {
   let api = null;
   const loadApi = () => (api ||= new Promise((ok) => { window.onYouTubeIframeAPIReady = ok; const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.append(s); }));
   async function load(id, at) {
-    loaded = id; sentReady = false; last = null; state = -1; startAt = now(); $('rmCover').hidden = true; $('rmEnd').innerHTML = '';
+    loaded = id; sentReady = false; last = null; state = -1; startAt = now(); $('rmCover').hidden = true; if (!$('rmKeep')) $('rmEnd').innerHTML = '';
     if (P) { if (ready) P.loadVideoById({ videoId: id, startSeconds: at }); return; }
     const f = document.createElement('iframe'); f.id = 'rmYt'; f.title = 'Video'; f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; f.allowFullscreen = true;
     f.referrerPolicy = 'strict-origin-when-cross-origin';   // the site sends no referrer; YouTube refuses to play without one
@@ -146,15 +185,15 @@ function room() {
   }
   function follow(by) {
     if (blocked || !S || !S.video) { if (!S || !S.video) who(); return; }
-    if (S.video.id !== loaded) {
+    if (S.video.id !== loaded || (S.hold && by)) {   // `by` on a held start: someone chose it, maybe the same one again
       const go = () => load(S.video.id, target());
       if (P || !navigator.userActivation || navigator.userActivation.hasBeenActive) go();   // sound needs one tap on this page first
-      else cover(`${together() ? `${other} is here` : 'Your film is ready'}`, S.video.title, together() ? `Watch with ${other}` : 'Start', go);
+      else cover(`${together() ? `${cap(name)} is here` : 'Your film is ready'}`, S.video.title, together() ? `Watch with ${name}` : 'Start', go);
       return;
     }
     if (!ready) return;
-    if (S.hold) { line(sentReady ? (together() ? `Starting the moment ${other}’s video is ready…` : `It starts when ${other} is here`) : ''); return; }
-    if (by && by !== auth.username) line(S.playing ? '' : `${by} paused`); else line('');
+    if (S.hold) { line(sentReady ? (together() ? `Starting the moment ${name}’s video is ready…` : `It starts when ${name} is here`) : ''); return; }
+    if (by && by !== auth.username) line(S.playing ? '' : `${cap(called(by))} paused`); else line('');
     if (S.playing) { if (Math.abs(cur() - target()) > 0.7) seek(target()); P.playVideo(); } else { P.pauseVideo(); if (Math.abs(cur() - S.pos) > 0.7) seek(S.pos); }
   }
   // What the person did with the player: only a change that differs from what the server last said is theirs.
@@ -184,6 +223,10 @@ function room() {
     if (S.playing && state === 1) { const d = Math.abs(t - target()); if (d > 1.5 && at - fixAt > fixGap) { fixGap = Math.min(60, fixGap * 2); seek(target() + 0.3); } else if (d < 0.8 && at - fixAt > 20) fixGap = 8; }
   }, 500);
 
+  // Ten minutes in, a guest is asked once to keep the night: 0 of 32 couples whose partner stayed a guest had a second one.
+  let watched = 0;
+  if (isGuest) setInterval(() => { if (S && S.playing && together() && ++watched === 20 && !kept && !$('rmKeep')) keepForm($('rmEnd')); }, 30_000);
+
   // ── choosing, chat, leaving ──
   const pick = (id, title) => { if (blocked) return; tell({ type: 'load', id, title }); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   $('rmPicks').onclick = (e) => { const b = e.target.closest('.rm-pick'); if (b) pick(b.dataset.id, b.dataset.title); };
@@ -191,26 +234,17 @@ function room() {
     e.preventDefault(); const m = /(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([A-Za-z0-9_-]{11})/.exec($('rmUrl').value);
     if (!m) return line('That isn’t a YouTube link. Copy one from the YouTube app or site.'); $('rmUrl').value = ''; pick(m[1], '');
   };
-  function say(from, text) { const d = document.createElement('div'); d.className = from === auth.username ? 'me' : ''; const b = document.createElement('b'); b.textContent = from === auth.username ? 'You ' : `${from} `; d.append(b, text); const l = $('rmLog'); l.append(d); while (l.children.length > 200) l.firstChild.remove(); l.scrollTop = l.scrollHeight; }
+  function say(from, text) { const d = document.createElement('div'); d.className = from === auth.username ? 'me' : ''; const b = document.createElement('b'); b.textContent = from === auth.username ? 'You ' : `${cap(called(from))} `; d.append(b, text); const l = $('rmLog'); l.append(d); while (l.children.length > 200) l.firstChild.remove(); l.scrollTop = l.scrollHeight; }
   $('rmForm').onsubmit = (e) => { e.preventDefault(); const v = $('rmText').value.trim(); if (v) { tell({ type: 'chat', text: v }); $('rmText').value = ''; } };
   $('rmLeave').onclick = () => { tell({ type: 'leave' }); over = true; stopCall(); pauseVideo(); cover('See you next time', '', isGuest ? '' : 'Back to Herae', () => { location.href = '/memories.html'; }); $('rmLeave').hidden = true; };
-  const share = $('rmShare'); if (share) share.onclick = async () => { const i = await window.getMyInvite().catch(() => null); if (i) shareLink(i.url, `Send ${other} the link`); };
+  const share = $('rmShare'); if (share) share.onclick = async () => { const i = await myLink(); if (i) shareLink(i.url, `Send ${name} the link`); };
 
   function ended(minutes) {
     pauseVideo(); if (!minutes) return;
     const el = $('rmEnd'); if (isGuest) return keepForm(el, minutes);
-    el.innerHTML = `<section class="rm-end"><h2>${minutes} minute${minutes === 1 ? '' : 's'} together with ${esc(other)}</h2><p>Pick your next night while you’re both here.</p><div id="rmPlan"></div></section>`;
+    el.innerHTML = `<section class="rm-end"><h2>${minutes} minute${minutes === 1 ? '' : 's'} together with ${esc(name)}</h2><p>Pick your next night while you’re both here.</p><div id="rmPlan"></div></section>`;
     mountPlanNext($('rmPlan'), { partner: other, via: 'finish' });
   }
-  function keepForm(el, minutes) {
-    el.innerHTML = `<section class="rm-end"><h2>${minutes ? `${minutes} minute${minutes === 1 ? '' : 's'} together with ${esc(other)}` : 'Keep your nights'}</h2><p>Add your email to keep it and watch together again any time. Nothing else to fill in.</p>
-      <form class="rm-form" id="rmKeep"><input type="email" id="rmEmail" placeholder="your email" aria-label="Your email" autocomplete="email" required><button class="rm-btn" type="submit">Keep it</button></form><p class="rm-line" id="rmKeepMsg" role="status"></p></section>`;
-    $('rmKeep').onsubmit = async (e) => {
-      e.preventDefault(); const b = $('rmKeep').querySelector('button'); b.disabled = true;
-      try { const r = await request('/api/guest/claim', { email: $('rmEmail').value, quick: true }); localStorage.removeItem(GUEST_KEY); setAuth({ token: r.token, username: r.username, serverUrl: getSavedServerUrl() }); el.innerHTML = '<section class="rm-end"><h2>Kept. This is your Herae now.</h2><a class="rm-btn" href="/memories.html">Open Herae</a></section>'; } catch (x) { $('rmKeepMsg').textContent = x.message; b.disabled = false; }
-    };
-  }
-
   // ── the video call: optional, between the two browsers ("perfect negotiation": the later name gives way) ──
   let pc = null, mine = null, making = false, ignoring = false; const polite = auth.username > other;
   async function peer() {
@@ -233,7 +267,7 @@ function room() {
     if (d.sdp) {
       const clash = d.sdp.type === 'offer' && (making || c.signalingState !== 'stable'); ignoring = !polite && clash; if (ignoring) return;
       await c.setRemoteDescription(d.sdp);
-      if (d.sdp.type === 'offer') { await c.setLocalDescription(); tell({ type: 'rtc', data: { sdp: c.localDescription } }); if (!mine) line(`${other} started a video call. Tap “Start a video call” to join.`); }
+      if (d.sdp.type === 'offer') { await c.setLocalDescription(); tell({ type: 'rtc', data: { sdp: c.localDescription } }); if (!mine) line(`${cap(name)} started a video call. Tap “Start a video call” to join.`); }
     } else if (d.ice) await c.addIceCandidate(d.ice).catch((e) => { if (!ignoring) throw e; });
   }
   function rtcPeerGone() { if (pc) { pc.close(); pc = null; } $('rmThem').srcObject = null; if (!mine) $('rmTiles').hidden = true; }
@@ -251,4 +285,5 @@ function room() {
   window.heraeRoom = { get state() { return S; }, cur, tell, get here() { return here; } };   // tests/qa/room-qa.js reads it
 }
 
-if (!auth) requireAuth(); else if (other && other !== auth.username) room(); else lobby();
+if (!auth && guest && guest.host && !other) location.replace(`/room.html?with=${encodeURIComponent(guest.host)}`);
+else if (!auth && !other) start(); else if (!auth) requireAuth(); else if (other && other !== auth.username) room(); else lobby();

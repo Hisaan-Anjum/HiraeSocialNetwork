@@ -275,8 +275,10 @@ html, body { overflow-x: hidden; }
 }
 @media (max-width: 860px) { .topnav-links { display: none; } }
 
+.hero-room-phone { display: none; }   /* a phone can't add a Chrome extension: there the web room is the button (12-22) */
 /* ── Phone: the product right under the headline, on its own colour band ── */
 @media (max-width: 720px) {
+  .hero-laptop { display: none; } .hero-room-phone { display: flex; } p.hero-room-phone { display: block; }
   .hero-topbar { padding: var(--sp-3) var(--lp-edge); }
   .topbar-ctas .btn-ghost { padding: 10px 14px; }
   .topbar-ctas .btn-gold { display: none; }   /* the hero carries the install button on phones */
@@ -284,6 +286,7 @@ html, body { overflow-x: hidden; }
   .hero > * { order: 4; }
   .hero-title { order: 1; font-size: clamp(38px, 11vw, 46px); margin: var(--sp-2) 0 var(--sp-4); }
   .hero-hook { order: 2; align-self: flex-start; }
+  .hero-actions, p.hero-room-phone { order: 2; }
   .hero-visual {
     order: 3; margin: var(--sp-2) calc(-1 * var(--lp-edge)) var(--sp-6); padding: var(--sp-6) var(--lp-edge) var(--sp-7);
     background: linear-gradient(160deg, #FCE4EE 0%, #FFF1EA 100%);   /* magenta into a coral blush */

@@ -365,8 +365,8 @@
 
     function renderHost(preview) {
       host = preview;
-      const name = preview.host;
-      el('hostInitial').textContent = (name[0] || '?').toUpperCase();
+      const name = preview.guest ? 'Your person' : preview.host;   // a night started without an account has a made-up name
+      el('hostInitial').textContent = preview.guest ? '♥' : (name[0] || '?').toUpperCase();
       if (preview.hostAvatarUrl) {
         const img = el('hostAvatarImg');
         img.src = mediaUrl(preview.hostAvatarUrl);
@@ -583,11 +583,11 @@
     }
 
     function showPhone(preview) {
-      const who = (preview && preview.host) || 'They';
+      const who = preview.guest ? 'your person' : preview.host;
       const link = location.href.split('#')[0];
       // founder 12-09: say plainly where Herae runs — an iPhone can't yet (the Herae app is Android; computers use Chrome)
       const apple = /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (/Macintosh/.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1);
-      el('phoneNote').textContent = (apple ? 'Herae for iPhone is coming soon. For now, ' : '') + `${apple ? 'open' : 'Then open'} it on your computer. ${who} will be waiting, and it takes about a minute from there.`;
+      el('phoneNote').textContent = (apple ? 'Herae for iPhone is coming soon. For now, ' : '') + `${apple ? 'open' : 'Then open'} it on your computer. ${who[0].toUpperCase() + who.slice(1)} will be waiting, and it takes about a minute from there.`;
       const subject = `Watch with ${who} on Herae`;
       const body = `Open this on your computer (in Chrome):\n\n${link}`;
       el('phoneEmail').href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
@@ -600,7 +600,7 @@
       const droid = /Android/i.test(navigator.userAgent || '') && !/HeraeAndroid\//.test(navigator.userAgent || '');
       el('panelPhone').querySelector('[data-watch-here]').textContent = `Watch with ${who} now`;
       if (droid) el('phoneNote').textContent = `Then get the Herae app on this phone: ${who} can be on a phone or a laptop. Or open it on your computer.`;
-      const after = droid ? '/android' : '/user.html?u=' + encodeURIComponent(who);
+      const after = droid ? '/android' : preview.guest ? '/memories.html' : '/user.html?u=' + encodeURIComponent(who);
       const go = (page) => { try { sessionStorage.setItem('moments_return_to', after); } catch (e) { /* lands on home */ } location.href = page + inviteQuery; };
       let accepted = false;
       el('phoneAccept').addEventListener('click', (e) => { if (accepted) return; e.preventDefault(); go('/signup.html'); });

@@ -5,7 +5,7 @@
   if (window.__heraeAndroidPop) return; window.__heraeAndroidPop = 1;
   var ua = navigator.userAgent || '';
   if (!/Android/i.test(ua) || /HeraeAndroid\//.test(ua)) return;
-  if (/^\/(android|get)(\.html)?$/.test(location.pathname) || /^\/invite(\/|\.html)/.test(location.pathname) || /^\/(pay|app-google|admin|analytics)\.html$/.test(location.pathname)) return;
+  if (/^\/(android|get)(\.html)?$/.test(location.pathname) || /^\/invite(\/|\.html)/.test(location.pathname) || /^\/(pay|app-google|admin|analytics|room)\.html$/.test(location.pathname)) return;
   var KEY = 'herae_android_pop';
   // founder 12-10 ("a one-time popup isn't enough"): a slim bar at the top of every page as well, every visit. App pages
   // (app-nav.js) have their own sticky top bar for this (androidBar), so only the other pages get this one.
@@ -29,6 +29,7 @@
         body: JSON.stringify({ name: 'connect_nudge', props: { step: 'android_pop', action: action } }) }).catch(function () {}); } catch (e) { /* fine */ }
   };
   function show() {
+    if (document.querySelector('[role=dialog][aria-modal=true]')) return;   // never on top of what they just opened (12-22)
     try { sessionStorage.setItem(KEY, '1'); } catch (e) { /* fine */ }
     var css = document.createElement('style');
     css.textContent = '.hap-back{position:fixed;inset:0;z-index:2147483000;background:rgba(23,19,28,.42);display:flex;align-items:flex-end;justify-content:center;animation:hapIn .2s ease}'
@@ -37,6 +38,7 @@
       + '.hap h2{margin:0;font-family:"Bricolage Grotesque","DM Sans",sans-serif;font-size:22px;line-height:1.15;font-weight:700;letter-spacing:-.01em}'
       + '.hap p{margin:0 0 10px;font-size:15.5px;line-height:1.45;color:#4A4352}.hap .hap-dev{font-size:13.5px;color:#6B6474;margin-bottom:16px}'
       + '.hap a.hap-go{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;padding:14px;border-radius:999px;background:#D61F69;color:#fff;font-weight:700;font-size:16px;text-decoration:none}'
+      + '.hap a.hap-app{margin-top:10px;background:#fff;color:#17131C;border:1px solid #D9D3DE}'
       + '.hap button{display:block;width:100%;margin-top:8px;padding:11px;border:0;background:none;color:#6B6474;font:inherit;font-size:15px;cursor:pointer}'
       + '@keyframes hapIn{from{opacity:0}to{opacity:1}}';
     document.head.appendChild(css);
@@ -44,11 +46,11 @@
     back.innerHTML = '<div class="hap" role="dialog" aria-modal="true" aria-labelledby="hapT"><div class="hap-top"><img src="/icon-192.png" alt=""><h2 id="hapT">Herae is on Android</h2></div>'
       + '<p>Watch together on your phone: the film plays on both phones at the same second, with your call and chat floating over it, in Netflix, YouTube and the apps you already use.</p>'
       + '<p class="hap-dev">You or your partner can watch on an Android phone or a laptop. Herae for iPhone is coming soon.</p>'
-      + '<a class="hap-go" href="/android?utm_source=android_pop">Get the Android app</a><button type="button">Not now</button></div>';
+      + '<a class="hap-go" rel="nofollow" href="/room.html?go=1">Watch YouTube together now, no app</a><a class="hap-go hap-app" href="/android?utm_source=android_pop">Get the Android app</a><button type="button">Not now</button></div>';
     var close = function () { back.remove(); track('hide'); };
     back.querySelector('button').onclick = close;
     back.addEventListener('click', function (e) { if (e.target === back) close(); });
-    back.querySelector('a').onclick = function () { track('open'); };
+    back.querySelector('.hap-app').onclick = function () { track('open'); };
     document.body.appendChild(back); track('shown');
   }
   // after the page has painted, so it never blocks or flashes over the first view
