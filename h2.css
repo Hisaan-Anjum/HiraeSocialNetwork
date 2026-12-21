@@ -110,7 +110,7 @@
 
 /* dialog (native <dialog>) */
 .h2 dialog.h-dialog { background: var(--h-surface); color: var(--h-text); border: 1px solid var(--h-line-strong); border-radius: var(--h-r-lg);
-  padding: var(--h-6); width: min(440px, calc(100vw - 32px)); }
+  padding: var(--h-6); box-sizing: border-box; width: min(440px, calc(100vw - 32px)); }
 .h2 dialog.h-dialog::backdrop { background: rgba(8, 7, 6, .7); }
 
 /* page shell */

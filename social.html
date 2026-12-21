@@ -190,6 +190,8 @@
   .c-view { display: flex; flex-direction: column; min-height: calc(100dvh - 140px); }
   .c-head { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: var(--h-3); padding: var(--h-2) 0; background: var(--h-bg); border-bottom: 1px solid var(--h-line); }
   .c-head .c-back { width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 50%; font-size: 20px; }
+  .c-nw { white-space: nowrap; padding: 0 10px; }
+  .c-head .c-watch { margin-left: auto; min-height: 40px; padding: 0 18px; }
   .c-head .h-avatar { width: 40px; height: 40px; font-size: 16px; }
   .c-who { flex: 1; min-width: 0; } .c-who b { display: block; font-size: var(--h-size-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .c-who span { font-size: var(--h-size-xs); color: var(--h-text-3); }
@@ -356,7 +358,7 @@
     <button type="button" class="dlg-x" id="dlgClose" aria-label="Close"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <h2 id="dlgTitle"></h2>
     <div id="dlgBody" style="margin:var(--h-3) 0 var(--h-5)"></div>
-    <div class="h-row" style="justify-content:flex-end" id="dlgActions"></div>
+    <div class="h-row" style="justify-content:flex-end;flex-wrap:wrap" id="dlgActions"></div>
   </dialog>
 
   <script src="config.js"></script>
@@ -1066,6 +1068,17 @@
             catch (e) { toast(e.message || 'Could not change that.'); } }],
           ['Add as friend', () => addFriend(other)], ...(page.relation === 'match' ? [['Unmatch', () => unmatchWith(other, otherName)]] : []),
           ['Report', () => reportPerson(other, 'user')], ['Block', async () => { if (await blockPerson(other)) location.hash = 'chats'; }, true]]));
+      // One visible way into a night from every chat: friends go straight in, a match is asked first (they accept, then it opens)
+      const askWatch = async () => {
+        if (page.relation === 'friends') return openRoom(other);
+        const at = (days) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(21, 0, 0, 0); return d; };
+        const when = await dialog(`Watch with ${otherName}?`, el('p', { class: 'muted' }, 'You pick something in the room together, and it plays for both of you. Nothing starts until they say yes.'),
+          [...(at(0) - Date.now() > 30 * 6e4 ? [['Tonight 9 pm', 'hb-quiet c-nw', at(0).toISOString()]] : []), ['Tomorrow 9 pm', 'hb-quiet c-nw', at(1).toISOString()], ['Now', 'hb-primary', 'now']]);
+        if (!when) return;
+        try { await apiRequest(`/api/chats/${id}/proposals`, { method: 'POST', body: JSON.stringify({ title: PICK_TOGETHER, when }) }); location.hash = `chats/${id}`; pull(); toast(`Asked ${otherName}.`); }
+        catch (e) { toast(e.message || 'Could not ask.'); }
+      };
+      if (page.canSend && ['friends', 'match'].includes(page.relation)) head.insertBefore(el('button', { type: 'button', class: 'hb hb-primary c-watch', onclick: askWatch }, 'Watch'), head.lastChild);
       v.append(head, older, thread);
       if (!page.messages.length) {
         thread.hidden = true;
@@ -1227,8 +1240,14 @@
     // 10-23: "select from the catalogue … it selects it finally when you decide to watch using Netflix or Apple TV").
     const SERVICES = [['netflix', 'Netflix', 'https://www.netflix.com/search?q='], ['prime', 'Prime Video', 'https://www.primevideo.com/search/?phrase='],
       ['disney', 'Disney+', 'https://www.disneyplus.com/search?q='], ['apple', 'Apple TV', 'https://tv.apple.com/search?term='], ['youtube', 'YouTube', 'https://www.youtube.com/results?search_query=']];
+    // The web room (room.html): plays for both in the page, phone or laptop, nothing to install (12-22: an accepted match on a phone
+    // ended at "add the extension on a laptop"; 1 of 6 matches ever watched).
+    const PICK_TOGETHER = 'Something you pick together';
+    const openRoom = (other, p = {}) => { const id = (/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/.exec(/youtu/.test(p.url || '') ? p.url : '') || [])[1];
+      location.href = `room.html?with=${encodeURIComponent(other)}${id ? `&v=${id}&t=${encodeURIComponent(p.title || '')}` : ''}`; };
     async function startWatch(p, other, otherName) {
       let url = p.url || '';
+      if (p.title === PICK_TOGETHER) return openRoom(other);
       if (!url) {
         const film = p.title ? await apiRequest(`/api/recommendations?q=${encodeURIComponent(p.title)}&limit=5`).then((r) => (r.recommendations || []).find((m) => m.title.toLowerCase() === p.title.toLowerCase())).catch(() => null) : null;
         const links = (film && film.watchLinks) || [];
@@ -1236,14 +1255,22 @@
         await dialog(`Where are you watching ${p.title || 'it'}?`, [el('div', { class: 'h-stack' },
           ...SERVICES.map(([id, name, search]) => { const known = links.find((l) => l.provider === id || String(l.name || '').toLowerCase().includes(name.toLowerCase()));
             return el('button', { type: 'button', class: 'hb hb-secondary', onclick: () => { chosen = known ? known.url : search + encodeURIComponent(p.title || ''); $('dlg').close(); } }, known ? `${name} — open it` : name); }),
+          el('button', { type: 'button', class: 'hb hb-primary', onclick: () => { chosen = 'room'; $('dlg').close(); } }, 'Something on YouTube, right here'),
           el('p', { class: 'h-help' }, 'Herae opens it for both of you and keeps it in sync.'))], [['Cancel', 'hb-quiet', false]]);
         if (!chosen) return;
+        if (chosen === 'room') return openRoom(other);
         url = chosen;
       }
       // a Netflix search → the film's own link when the server knows it (founder 11-29: "it opens the search box")
       if (/^https:\/\/www\.netflix\.com\/search/.test(url) && p.title) url = await apiRequest(`/api/film-link?service=netflix&title=${encodeURIComponent(p.title)}`).then((r) => (r && /^https:\/\//.test(r.url) ? r.url : url)).catch(() => url);
       const ack = await handOff({ target: other, url, title: p.title || '' });
-      if (!ack.handled) return needExtension('Watching together runs in the Herae extension for Chrome on a laptop or desktop. Add it (free), sign in with this account, then press Start again.');
+      if (!ack.handled) {
+        if (/youtu/.test(url) && !/\/results\?/.test(url)) return openRoom(other, { ...p, url });
+        const here = await dialog('Start here, right now?', el('p', { class: 'muted' }, `Your room with ${otherName} works on any phone or laptop, with the picture in step and your faces beside it. It plays YouTube: free films, shows and trailers. ${p.title || 'This one'} on a streaming site needs Herae for Chrome or the Android app.`),
+          [['How to get Herae', 'hb-quiet', 'ext'], ['Open our room', 'hb-primary', 'room']]);
+        if (here === 'room') return openRoom(other);
+        return here === 'ext' ? needExtension('Watching together on streaming sites runs in the Herae extension for Chrome on a laptop or desktop. Add it (free), sign in with this account, then press Start again.') : undefined;
+      }
       if (ack.error) { toast(ack.error); return; }
       toast(`Inviting ${otherName}… Herae is opening ${p.title || 'the film'} for both of you.`);
     }
