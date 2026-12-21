@@ -47,7 +47,7 @@
     back.innerHTML = '<div class="hap" role="dialog" aria-modal="true" aria-labelledby="hapT"><div class="hap-top"><img src="/icon-192.png" alt=""><h2 id="hapT">Herae is on Android</h2></div>'
       + '<p>Watch together on your phone: the film plays on both phones at the same second, with your call and chat floating over it, in Netflix, YouTube and the apps you already use.</p>'
       + '<p class="hap-dev">You or your partner can watch on an Android phone or a laptop. Herae for iPhone is coming soon.</p>'
-      + '<a class="hap-go" rel="nofollow" href="/room.html?go=1">Watch YouTube together now, no app</a><a class="hap-go hap-app" href="/android?utm_source=android_pop">Get the Android app</a><button type="button">Not now</button></div>';
+      + '<a class="hap-go" href="/android?utm_source=android_pop">Get the Android app</a><button type="button">Not now</button></div>';
     var close = function () { back.remove(); track('hide'); };
     back.querySelector('button').onclick = close;
     back.addEventListener('click', function (e) { if (e.target === back) close(); });

@@ -81,9 +81,10 @@
     sheet.innerHTML =
       '<div style="width:100%;max-width:480px;background:#17171d;color:#f5f5f7;border-radius:20px 20px 0 0;padding:22px 18px 26px;box-shadow:0 -12px 40px rgba(0,0,0,.5)">' +
       // 12-22: 9 people's last act in three weeks was asking for this email; on the phone in their hand they can watch now
-      '<p style="font-weight:700;font-size:18px;margin:0 0 6px">Watch together on this phone now</p>' +
-      '<p style="font-size:15px;color:#a8a8b3;margin:0 0 12px;line-height:1.5">YouTube plays for both of you at the same second. Nothing to install.</p>' +
-      '<a href="' + (invite ? '/invite/' + encodeURIComponent(invite) + '?room=1' : '/room.html?go=1') + '" rel="nofollow" style="display:block;text-align:center;font-weight:700;font-size:16px;padding:13px;border-radius:12px;margin:0 0 20px;background:linear-gradient(135deg,#B8185A,#D61F69 55%,#DB2777);color:#fff;text-decoration:none">Watch now</a>' +
+      // founder 12-22: Android phones get the app, always; an iPhone the laptop first and the web room only as the last line
+      (/Android/i.test(navigator.userAgent) ? '<p style="font-weight:700;font-size:18px;margin:0 0 6px">Watch together on this phone</p>' +
+      '<p style="font-size:15px;color:#a8a8b3;margin:0 0 12px;line-height:1.5">The Herae app plays Netflix, YouTube and more on both phones at the same second, with your call on top. Free.</p>' +
+      '<a href="/android?utm_source=phone_sheet" style="display:block;text-align:center;font-weight:700;font-size:16px;padding:13px;border-radius:12px;margin:0 0 20px;background:linear-gradient(135deg,#B8185A,#D61F69 55%,#DB2777);color:#fff;text-decoration:none">Get the Android app</a>' : '') +
       '<p style="font-weight:700;font-size:16px;margin:0 0 6px">Netflix and other sites need a computer</p>' +
       '<p style="font-size:15px;color:#a8a8b3;margin:0 0 16px;line-height:1.5">' + (invite
         ? 'Send yourself this invite and open it on your laptop. It adds Herae and connects the two of you.'
@@ -93,6 +94,7 @@
       '<button type="submit" style="font:inherit;font-weight:700;font-size:16px;padding:13px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:transparent;color:inherit">Email me the link</button></form>' +
       (navigator.share ? '<button type="button" data-share style="margin-top:10px;width:100%;font:inherit;font-size:15px;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:transparent;color:inherit">Or share it to yourself</button>' : '') +
       '<p role="status" data-note style="font-size:13px;color:#8a8a96;margin:12px 0 0;min-height:1em">One email with the link. Nothing else.</p>' +
+      (/Android/i.test(navigator.userAgent) ? '' : '<a href="' + (invite ? '/invite/' + encodeURIComponent(invite) + '?room=1' : '/room.html?go=1') + '" rel="nofollow" style="display:block;text-align:center;font-size:14px;margin:14px 0 0;color:#a8a8b3">Only have this phone? Watch YouTube here</a>') +
       '<button type="button" data-close style="margin-top:6px;width:100%;font:inherit;font-size:14px;padding:10px;border:0;background:transparent;color:#8a8a96">Not now</button></div>';
     document.body.appendChild(sheet);
     var note = sheet.querySelector('[data-note]'), form = sheet.querySelector('form'), input = sheet.querySelector('input');

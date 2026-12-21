@@ -1265,9 +1265,10 @@
       if (/^https:\/\/www\.netflix\.com\/search/.test(url) && p.title) url = await apiRequest(`/api/film-link?service=netflix&title=${encodeURIComponent(p.title)}`).then((r) => (r && /^https:\/\//.test(r.url) ? r.url : url)).catch(() => url);
       const ack = await handOff({ target: other, url, title: p.title || '' });
       if (!ack.handled) {
+        if (/Android/i.test(navigator.userAgent)) return needExtension('');   // founder 12-22: Android phones watch in the app, always
         if (/youtu/.test(url) && !/\/results\?/.test(url)) return openRoom(other, { ...p, url });
         const here = await dialog('Start here, right now?', el('p', { class: 'muted' }, `Your room with ${otherName} works on any phone or laptop, with the picture in step and your faces beside it. It plays YouTube: free films, shows and trailers. ${p.title || 'This one'} on a streaming site needs Herae for Chrome or the Android app.`),
-          [['How to get Herae', 'hb-quiet', 'ext'], ['Open our room', 'hb-primary', 'room']]);
+          [['Open our room', 'hb-quiet', 'room'], ['How to get Herae', 'hb-primary', 'ext']]);
         if (here === 'room') return openRoom(other);
         return here === 'ext' ? needExtension('Watching together on streaming sites runs in the Herae extension for Chrome on a laptop or desktop. Add it (free), sign in with this account, then press Start again.') : undefined;
       }

@@ -195,7 +195,7 @@ async function loadPublic() {
     trSec.addEventListener('click', (x) => { if (x.target.closest('[data-vp], .vp-seek')) return; const sl = x.target.closest('.pc-slide'); if (!sl) return; openTrailers(rec, sl); }); }
   { const j = document.createElement('section'); j.className = 'pub-sec pub-join-sec';
     j.innerHTML = `<div class="pub-join"><b>Watch ${escapeHtml(rec.title)} together</b><p>Herae plays it for both of you at the same second, on the service you already have, with a call beside it. Free.</p>
-      ${tr ? `<a class="btn btn-primary" rel="nofollow" href="/room.html?go=1&v=${encodeURIComponent(d.trailer.id)}&t=${encodeURIComponent(`${rec.title} trailer`)}&utm_source=film_room">Watch the trailer with someone now</a><p>You get a link to send. No account, nothing to install.</p>` : ''}
+      ${tr ? `<a class="btn btn-primary" rel="nofollow" href="/room.html?go=1&v=${encodeURIComponent(d.trailer.id)}&t=${encodeURIComponent(`${rec.title} trailer`)}&utm_source=film_room">Watch the trailer with someone now</a><p>You get a link to send.</p>` : ''}
       <a class="btn ${tr ? 'btn-ghost' : 'btn-primary'}" href="/signup.html?next=${encodeURIComponent(here)}">Sign up free</a></div>`; put(j); }
   put(mountReelsRow(rec, d.clips, at));
   put(mountGroups(rec, d.groups, { signedIn: false }));

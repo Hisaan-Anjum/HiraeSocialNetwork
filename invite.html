@@ -645,7 +645,7 @@
       if (joinInFlight) return; joinInFlight = true;
       const label = button.textContent; button.disabled = true; button.textContent = 'Getting you in…';
       const error = button.parentElement.querySelector('[data-watch-error]'); error.textContent = '';
-      const open = () => { location.href = '/room.html?with=' + encodeURIComponent(host.host); };
+      const open = () => { location.href = '/room.html?with=' + encodeURIComponent(host.host) + (/[?&]room=1/.test(location.search) ? '&in=1' : ''); };
       const post = async (path, token) => {
         const r = await fetch(getSavedServerUrl().replace(/\/+$/, '') + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
           body: JSON.stringify({ code, name: '', devices: deviceIds() }) });

@@ -79,7 +79,9 @@ async function lobby() {
   setInterval(look, 4000); document.addEventListener('visibilitychange', look);
 }
 
-const HELP = '<p class="rm-help">Stuck? <a href="mailto:admin.herae@gmail.com">admin.herae@gmail.com</a> or <a href="https://ig.me/m/heraeapp" target="_blank" rel="noopener">message us on Instagram</a></p>';
+// founder 12-22: iPhone people hear that their app is coming, wherever they are in the room
+const SOON = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? '<p class="rm-soon"><b>Herae for iPhone is coming soon.</b> Netflix and the rest, on your phone, in step. We’re building it now.</p>' : '';
+const HELP = SOON + '<p class="rm-help">Stuck? <a href="mailto:admin.herae@gmail.com">admin.herae@gmail.com</a> or <a href="https://ig.me/m/heraeapp" target="_blank" rel="noopener">message us on Instagram</a></p>';
 
 /** A guest keeps the night: one email field, no password. */
 let kept = false;
@@ -174,7 +176,8 @@ function room() {
   let P = null, ready = false, loaded = '', state = -1, sentReady = false, last = null, fixAt = 0, fixGap = 8, startAt = 0;
   const cur = () => { try { return P.getCurrentTime() || 0; } catch (e) { return 0; } };
   const pauseVideo = () => { if (ready) P.pauseVideo(); };
-  const seek = (t) => { last = null; fixAt = now(); P.seekTo(Math.max(0, t), true); };
+  // soon: a jump the other person made is checked 2 s later, not after the usual wait (12-22: YouTube's iPhone player lands a seek ~2 s off)
+const seek = (t, soon) => { last = null; fixAt = soon ? now() - fixGap + 2 : now(); P.seekTo(Math.max(0, t), true); };
   let api = null;
   const loadApi = () => (api ||= new Promise((ok) => { window.onYouTubeIframeAPIReady = ok; const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.append(s); }));
   async function load(id, at) {
@@ -199,7 +202,7 @@ function room() {
     if (!ready) return;
     if (S.hold) { line(sentReady ? (together() ? `Starting the moment ${name}’s video is ready…` : `It starts when ${name} is here`) : ''); return; }
     if (by && by !== auth.username) line(S.playing ? '' : `${cap(called(by))} paused`); else line('');
-    if (S.playing) { if (Math.abs(cur() - target()) > 0.7) seek(target()); P.playVideo(); } else { P.pauseVideo(); if (Math.abs(cur() - S.pos) > 0.7) seek(S.pos); }
+    if (S.playing) { if (Math.abs(cur() - target()) > 0.7) seek(target(), true); P.playVideo(); } else { P.pauseVideo(); if (Math.abs(cur() - S.pos) > 0.7) seek(S.pos); }
   }
   // What the person did with the player: only a change that differs from what the server last said is theirs.
   let pauseTimer = 0;
@@ -290,5 +293,46 @@ function room() {
   window.heraeRoom = { get state() { return S; }, cur, tell, get here() { return here; } };   // tests/qa/room-qa.js reads it
 }
 
-if (!auth && guest && guest.host && !other) location.replace(`/room.html?with=${encodeURIComponent(guest.host)}`);
-else if (!auth && !other) start(); else if (!auth) requireAuth(); else if (other && other !== auth.username) room(); else lobby();
+// This page is the last resort (founder 12-22): Android phones get the app, always; laptops get Herae for Chrome; an iPhone opens the
+// room only once its owner says there's no Android phone or laptop to use. Someone already waiting here for you (their link said
+// room=1, or "X is waiting in your room") is the exception: you join them where they are.
+const UA = navigator.userAgent;
+const ANDROID = /Android/i.test(UA), IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+const ONLY_IPHONE = 'herae_only_iphone';
+const STORE = 'https://chromewebstore.google.com/detail/kadhimjoddiaenogicbdnejoabdiimgn?utm_source=room';
+const hasExtension = () => new Promise((ok) => { const on = (e) => { if (e.source === window && e.data && e.data.__heraeExtension === true) { removeEventListener('message', on); ok(true); } };
+  addEventListener('message', on); try { postMessage({ __heraePing: true }, location.origin); } catch (e) { /* fine */ } setTimeout(() => ok(false), 1200); });
+function gate() {
+  const waitedFor = params.get('in') === '1' || params.get('from') === 'push';
+  if (waitedFor || /HeraeAndroid\//.test(UA)) return Promise.resolve(true);
+  return new Promise(async (pass) => {
+    const screen = (h, p, buttons) => { root.innerHTML = `<section class="rm-lobby"><h1>${h}</h1><p>${p}</p>${buttons}<p class="rm-line" role="status" id="rmLine"></p>${HELP}</section>`; };
+    const later = (el, path) => { el.onclick = () => { root.querySelector('.rm-lobby').insertAdjacentHTML('beforeend', `<form id="rmMail" class="rm-mail"><input type="email" required placeholder="your email" aria-label="Your email" autocomplete="email"><button class="rm-btn" type="submit">Email me the link</button></form>`); el.remove();
+      $('rmMail').onsubmit = async (e) => { e.preventDefault(); const r = await fetch('/api/handoff', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $('rmMail').querySelector('input').value.trim(), src: 'room-gate', path }) }).catch(() => null);
+        $('rmLine').textContent = r && r.ok ? 'Sent. Open it on your laptop.' : 'That didn’t send. Check the address.'; }; }; };
+    const back = location.pathname + location.search;
+    if (ANDROID) {
+      note('gate_android');
+      return screen(other ? `Watch with ${esc(name)} on the Herae app` : 'Watch together on the Herae app', 'The film plays on both phones at the same second, with your call and chat over it, in Netflix, YouTube and the apps you already use. It’s free.',
+        `<a class="rm-btn" href="/android?utm_source=room">Get the app</a>`);
+    }
+    if (IOS) {
+      if (localStorage.getItem(ONLY_IPHONE) === '1') return pass(true);
+      note('gate_iphone');
+      screen('Do you have a laptop or an Android phone?', 'Herae works best there: Netflix, YouTube and more, in step, with your call beside it.',
+        `<button type="button" class="rm-btn" id="rmLaptop">I have a laptop</button><a class="rm-btn quiet" href="/android?utm_source=room_iphone">I have an Android phone</a><button type="button" class="rm-btn quiet" id="rmOnly">I only have this iPhone</button>`);
+      later($('rmLaptop'), back);
+      $('rmOnly').onclick = () => { localStorage.setItem(ONLY_IPHONE, '1'); note('gate_only_iphone'); pass(true); };
+      return;
+    }
+    if (await hasExtension()) { location.replace('/memories.html'); return; }   // Herae for Chrome starts it, on any site
+    note('gate_laptop');
+    screen(other ? `Watch with ${esc(name)}` : 'Watch together', 'Add Herae to Chrome: Netflix, YouTube, Prime and more play for you both at the same second, with your call beside it. Free, about a minute.',
+      `<a class="rm-btn" href="${STORE}" target="_blank" rel="noopener">Add Herae to Chrome</a><button type="button" class="rm-btn quiet" id="rmNoExt">I can’t add it here</button>`);
+    $('rmNoExt').onclick = () => { note('gate_no_ext'); pass(true); };
+  });
+}
+gate().then(() => {
+  if (!auth && guest && guest.host && !other) location.replace(`/room.html?with=${encodeURIComponent(guest.host)}`);
+  else if (!auth && !other) start(); else if (!auth) requireAuth(); else if (other && other !== auth.username) room(); else lobby();
+});
