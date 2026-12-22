@@ -31,6 +31,10 @@
   .an-fine { font-size: 13px; color: var(--h-text-3); margin: 8px 0 12px; line-height: 1.45; }
   .an-btn { display: inline-flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box; padding: 13px 16px; border-radius: 999px; border: 0;
     background: #D61F69; color: #fff; font-size: 16px; font-weight: 700; text-decoration: none; cursor: pointer; }
+  .an-btn, .an-back { font-family: inherit; }
+  .an form label { display: block; margin: 0 0 8px; font-size: 15px; font-weight: 600; }
+  .an form[hidden] { display: none; }
+  .an input { width: 100%; box-sizing: border-box; margin: 0 0 10px; padding: 13px 16px; border-radius: 14px; border: 1px solid var(--card-line, var(--h-line)); background: transparent; color: inherit; font: inherit; font-size: 16px; }
   .an ol { margin: 0 0 12px; padding-left: 20px; font-size: 15px; line-height: 1.6; }
   .an a.an-btn, .an a.an-btn:visited { color: #fff; }   /* the site link colour otherwise wins on the <a> buttons */
   @media (max-width: 640px) { main.h-page { padding-bottom: 110px; } }   /* clear of the bottom bar */
@@ -98,15 +102,26 @@
     // Play page fail ("isn't available" / "Item not found"), so the page waits with them instead of letting them hit that.
     const WAIT = 15 * 60 * 1000;
     const joinedAt = () => { try { return Number(localStorage.getItem('herae_droid_joined')) || 0; } catch (e) { return 0; } };
-    let ticker = null;
+    let ticker = null; const mail = { to: '', sent: false };
     const waiting = () => {
       const left = Math.max(1, Math.ceil((joinedAt() + WAIT - Date.now()) / 60000));
       card('Step 2 of 3', `<h2>Google is adding you</h2><p>This takes Google about 15 minutes. <strong>About ${left} minute${left === 1 ? '' : 's'} left.</strong></p>
         <p>Keep this page open, or come back to it later. The next step shows up here by itself.</p>
-        <button class="an-btn" id="anShare" type="button">Send it to my partner while you wait</button>
+        <form id="anMail" novalidate><label for="anTo">Closing this page? We’ll email you the next step.</label>
+          <input id="anTo" type="email" autocomplete="email" inputmode="email" placeholder="your email" required>
+          <button class="an-btn" type="submit">Email me the next step</button></form>
+        <p class="an-fine" id="anMailed" role="status"></p>
+        <button class="an-back" id="anShare" type="button">Send this page to my partner</button>
         <p class="an-fine" id="anShared" role="status"></p>
         <button class="an-back" id="anNow" type="button">Try the next step now anyway</button>`);
       share();
+      // the card redraws every 30 s for the countdown: what they typed, and that it was sent, stay
+      const form = document.getElementById('anMail'), to = document.getElementById('anTo'), note = document.getElementById('anMailed');
+      to.value = mail.to; to.oninput = () => { mail.to = to.value; };
+      if (mail.sent) { form.hidden = true; note.textContent = 'Sent. It’s in your inbox for when Google is ready.'; }
+      form.onsubmit = async (e) => { e.preventDefault();
+        try { await apiRequest('/api/handoff', { method: 'POST', body: JSON.stringify({ email: to.value.trim(), src: 'android-wait' }) }); mail.sent = true; form.hidden = true; note.textContent = 'Sent. It’s in your inbox for when Google is ready.'; }
+        catch (err) { note.textContent = err.message || 'That didn’t send. Try again.'; } };
       document.getElementById('anNow').onclick = () => { try { localStorage.setItem('herae_droid_joined', '1'); } catch (e) { /* fine */ } render(); };
     };
     const render = (st) => {
@@ -134,7 +149,7 @@
       const n = saved();
       clearInterval(ticker); ticker = null;
       if (n > 3) return partner();
-      if (n === 2 && Date.now() - joinedAt() < WAIT) { waiting(); ticker = setInterval(render, 30000); return; }
+      if (n === 2 && Date.now() - joinedAt() < WAIT) { waiting(); ticker = setInterval(() => { if ((document.activeElement || {}).id !== 'anTo') render(); }, 30000); return; }
       const d = STEPS[n];
       card(`Step ${n} of 3`, `<h2>${d.title}</h2><ol>${d.lines.map((l) => `<li>${l}</li>`).join('')}</ol>
         <a class="an-btn" id="anGo" href="${d.href}" target="_blank" rel="noopener">${d.btn}</a>
@@ -151,6 +166,7 @@
     const auth = getAuth();
     const pub = await apiRequest('/api/android/public').catch(() => null);
     if (!(pub && pub.public) && auth && android) {
+      apiRequest('/api/android/access').then((a) => { mail.to = mail.to || (a && a.suggest) || ''; const t = document.getElementById('anTo'); if (t && !t.value) t.value = mail.to; }).catch(() => {});
       const app = await apiRequest('/api/push/app-installed').catch(() => null);
       if (app && app.installed) save(4);   // signed in on the app already: only the partner is left
     }
