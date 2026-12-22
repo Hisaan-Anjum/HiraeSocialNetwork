@@ -246,8 +246,7 @@
           </div>
           <div class="invite-error" id="joinError"></div>
           <p class="invite-note" id="joinNote">
-            You'll be watching in seconds. Your guest pass lasts a day —
-            keep the night whenever you're ready, and nothing is lost either way.
+            You'll be watching in seconds. No account needed.
           </p>
           <button class="invite-secondary" id="haveAccountBtn" type="button">I already have a Herae account</button>
         </div>
@@ -536,19 +535,6 @@
       // for Herae to appear while they do it.
       if (!detected && cannotRunExtensions()) { showPhone(preview); return; }
       if (!detected) { show('install'); waitForExtension(); return; }
-
-      // A live guest pass for a different host can't redeem this link (the
-      // server refuses, by design) — say so plainly instead of failing later.
-      if (detected.signedInAsGuest && detected.signedInAs) {
-        el('inviteSub').textContent = `You're watching as a guest right now — one pass at a time. Create your free account and ${preview.host} becomes a contact too.`;
-        el('joinBtn').textContent = 'Create my free account';
-        el('joinNote').textContent = 'Everything from your guest night comes with you — same name, same memories, nothing to set up again.';
-        el('guestName').closest('.field').hidden = true;
-        el('haveAccountBtn').hidden = true;
-        joinAction = () => { window.location.href = '/signup.html' + inviteQuery; };
-        show('join');
-        return;
-      }
 
       if (detected.signedInAs || getAuth()) { fastPath(); return; }
 
