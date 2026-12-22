@@ -205,7 +205,7 @@
           <a class="btn btn-gold invite-cta" id="installBtn" target="_blank" rel="noopener"
              href="https://chromewebstore.google.com/detail/kadhimjoddiaenogicbdnejoabdiimgn?utm_source=invite">Add Herae to Chrome — free →</a>
           <div class="invite-waiting"><span class="invite-spinner"></span><span>Waiting for Herae…</span></div>
-          <button class="btn btn-ghost invite-cta" data-watch-here type="button">Or watch YouTube together right here, nothing to install</button>
+          <button class="btn btn-ghost invite-cta" data-watch-here type="button">Can’t add it here? Watch YouTube together instead</button>
           <div class="invite-error" data-watch-error></div>
           <button class="invite-secondary" id="installedBtn" type="button">Already installed it? Check again</button>
         </div>
@@ -219,7 +219,7 @@
           <!-- 12-22: the first night happens on this phone, now, in the page (room.html); accounts and laptops come after -->
           <button class="btn btn-primary invite-cta" data-watch-here type="button">Watch together now</button>
           <div class="invite-error" data-watch-error></div>
-          <p class="invite-sub" id="phoneLead" style="margin:10px 0 18px">Nothing to install, no account needed. One tap and you’re both watching the same thing.</p>
+          <p class="invite-sub" id="phoneLead" style="margin:10px 0 18px">No account needed. One tap and you’re both watching the same thing.</p>
           <a class="invite-secondary" id="phoneAccept" href="#">Create my free account first</a>
           <button class="invite-secondary" id="phoneLogin" type="button">I already have a Herae account</button>
           <a class="invite-secondary" id="phoneEmail" href="#">Send me the link for my computer (for Netflix, Disney+ and the rest)</a>
@@ -611,8 +611,7 @@
         el('phoneAccept').textContent = 'Accepting…';
         redeemPendingInvite().then((r) => {
           if (!r || !r.ok || r.self) { el('phoneAccept').textContent = 'Accept: open my account'; return; }
-          el('phoneLead').textContent = droid ? `You’re connected to ${who}. Watch right here now, nothing to install.`
-            : `You’re connected to ${who}. Watch right here now, nothing to install.`;
+          el('phoneLead').textContent = `You’re connected to ${who}.${droid ? ' Get the app and you can watch on this phone.' : ''}`;
           el('phoneAccept').textContent = droid ? 'Get the Herae Android app' : `Open ${who}’s page`;
           el('phoneAccept').href = after; accepted = true;
         });

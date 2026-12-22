@@ -33,7 +33,7 @@ const heading = () => (first() && first().title ? `Watch “${esc(first().title)
 const note = (action) => { if (auth) request('/api/analytics/event', { name: 'room', props: { action, phone: /Mobi|Android/i.test(navigator.userAgent) } }).catch(() => {}); };
 
 /** One tap to send the link the way they already talk. */
-const inviteText = (url) => `Watch something with me? Tap this, it plays for both of us. Phone or laptop, nothing to install: ${url}?room=1`;
+const inviteText = (url) => `Watch something with me? Tap this, it plays for both of us: ${url}?room=1`;
 function shareLink(url, name) {
   const text = inviteText(url);
   note('share'); try { if (!isGuest) trackEvent('partner_invite_sent', { via: 'room' }); } catch (e) { /* never blocks */ }

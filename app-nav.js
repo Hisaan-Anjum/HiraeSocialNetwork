@@ -593,7 +593,7 @@
     const partyLink = page === 'social.html' && /^#parties/.test(location.hash);
     // The film they came for opens (12-02: 3 sign-ups in 14 d opened a film, were sent to profile step 1 instead — one 3 times
     // in 2 minutes — and none got past it or had a night); the next step stays in the bar on the film's page.
-    const filmPage = page === 'movie.html';
+    const filmPage = page === 'movie.html' || /[?&]do=invite\b/.test(location.search);   // or the invite steps the desktop notice promised (12-22)
     // Already chose (sign-up, the install guide, this site's choice screen — founder 10-24: never ask twice): "meet
     // someone new" goes straight to the profile steps, or Discover's one-tap switch for a saved profile; no choice screen.
     const onDiscover = page === 'social.html';
@@ -628,7 +628,7 @@
     const MSG = {
       // The fastest route for people who signed up before the setup existed (founder 10-23: "old users, fast and quick"):
       // no profile → the 3-step setup that ends in Discover; profile but Discover off → the one-tap switch in Discover.
-      invite_first: ['Your first night is one link away: send it, and you’re both watching the moment they tap it.', 'Start', 'room.html'],
+      invite_first: ['Your first night is one link away: send your person your link.', 'Get my link', 'memories.html?do=invite'],
       // A2 (matching plan 11-10): proof that people are here leads, but only from 3 up — real counts, never a padded one.
       no_profile: [`${here ? here + ' ' : ''}Find someone to watch with tonight — set up your profile in a minute.`, 'Set up', 'watch-profile.html?start=public&meet=1'],
       discovery_off: [`${here ? here + ' ' : ''}Your profile is ready. Start meeting people who love the same films.`, 'Start', 'social.html#discover'],

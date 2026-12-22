@@ -57,11 +57,13 @@ function step(n, done, title, body) {
     </li>`;
 }
 
-export function getStartedShows() { try { return localStorage.getItem(HIDE_KEY) !== '1'; } catch (e) { return true; } }
+// ?do=invite: the desktop notice for people with nobody yet promised their link, so the steps show and open at it (12-22)
+const WANTS_LINK = /[?&]do=invite\b/.test(location.search);
+export function getStartedShows() { try { return WANTS_LINK || localStorage.getItem(HIDE_KEY) !== '1'; } catch (e) { return true; } }
 
 export async function mountGetStarted(el) {
   if (!el) return;
-  try { if (localStorage.getItem(HIDE_KEY) === '1') return; } catch (e) { /* private mode */ }
+  if (!getStartedShows()) return;
 
   const [hasExtension, invite] = await Promise.all([
     detectExtension(),
@@ -84,14 +86,14 @@ export async function mountGetStarted(el) {
        <a href="${STORE_URL}" target="_blank" rel="noopener" data-handoff-email="${escapeHtml((invite && invite.email) || '')}">send it to my laptop</a></p>`
       : `<p class="gs-text">Herae runs inside Chrome, beside whatever you're watching. It takes about a minute.</p>
        <a class="btn btn-gold gs-cta" href="${STORE_URL}" target="_blank" rel="noopener">Add to Chrome — free</a>
-       <p class="gs-text">Or start this minute: <a href="room.html">watch YouTube together in this tab</a>, nothing to install.</p>`;
+       <p class="gs-text">Can't add it on this computer? <a href="room.html">Watch YouTube together here</a>.</p>`;
 
   // One tap to send it the way they already talk (2026-10-01: "even a non-tech user should be able to do it").
   // no Herae in this browser: the link opens the web room, where they'll be waiting (room.js)
   if (invite && !hasExtension && !window.HERAE_APP) invite.url += '?room=1';
-  const shareText = invite ? `Watch something with me? Tap this, it plays for both of us. Phone or laptop, nothing to install: ${invite.url}` : '';
+  const shareText = invite ? `Watch something with me? It plays on both our screens at the same time and we can talk while it's on: ${invite.url}` : '';
   const inviteBody = invite
-    ? `<p class="gs-text">Send them this link however you normally talk. One tap and they're in: no account, nothing to install.</p>
+    ? `<p class="gs-text">Send them this link however you normally talk. When they open it, you're connected. They don't need an account.</p>
        <div class="gs-share">
          <a class="btn btn-gold gs-share-btn" href="https://wa.me/?text=${encodeURIComponent(shareText)}" target="_blank" rel="noopener">${icon('chat', 16)} WhatsApp</a>
          <a class="btn btn-ghost gs-share-btn gs-sec" href="mailto:?subject=${encodeURIComponent('Movie night?')}&body=${encodeURIComponent(shareText)}">${icon('mail', 16)} Email</a>
@@ -125,11 +127,12 @@ export async function mountGetStarted(el) {
       </div>
       <ol class="gs-steps">
         ${step(1, hasExtension || window.HERAE_APP, window.HERAE_APP ? 'Get Herae' : onPhone ? 'Watch on this phone, now' : 'Add Herae to Chrome', installBody)}
-        ${step(2, invited, 'Send your partner your link', inviteBody)}
+        ${step(2, invited, 'Send your person your link', inviteBody)}
         ${step(3, false, 'Press play together', watchBody)}
       </ol>
     </section>`;
   el.hidden = false;
+  if (WANTS_LINK) setTimeout(() => { const s = el.querySelectorAll('.gs-steps > li')[1]; if (s) s.scrollIntoView({ block: 'center' }); }, 300);
 
   // Copying or sharing the link was the one step in activation with no instrument at all, so four straight days of
   // "nobody connected" could not be read as "they never tried" or "they tried and their person never arrived" (10-21).
