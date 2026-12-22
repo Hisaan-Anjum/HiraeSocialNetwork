@@ -130,5 +130,6 @@ document.querySelectorAll('[data-copy]').forEach((btn) => {
     if (!done.has(holder)) { done.add(holder); holder.before(box()); }
   });
   const top = document.querySelector('.hero-topbar a[href*="chromewebstore.google.com"]');
-  if (top) { top.textContent = 'Send to my laptop'; top.removeAttribute('target'); top.href = '#'; top.addEventListener('click', (e) => { e.preventDefault(); const f = document.querySelector('.handoff input'); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); } }); }
+  if (top && droid) { top.textContent = 'Get the app'; top.removeAttribute('target'); top.href = '/android?utm_source=landing_top'; }
+  else if (top) { top.textContent = 'Send to my laptop'; top.removeAttribute('target'); top.href = '#'; top.addEventListener('click', (e) => { e.preventDefault(); const f = document.querySelector('.handoff input'); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); } }); }
 })();

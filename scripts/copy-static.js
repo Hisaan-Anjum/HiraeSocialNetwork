@@ -143,6 +143,7 @@ const FILES = [
   'watch-prime-video-together.html',
   'watch-netflix-together.html',
   'watch-youtube-together.html',
+  'watch-movies-together-on-phone.html',
   'watch-anime-together.html',
   'refund_policy.html',
   'legal.css',

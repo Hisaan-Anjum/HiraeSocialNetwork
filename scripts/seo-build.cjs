@@ -33,6 +33,8 @@ const PUBLIC = [
   ['watch-prime-video-together.html', 'Guides'],
   ['watch-netflix-together.html', 'Guides'],
   ['watch-youtube-together.html', 'Guides'],
+  ['watch-movies-together-on-phone.html', 'Guides'],
+  ['android.html', 'Guides'],
   ['watch-disney-plus-together.html', 'Guides'],
   ['watch-anime-together.html', 'Guides'],
   ['long-distance-movie-night-ideas.html', 'Guides'],

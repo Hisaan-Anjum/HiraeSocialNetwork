@@ -66,6 +66,11 @@
     document.querySelectorAll(SEL).forEach(function (a) {
       if (a.dataset.handoff) return;
       a.dataset.handoff = '1';
+      if (/Android/i.test(navigator.userAgent) && !invite && !ref) {   // founder 12-22/23: Android always gets the app
+        a.href = '/android?utm_source=' + src; a.removeAttribute('target');
+        if (/add to chrome|get herae|install|try herae/i.test(a.textContent)) a.textContent = 'Get the Android app';
+        return;
+      }
       if (/add to chrome|get herae|install|try herae/i.test(a.textContent)) a.textContent = 'Send it to my laptop';
     });
   }

@@ -51,7 +51,7 @@
     var close = function () { back.remove(); track('hide'); };
     back.querySelector('button').onclick = close;
     back.addEventListener('click', function (e) { if (e.target === back) close(); });
-    back.querySelector('.hap-app').onclick = function () { track('open'); };
+    back.querySelector('.hap-go').onclick = function () { track('open'); };
     document.body.appendChild(back); track('shown');
   }
   // after the page has painted, so it never blocks or flashes over the first view
