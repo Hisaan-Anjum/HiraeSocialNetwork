@@ -15,31 +15,54 @@
     + '.hbox{margin:34px 0;padding:24px 18px 24px;border-radius:24px;text-align:center;overflow:hidden;border:1px solid rgba(214,31,105,.16);background:radial-gradient(90% 60% at 50% 45%,rgba(214,31,105,.14),transparent 70%),#fff}.hbox[hidden]{display:none}.hbox h2{margin:0 0 8px!important}.hbox p{max-width:400px;margin:0 auto 6px!important}'
     + '.hfan.hdeck{display:block;position:relative;height:344px;max-width:360px;margin:6px auto 14px;padding:0;overflow:visible}.hdeck .hc{position:absolute;left:50%;top:14px;width:216px;height:304px;margin-left:-108px;border:4px solid #fff;transition:transform .42s cubic-bezier(.2,1.25,.35,1),opacity .3s;animation-name:hdin}.hdeck .hc:hover{transform:none}'
     + '.hdeck [data-at="0"],.hdeck [data-at="0"]:hover{z-index:3;transform:rotate(-1.5deg)}.hdeck [data-at="1"],.hdeck [data-at="1"]:hover{z-index:2;transform:translateX(66px) rotate(9deg) scale(.88)}.hdeck [data-at="2"],.hdeck [data-at="2"]:hover{z-index:1;transform:translateX(-66px) rotate(-10deg) scale(.88)}.hdeck .hc:not([data-at="0"]) .f>*{opacity:0}.hdeck .f>*{transition:opacity .25s}.hdeck.mv .hc{animation:none}'
+    + '.hdeck{padding-bottom:20px!important}.hdeck .hc{touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}.hdeck .hc img{pointer-events:none}.hdeck [data-at="3"],.hdeck [data-at="4"]{z-index:0;opacity:0;pointer-events:none;transform:scale(.8)}.hdots{position:absolute;left:0;right:0;bottom:0;display:flex;gap:7px;justify-content:center}.hdots i{width:7px;height:7px;border-radius:50%;background:rgba(214,31,105,.25);transition:all .2s}.hdots i.on{width:20px;border-radius:7px;background:#D61F69}'
+    + '.hdeck.hint [data-at="0"]{animation:hdh .85s ease-in-out!important}@keyframes hdh{0%,100%{transform:rotate(-1.5deg)}40%{transform:translateX(-38px) rotate(-6deg)}70%{transform:translateX(10px) rotate(1deg)}}'
     + '@keyframes hdin{from{opacity:0;transform:translateY(80px) rotate(0) scale(.7)}}'
     + '@keyframes hfin{from{opacity:0;transform:translateY(60px) rotate(5deg) scale(.86)}}.hburst{position:fixed;inset:0;pointer-events:none;z-index:99;overflow:hidden}.hburst svg{position:absolute;left:50%;top:42%;color:var(--c);width:var(--w);height:var(--w);animation:hbu var(--t) cubic-bezier(.15,.7,.4,1) both}@keyframes hbu{0%{transform:translate(-50%,-50%) scale(0)}18%{opacity:1}100%{transform:translate(calc(-50% + var(--bx)),calc(-50% + var(--by))) rotate(var(--br)) scale(1);opacity:0}}'
-    + '@media (prefers-reduced-motion:reduce){.hfan .hc,.hdeck .hc,.hdeck .f>*{animation:none;transition:none}.hburst{display:none}}';
+    + '@media (prefers-reduced-motion:reduce){.hfan .hc,.hdeck .hc,.hdeck.hint .hc,.hdeck .f>*{animation:none!important;transition:none!important}.hburst{display:none}}';
   // {front}: which card is on top. Links, so they work before (or without) any script.
   function style() { if (document.getElementById('hfan-css')) return; var s = document.createElement('style'); s.id = 'hfan-css'; s.textContent = css; document.head.appendChild(s); }
   function face(p, d, href, at) { var tag = href ? 'a' : 'button'; return '<' + tag + (href ? ' href="' + esc(href) + '"' : ' type="button"') + ' class="hc"' + (at == null ? '' : ' data-at="' + at + '"') + ' style="--d:' + d + 's"><img src="' + esc(p.photo || p.poster) + '" alt="" width="216" height="304"><span class="f"><span class="w"><b>' + esc(p.i) + '</b>Looking for someone<br>to watch with</span>'
       + (p.why ? '<span class="y">' + esc(p.why) + '</span>' : '') + (p.name ? '<span class="l">' + esc(p.name) + '</span><span class="m">' + esc(p.say || p.line) + '</span>' : '<span class="l">' + esc(p.line) + '</span>') + '<span class="t">' + (p.tags || []).map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</span><span class="g">' + (p.name ? 'Meet ' + esc(p.name.split(' ')[0]) : 'See who it is') + '</span></span></' + tag + '>'; }
   function choose(people, wide) { var fits = (people || []).filter(function (p) { return p.why; }), all = fits.length ? fits : people || [], shown = all.filter(function (p) { return p.name; });
-    return { row: shown.length > 0, list: shown.length ? shown.concat(all.filter(function (p) { return !p.name; })).slice(0, wide ? 3 : 5) : all.slice(0, 3) }; }
+    return { row: shown.length > 0, list: shown.length ? shown.concat(all.filter(function (p) { return !p.name; })).slice(0, wide ? 3 : 5) : all.slice(0, 5) }; }
   if (!page) { module.exports = { css: css, hand: function (people, href) { var c = choose(people); return c.list.length ? '<div class="hfan' + (c.row ? '' : ' hdeck') + '">' + c.list.map(function (p, k) { return face(p, 0, href, c.row ? null : k); }).join('') + '</div>' : ''; } }; return; }
   // Members who chose to be shown here: their whole cards in a row. Until someone has: a hand of three, the best fit on top (founder 12-23);
   // a tap brings a card from behind to the front, a tap on the front one goes on.
   window.heraeFan = function (el, people, onPick) {
     var c = choose(people, innerWidth >= 760), row = c.row, list = c.list;
     if (!el || !list.length) return false; style(); el.className = (el.className + (row ? ' hfan' : ' hfan hdeck')).trim(); el.innerHTML = list.map(function (p, k) { return face(p, k * .1); }).join('');
-    var b = [].slice.call(el.querySelectorAll('.hc')), front = 0;
-    function lay() { b.forEach(function (x, k) { var at = (k - front + b.length) % b.length; x.dataset.at = at; x.tabIndex = 0; x.setAttribute('aria-label', (row || at === 0 ? 'See who it is: ' : 'Bring to the front: ') + (list[k].name || list[k].line)); }); }
-    if (!row) lay();
-    b.forEach(function (x, k) { x.addEventListener('click', function () { if (!row && k !== front) { front = k; el.classList.add('mv'); lay(); return; } if (onPick) onPick(); }); }); return true;
+    if (row) [].forEach.call(el.children, function (x) { x.addEventListener('click', function () { if (onPick) onPick(); }); }); else deck(el, onPick);
+    return true;
   };
+  // The hand: swipe the front card either way (it follows the finger, then the next person is up), tap one behind to bring it forward, arrow keys;
+  // a tap on the front one goes on. Up and down still scroll the page.
+  function deck(el, onPick) {
+    if (el.dataset.deck) return; el.dataset.deck = '1'; var b = [].slice.call(el.querySelectorAll('.hc')), n = b.length, front = 0, x0 = 0, y0 = 0, t0 = 0, dx = 0, on = false, drag = false, moved = 0;
+    var dots = document.createElement('div'); dots.className = 'hdots'; dots.setAttribute('aria-hidden', 'true'); dots.innerHTML = n > 1 ? b.map(function () { return '<i></i>'; }).join('') : ''; el.appendChild(dots);
+    function lay() { b.forEach(function (x, k) { var at = (k - front + n) % n; x.dataset.at = at; x.style.transform = x.style.transition = x.style.opacity = ''; x.setAttribute('aria-label', (at ? 'Bring to the front: ' : 'See who it is: ') + x.querySelector('.l').textContent); if (dots.children[k]) dots.children[k].className = at ? '' : 'on'; }); }
+    function to(k) { el.classList.add('mv'); front = (k + n) % n; lay(); }
+    function fling(dir) { var c = b[front]; el.classList.add('mv'); c.style.transition = 'transform .26s cubic-bezier(.3,0,.6,1), opacity .26s'; c.style.transform = 'translateX(' + dir * 130 + '%) rotate(' + dir * 16 + 'deg)'; c.style.opacity = '0'; setTimeout(function () { to(front + (dir < 0 ? 1 : -1)); try { navigator.vibrate && navigator.vibrate(8); } catch (e) { /* not supported */ } }, 200); }
+    b.forEach(function (x, k) {
+      x.setAttribute('draggable', 'false');
+      x.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = 0; return; } if (k !== front) { e.preventDefault(); to(k); return; } if (onPick) { e.preventDefault(); onPick(); } });
+      x.addEventListener('pointerdown', function (e) { if (k !== front || n < 2 || e.button) return; on = true; drag = false; moved = 0; dx = 0; x0 = e.clientX; y0 = e.clientY; t0 = Date.now(); });
+      x.addEventListener('pointermove', function (e) { if (!on || k !== front) return; dx = e.clientX - x0; if (!drag) { if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - y0)) return; drag = true; el.classList.add('mv'); try { x.setPointerCapture(e.pointerId); } catch (z) { /* fine */ } }
+        moved = 1; x.style.transition = 'none'; x.style.transform = 'translateX(' + dx + 'px) rotate(' + dx / 16 + 'deg)'; });
+      var end = function () { if (!on) return; on = false; if (!drag) return; var quick = Math.abs(dx) / Math.max(1, Date.now() - t0) > .45; if (Math.abs(dx) > 70 || (quick && Math.abs(dx) > 24)) fling(dx < 0 ? -1 : 1); else lay(); setTimeout(function () { moved = 0; }, 60); };
+      x.addEventListener('pointerup', end); x.addEventListener('pointercancel', end);
+      x.addEventListener('keydown', function (e) { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; e.preventDefault(); to(front + (e.key === 'ArrowRight' ? 1 : -1)); b[front].focus(); });
+    });
+    lay();
+    // once, when it first comes into view: a small nudge that says it moves
+    if (n > 1 && 'IntersectionObserver' in window) { var io = new IntersectionObserver(function (es) { if (!es[0].isIntersecting) return; io.disconnect(); setTimeout(function () { if (!drag && front === 0 && !el.classList.contains('mv')) { el.classList.add('hint'); setTimeout(function () { el.classList.remove('hint'); el.classList.add('mv'); }, 900); } }, 1100); }, { threshold: .7 }); io.observe(el); }
+  }
   window.heraeBurst = function (n) { style(); var d = document.createElement('div'); d.className = 'hburst'; var C = ['#D61F69', '#F472B6', '#FBBF24', '#FB7185']; for (var k = 0; k < (n || 26); k++) { var a = Math.random() * 6.283, r = 140 + Math.random() * 240; d.insertAdjacentHTML('beforeend', H.replace('<svg ', '<svg style="--c:' + C[k % 4] + ';--w:' + (14 + Math.random() * 22).toFixed(0) + 'px;--bx:' + (Math.cos(a) * r).toFixed(0) + 'px;--by:' + (Math.sin(a) * r).toFixed(0) + 'px;--br:' + (Math.random() * 120 - 60).toFixed(0) + 'deg;--t:' + (.9 + Math.random() * .8).toFixed(2) + 's" ')); } document.body.appendChild(d); setTimeout(function () { d.remove(); }, 1900); };
   // tailored to them: this page's film; else the last film page they opened in this browser; else the page's own kind of film (data-fan="Anime")
   // (a cookie for both addresses: films open on app.herae.app, guides on herae.app)
   function last(set) { try { if (set) document.cookie = 'herae_lf=' + set + (/(^|\.)herae\.app$/.test(location.hostname) ? '; domain=.herae.app; secure' : '') + '; path=/; max-age=1209600; samesite=lax'; return (/(?:^|; )herae_lf=(\d{1,9})/.exec(document.cookie) || [])[1] || ''; } catch (e) { return ''; } }
-  function fill() { var here = (/^\/film\/(\d{1,9})/.exec(location.pathname) || [])[1]; if (here) last(here);
+  function wire() { document.querySelectorAll('.pre-meet .hdeck').forEach(function (el) { deck(el); }); }
+  function fill() { wire(); var here = (/^\/film\/(\d{1,9})/.exec(location.pathname) || [])[1]; if (here) last(here);
     document.querySelectorAll('[data-fan-film],[data-fan]').forEach(function (el) { if (el.dataset.on) return; el.dataset.on = '1'; var k = el.dataset.fan || '', id = el.dataset.fanFilm || (/^\d{1,9}$/.test(last()) ? last() : ''), box = el.closest('[data-fan-box]');
       fetch(id ? '/api/public/film/' + encodeURIComponent(id) : '/api/public/lookers' + (k && k !== 'any' ? '?kind=' + encodeURIComponent(k) : '')).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
         var to = '/signup.html?next=' + encodeURIComponent('meet.html?' + (id ? 'film=' + id + '&' : '') + 'from=' + (el.dataset.from || 'page')), ok = d && d.meet && window.heraeFan(el, d.meet.people, function () { location.href = to; });
