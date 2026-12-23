@@ -41,6 +41,8 @@ function shareLink(url, name) {
   return navigator.clipboard.writeText(text).then(() => { const b = $('rmShare'); if (b) { b.textContent = 'Link copied'; setTimeout(() => { b.textContent = name; }, 2000); } }).catch(() => window.prompt('Copy your link:', `${url}?room=1`));
 }
 
+const shareText = (text) => (navigator.share ? navigator.share({ text }) : navigator.clipboard.writeText(text).then(() => { $('rmLine').textContent = 'Copied. Paste it to them.'; })).catch(() => {});
+
 /** Nobody signed in: one tap makes a link, and both watch without an account (12-22). An email at the end keeps the night. */
 function start() {
   root.innerHTML = `<section class="rm-lobby"><h1>${heading()}</h1><p>You get a link to send. The moment your person taps it, you’re both watching the same thing. Any phone or laptop, nothing to install, no account.</p>
@@ -114,15 +116,42 @@ function room() {
   const line = (t) => { $('rmLine').textContent = t; };
   const together = () => here.includes(other);
 
-  // ── the socket ──
+  // ── the socket, or the same thing over ordinary requests (server/src/rooms.js, Line) ──
+  let viaHttp = false;
+  function httpLine(q) {
+    const cid = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join(''); const stop = new AbortController(); let sent = Promise.resolve();
+    const url = `${getSavedServerUrl().replace(/\/+$/, '')}/api/room/`; const headers = { Authorization: `Bearer ${auth.token}`, 'Content-Type': 'application/json' };
+    const l = { readyState: 0, close: () => stop.abort(),
+      send(s) { sent = sent.then(() => fetch(`${url}send`, { method: 'POST', headers, body: `{"cid":"${cid}","m":${s}}` })).then((r) => { if (r.status === 404) stop.abort(); }).catch(() => {}); } };   // in order, one after another
+    (async () => {
+      let code = 1006;
+      try {
+        const r = await fetch(`${url}stream?cid=${cid}&${q}`, { headers, signal: stop.signal, cache: 'no-store' });
+        if (r.status === 401) code = 4003; if (!r.ok) throw new Error('refused');
+        const rd = r.body.getReader(), dec = new TextDecoder(); let buf = ''; l.readyState = 1; l.onopen();
+        for (;;) {
+          const { done, value } = await rd.read(); if (done) break;
+          buf += dec.decode(value, { stream: true }); const parts = buf.split('\n'); buf = parts.pop();
+          for (const p of parts) if (p) { const m = JSON.parse(p); if (m.type === '_close') code = m.code; else l.onmessage({ data: p }); }
+        }
+      } catch (e) { /* closed or cut off: the same as a dropped socket */ }
+      l.readyState = 3; l.onclose({ code });
+    })();
+    return l;
+  }
   function connect() {
     const base = getSavedServerUrl().replace(/^http/, 'ws').replace(/\/+$/, '');
-    ws = new WebSocket(`${base}/ws?role=room&with=${encodeURIComponent(other)}${opened ? '&re=1' : ''}`, ['herae.v1', `tok.${auth.token}`]);
+    const q = `with=${encodeURIComponent(other)}${opened ? '&re=1' : ''}`;
+    ws = viaHttp ? httpLine(q) : new WebSocket(`${base}/ws?role=room&${q}`, ['herae.v1', `tok.${auth.token}`]);
     const mine = ws;
+    // Some networks let pages through but not WebSockets (12-23: two phones waited for each other in the same room).
+    const useHttp = () => { viaHttp = true; note('ws_blocked'); connect(); try { mine.close(); } catch (e) { /* never opened */ } };
+    if (!viaHttp) setTimeout(() => { if (mine === ws && !over && !document.hidden && mine.readyState === 0) useHttp(); }, 4000);
     ws.onopen = () => { opened = true; tries = 0; tell(S && S.video ? { type: 'resume', video: S.video, playing: S.playing, pos: target(), rev: S.rev, sid: S.sid } : { type: 'resume' }); tell({ type: 'ping', t: now() }); };
     ws.onmessage = (e) => { if (mine === ws) onMessage(JSON.parse(e.data)); };
     ws.onclose = (e) => {
       if (mine !== ws || over) return;
+      if (!opened && !viaHttp && !document.hidden && e.code === 1006) return useHttp();
       if (e.code === 4009) { over = true; cover('This room is open in another tab', 'Carry on there, or take it back here.', 'Watch here', () => location.reload()); return; }
       if (e.code === 4010) { over = true; cover(`You and ${name} aren’t connected yet`, 'Send them your link first. The moment they tap it, you’re both in.', 'Send your link', () => { location.href = '/room.html'; }); return; }
       if (e.code === 4003 || e.code === 4007 || e.code === 4001) { over = true; signedOut(); return; }
@@ -154,6 +183,8 @@ function room() {
   }
   function emptyCover() {
     if (together()) cover('You’re both here', 'Pick something below and it plays for you both.');
+    // Sending the link puts their page to sleep behind WhatsApp: the one who arrives can call them back (12-23)
+    else if (isGuest && !guest.url) cover(`Waiting for ${name}`, 'They may still be in their messages. Tell them you’re in, then pick something below.', `Tell ${name} you’re here`, () => { note('call_back'); shareText('I’m in! Go back to the Herae page and it starts for both of us.'); });
     else cover(`Waiting for ${name}`, isGuest ? 'They’ll be here in a moment. Pick something meanwhile.' : `We’ve told ${name} you’re here. Pick something meanwhile, or send them the link.`);
   }
   function cover(title, text, button, act) {
@@ -289,7 +320,7 @@ const seek = (t, soon) => { last = null; fixAt = soon ? now() - fixGap + 2 : now
     if (pc) mine.getTracks().forEach((t) => pc.addTrack(t, mine)); else await peer();
   };
 
-  connect(); emptyCover();
+  note('enter'); connect(); emptyCover();
   window.heraeRoom = { get state() { return S; }, cur, tell, get here() { return here; } };   // tests/qa/room-qa.js reads it
 }
 
@@ -332,7 +363,8 @@ function gate() {
     $('rmNoExt').onclick = () => { note('gate_no_ext'); pass(true); };
   });
 }
-gate().then(() => {
+// On herae.app this page is on its way to app.herae.app (api.js): starting here made a guest nobody ever used.
+if (location.hostname !== 'herae.app') gate().then(() => {
   if (!auth && guest && guest.host && !other) location.replace(`/room.html?with=${encodeURIComponent(guest.host)}`);
   else if (!auth && !other) start(); else if (!auth) requireAuth(); else if (other && other !== auth.username) room(); else lobby();
 });
