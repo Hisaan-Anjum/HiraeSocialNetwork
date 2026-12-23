@@ -3,7 +3,7 @@
   'use strict';
   var auth = window.requireAuth(); if (!auth) return;
   var qs = new URLSearchParams(location.search), filmId = /^\d{1,9}$/.test(qs.get('film') || '') ? qs.get('film') : '';
-  var root = document.getElementById('v'), film = null, kinds = [], word = '', cards = [], me = null, ready = false, hasPhoto = false, line = '', shot = null;
+  var root = document.getElementById('v'), film = null, kinds = [], word = '', folk = [], cards = [], me = null, ready = false, hasPhoto = false, line = '', shot = null;
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var $ = function (q) { return root.querySelector(q); };
   var track = function (step, more) { try { window.trackEvent && window.trackEvent('meet_step', Object.assign({ step: step, from: String(qs.get('from') || '').replace(/[^a-z_-]/g, '').slice(0, 20) }, more || {})); } catch (e) { /* best effort */ } };
@@ -14,8 +14,9 @@
   var ALL = ['Drama', 'Comedy', 'Romance', 'Thriller', 'Horror', 'Sci-fi', 'Fantasy', 'Action', 'Anime', 'Crime'];
   view('<div class="spin" role="status" aria-label="Loading"></div>');
 
-  Promise.all([filmId ? fetch('/api/public/film/' + filmId).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }) : null, api('/api/profile/watch').catch(function () { return {}; })]).then(function (r) {
-    if (r[0] && r[0].recommendation) { film = r[0].recommendation; if (r[0].meet) { kinds = r[0].meet.genres; word = r[0].meet.word; } }
+  Promise.all([fetch(filmId ? '/api/public/film/' + filmId : '/api/public/lookers').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }), api('/api/profile/watch').catch(function () { return {}; })]).then(function (r) {
+    if (r[0] && !r[0].recommendation && r[0].meet) folk = r[0].meet.people || [];
+    if (r[0] && r[0].recommendation) { film = r[0].recommendation; if (r[0].meet) { kinds = r[0].meet.genres; word = r[0].meet.word; folk = r[0].meet.people || []; } }
     me = (r[1] && r[1].profile) || {};
     if (me.adult_confirmed_at && me.gender && (kinds.length || (me.genres || []).length)) save({}).then(people, function () { who(); }); else who();
   });
@@ -29,11 +30,12 @@
 
   function who() {
     track('who'); var g = me.gender || '', pick = kinds.length ? null : [];
-    view((film && film.posterUrl ? '<img class="film" src="' + esc(film.posterUrl) + '" alt="">' : '') + '<h1>' + (film ? 'Someone to watch <em>' + esc(film.title) + '</em> with' : 'Someone to watch a film with') + '</h1>'
-      + '<p>Real people on Herae who like ' + esc(word || 'the same films') + '. Pick one, and if they say yes too, you watch it together.</p>'
+    view((folk.length ? '<div id="fan"></div>' : film && film.posterUrl ? '<img class="film" src="' + esc(film.posterUrl) + '" alt="">' : '') + '<h1' + (folk.length ? ' class="c"' : '') + '>' + (folk.length ? (film ? 'Who’s watching <em>' + esc(film.title) + '</em> with you?' : 'Who’s watching with you?') : 'Someone to watch <em>' + esc(film ? film.title : 'a film') + '</em> with') + '</h1>'
+      + '<p' + (folk.length ? ' class="c"' : '') + '>Real members looking for someone to watch with' + (word ? ', starting with the ones who like ' + esc(word) : '') + '.</p>'
       + (pick ? '<div class="lbl">I feel like</div><div class="chips" id="k">' + ALL.map(function (x) { return '<button type="button" aria-pressed="false">' + x + '</button>'; }).join('') + '</div>' : '')
       + '<div class="lbl">I am</div><div class="chips" id="g">' + [['woman', 'A woman'], ['man', 'A man'], ['nonbinary', 'Non-binary']].map(function (x) { return '<button type="button" data-g="' + x[0] + '" aria-pressed="' + (g === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>'
       + '<div class="err" role="alert"></div><button class="go" id="n"' + (g && !pick ? '' : ' disabled') + '>I’m 18 or older, show me</button><p class="small">Only other adults who are looking can see you here.</p>');
+    if (folk.length) window.heraeFan($('#fan'), folk, function () { var b = $('#n'); if (!b.disabled) b.click(); else $('#g button').focus(); });
     var can = function () { $('#n').disabled = !(g && (!pick || pick.length)); };
     $('#g').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; g = b.dataset.g; this.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); can(); };
     if (pick) $('#k').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var t = b.textContent, i = pick.indexOf(t); if (i < 0) pick.push(t); else pick.splice(i, 1); b.setAttribute('aria-pressed', i < 0); can(); };
@@ -45,7 +47,7 @@
   function card() {
     var c = cards[0]; if (!c) return nobody();
     track('card'); var titles = (c.favoriteTitles || []).concat(c.watchlist || [], c.genres || []).join(' · ') + ' · ', n = c.photoCount || 0, first = String(c.name).split(' ')[0];
-    view('<article class="card"><div class="reel" aria-hidden="true">' + [0, 9, 4, 13].map(function (k) { return '<div>' + esc(titles.repeat(8).slice(k, k + 90)) + '</div>'; }).join('') + '</div>'
+    view('<article class="card' + (c.art ? ' art' : '') + '">' + (c.art ? '<img src="' + esc(c.art) + '" alt="">' : '') + '<div class="reel" aria-hidden="true"' + (c.art ? ' hidden' : '') + '>' + [0, 9, 4, 13].map(function (k) { return '<div>' + esc(titles.repeat(8).slice(k, k + 90)) + '</div>'; }).join('') + '</div>'
       + '<div class="face" aria-hidden="true">' + esc((c.name || '?').trim()[0].toUpperCase()) + (n && !ready ? '<span>Photo opens with yours</span>' : '') + '</div>'
       + '<div class="who"><h2>' + esc(c.name) + '</h2>' + (c.tagline ? '<p>' + esc(c.tagline) + '</p>' : '') + '<div class="why">' + (c.why || []).slice(0, 2).map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('') + (c.online ? '<span>Here now</span>' : '') + '</div></div></article>'
       + '<button class="go" id="y">Watch with ' + esc(first) + '</button><button class="go q" id="s">' + (cards.length > 1 ? 'Someone else' : 'Not this time') + '</button>');
@@ -70,14 +72,14 @@
   function ask(c, b) { if (b) b.disabled = true;
     return api('/api/discover/interest', 'POST', { username: c.username }).then(function (r) { cards.shift(); if (r.matched) matched(c, r.conversationId); else sent(c); }).catch(function (e) { if (b) b.disabled = false; if ($('.err')) fail(e); else { cards.shift(); card(); } }); }
   // both faces, theirs opening the moment yours is in: real photos only, a letter for whoever has none
-  function faces(c) { var L = function (n) { return '<i>' + esc((n || '?').trim()[0].toUpperCase()) + '</i>'; }; return '<div class="two"><b id="mine">' + L(me.display_name || auth.username) + '</b><b id="theirs">' + L(c.name) + '</b>' + HEART + '</div>'; }
+  function faces(c) { var L = function (n) { return '<i>' + esc((n || '?').trim()[0].toUpperCase()) + '</i>'; }; return '<div class="two"><b id="mine">' + L(me.display_name || auth.username) + '</b><b id="theirs">' + (c.art ? '<img src="' + esc(c.art) + '" alt="">' : '') + L(c.name) + '</b>' + HEART + '</div>'; }
   function open2(c) { var put = function (el, r) { var p = r && r.photos && r.photos[0]; return p && window.apiImage(p.url).then(function (u) { var box = $(el); if (!u || !box) return; var i = new Image(); i.alt = ''; i.onload = function () { box.appendChild(i); }; i.src = u; }); };
     api('/api/photos/mine').then(function (r) { return put('#mine', r); }).catch(function () {}); setTimeout(function () { api('/api/photos/of/' + encodeURIComponent(c.username)).then(function (r) { return put('#theirs', r); }).catch(function () {}); }, 350); }
   function chat(id) { return 'social.html#chats' + (id ? '/' + encodeURIComponent(id) : ''); }
-  function matched(c, id) { track('matched'); var n = esc(String(c.name).split(' ')[0]); try { navigator.vibrate && navigator.vibrate([30, 60, 40]); } catch (e) { /* not supported */ }
+  function matched(c, id) { track('matched'); window.heraeBurst && window.heraeBurst(34); var n = esc(String(c.name).split(' ')[0]); try { navigator.vibrate && navigator.vibrate([30, 60, 40]); } catch (e) { /* not supported */ }
     view('<div class="c">' + faces(c) + '<h1>You and ' + n + ' both said yes</h1><p>Say hi and pick a time. ' + (film ? esc(film.title) + ' is waiting.' : '') + '</p><a class="go" href="' + chat(id) + '">Say hi to ' + n + '</a>' + (cards.length ? '<button class="go q" id="m">Meet one more</button>' : '') + '</div>'); open2(c); if ($('#m')) $('#m').onclick = card; }
   // honest about what happens now; meanwhile the one thing that makes the night possible on this device
-  function sent(c) { track('sent'); var n = esc(String(c.name).split(' ')[0]), ua = navigator.userAgent, droid = /Android/i.test(ua), phone = /Mobi|iPhone|iPad/i.test(ua);
+  function sent(c) { track('sent'); window.heraeBurst && window.heraeBurst(12); var n = esc(String(c.name).split(' ')[0]), ua = navigator.userAgent, droid = /Android/i.test(ua), phone = /Mobi|iPhone|iPad/i.test(ua);
     view('<div class="c">' + faces(c) + '<h1>Your yes is in</h1><p>If ' + n + ' says yes too, we tell you both and the chat opens. ' + (cards.length ? 'Say yes to a few people and you won’t be waiting on one.' : '') + '</p>'
       + (cards.length ? '<button class="go" id="m">Meet ' + (cards.length > 1 ? 'someone else' : 'one more') + '</button>' : droid ? '<a class="go" href="/android?utm_source=meet">Get the app, so you’re ready</a>' : !phone ? '<a class="go" target="_blank" rel="noopener" href="https://chromewebstore.google.com/detail/kadhimjoddiaenogicbdnejoabdiimgn?utm_source=meet">Add Herae to Chrome, so you’re ready</a>' : '<a class="go" href="social.html#discover">See everyone</a>')
       + '<a class="go q" href="' + (film ? 'movie.html?id=' + filmId + '&do=together' : 'memories.html?do=invite') + '">Or watch with someone you know</a></div>'); open2(c); if ($('#m')) $('#m').onclick = card; }

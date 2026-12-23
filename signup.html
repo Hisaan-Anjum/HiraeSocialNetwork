@@ -38,6 +38,8 @@
   .mode-opt input { margin-top: 3px; accent-color: #D61F69; flex: none; }
   .mode-opt b { display: block; font-size: 14px; color: var(--ink); }
   .mode-opt small { display: block; font-size: 12px; line-height: 1.5; color: var(--ink-faint); margin-top: 3px; }
+  .came-film { text-align: center; margin: 2px 0 14px; } .came-film img { width: 118px; aspect-ratio: 2/3; object-fit: cover; border-radius: 16px; box-shadow: 0 18px 40px -8px rgba(26,6,18,.5); transform: rotate(-3deg); }
+  #came { order: -1; } .login-logo[hidden], #modePick[hidden] { display: none; }
 </style>
 
   <link rel="canonical" href="https://herae.app/signup.html">
@@ -60,6 +62,21 @@
       <img src="herae-symbol.svg" alt="Herae" class="login-logo">
       <div class="login-title">Create your Herae account</div>
       <div class="login-sub">Free — and it takes less than a minute.</div>
+      <div id="came" hidden></div>
+      <script src="/fan.js"></script>
+      <script>
+      // came from a film, or to meet someone (?next=…): the sign-up shows that, not a bare form (12-23)
+      (function () {
+        var n = new URLSearchParams(location.search).get('next') || ''; if (!n) { try { n = sessionStorage.getItem('moments_return_to') || ''; } catch (e) { return; } }
+        var m = /^\/?(meet|movie)\.html/.exec(n), id = (/[?&](?:film|id)=(\d{1,9})/.exec(n) || [])[1]; if (!m || (m[1] === 'movie' && !id)) return;
+        fetch(id ? '/api/public/film/' + id : '/api/public/lookers').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+          if (!d) return; var box = document.getElementById('came'), t = document.querySelector('.login-title'), f = d.recommendation, meet = m[1] === 'meet';
+          if (meet) { if (!d.meet || !window.heraeFan(box, d.meet.people, function () { document.getElementById('username').focus(); })) return; t.textContent = 'See who they are'; document.getElementById('modePick').hidden = true; }
+          else if (f && f.posterUrl) { var i = new Image(); i.alt = ''; i.src = f.posterUrl; box.className = 'came-film'; box.appendChild(i); t.textContent = 'Watch ' + f.title + ' together'; } else return;
+          box.hidden = false; document.querySelector('.login-logo').hidden = true;
+        }).catch(function () { /* the plain form */ });
+      })();
+      </script>
 
       <fieldset class="mode-pick" id="modePick">
         <legend>Who do you want to watch with?</legend>
