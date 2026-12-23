@@ -593,7 +593,8 @@
     const partyLink = page === 'social.html' && /^#parties/.test(location.hash);
     // The film they came for opens (12-02: 3 sign-ups in 14 d opened a film, were sent to profile step 1 instead — one 3 times
     // in 2 minutes — and none got past it or had a night); the next step stays in the bar on the film's page.
-    const filmPage = page === 'movie.html' || /[?&]do=invite\b/.test(location.search);   // or the invite steps the desktop notice promised (12-22)
+    // So does the post, group or person they signed up from (12-23: a like from a public post ended on profile step 1).
+    const filmPage = ['movie.html', 'post.html', 'groups.html', 'pages.html', 'user.html'].includes(page) || /[?&]do=invite\b/.test(location.search);   // or the invite steps the desktop notice promised (12-22)
     // Already chose (sign-up, the install guide, this site's choice screen — founder 10-24: never ask twice): "meet
     // someone new" goes straight to the profile steps, or Discover's one-tap switch for a saved profile; no choice screen.
     const onDiscover = page === 'social.html';

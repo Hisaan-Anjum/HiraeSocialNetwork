@@ -137,7 +137,7 @@ function renderPostSignedOut() {
   // a public post has its own page, readable signed out (/p/<id>, 12-12); ?in=1 is that page's "Reply / Log in": sign in, then back here
   const q = new URLSearchParams(location.search);
   if (q.get('in') !== '1') { location.replace(`/p/${encodeURIComponent(q.get('id'))}`); return; }
-  q.delete('in'); sessionStorage.setItem('moments_return_to', `${location.pathname}?${q}`); location.href = '/login.html';
+  q.delete('in'); sessionStorage.setItem('moments_return_to', `${location.pathname}?${q}`); location.href = q.get('do') ? '/signup.html' : '/login.html';   // Like or Reply from the public page: new here; it's done once they're in
 }
 
 function renderPrivate() {
