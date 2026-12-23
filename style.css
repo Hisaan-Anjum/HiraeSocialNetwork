@@ -4538,6 +4538,7 @@ body.rl-open .an-top, body.rl-open .hap-bar, body.rl-open .an-plan, body.rl-open
 .ss2-person img, .ss2-av { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: linear-gradient(135deg, #d61f69, #7c3aed); color: #fff; font-weight: 800; font-size: 20px; }
 .ss2-person.is-sent img, .ss2-person.is-sent .ss2-av { outline: 3px solid #22c55e; outline-offset: 2px; }
 .ss2-name { font-size: 12.5px; font-weight: 600; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ss2-sent { font-size: 11.5px; color: #16a34a; font-weight: 700; display: inline-flex; gap: 3px; align-items: center; }
+.ss2-inv p { margin: 0; } .ss2-inv .ss2-invite { margin: 16px 0 10px; } .ss2-inv .ss2-inv-msg:empty { display: none; }
 .ss2-none { grid-column: 1 / -1; text-align: center; color: var(--ink-dim, #6b5f73); font-size: 14px; padding: 14px 8px; margin: 0; }
 .ss2-row { display: flex; gap: 10px; border-top: 1px solid var(--border, rgba(0, 0, 0, .08)); padding-top: 12px; }
 .ss2-opt { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 14px; border: 1px solid var(--border, #e5e0e8); background: var(--field, #f4f4f5); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }

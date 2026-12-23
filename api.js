@@ -258,7 +258,7 @@ function requireAuth() {
     () => window.location.reload(),
     () => {
       sessionStorage.setItem('moments_return_to', location.pathname + location.search + location.hash);
-      window.location.href = '/login.html';
+      window.location.href = /\/movie(\.html)?\?.*\bdo=/.test(location.pathname + location.search) ? '/signup.html' : '/login.html';   // a public page's button (film page): they're new here, not "Welcome back"
     },
     openedByExtension ? { probeMs: 8000, waitMs: 12000 } : undefined,
   );

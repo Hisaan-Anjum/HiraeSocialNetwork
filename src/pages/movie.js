@@ -196,7 +196,7 @@ async function loadPublic() {
   { const j = document.createElement('section'); j.className = 'pub-sec pub-join-sec';
     j.innerHTML = `<div class="pub-join"><b>Watch ${escapeHtml(rec.title)} together</b><p>Herae plays it for both of you at the same second, on the service you already have, with a call beside it. Free.</p>
       ${tr ? `<a class="btn btn-primary" rel="nofollow" href="/room.html?go=1&v=${encodeURIComponent(d.trailer.id)}&t=${encodeURIComponent(`${rec.title} trailer`)}&utm_source=film_room">Watch the trailer with someone now</a><p>You get a link to send.</p>` : ''}
-      <a class="btn ${tr ? 'btn-ghost' : 'btn-primary'}" href="/signup.html?next=${encodeURIComponent(here)}">Sign up free</a></div>`; put(j); }
+      <a class="btn ${tr ? 'btn-ghost' : 'btn-primary'}" href="/signup.html?next=${encodeURIComponent(`${here}&do=together`)}">Watch the film together</a></div>`; put(j); }   // after sign-up, who with (24 film-page sign-ups landed on the film again and left)
   put(mountReelsRow(rec, d.clips, at));
   put(mountGroups(rec, d.groups, { signedIn: false }));
   const rv = document.createElement('section'); rv.className = 'film-reviews-sec pub-reviews'; rv.id = 'reviews'; rv.innerHTML = publicReviewsHtml(rec, d); put(rv);
@@ -393,7 +393,7 @@ async function load() {
     mountReviewsJump();
     // signed up / in from the film's public page (founder 12-17: "whatever they tapped is done after sign-up, and they see it"):
     // do=add → the Add to… menu, do=suggest → straight to "suggest it in a chat", do=rate&r=1-5 → the stars saved, do=watch → Find it on…
-    { const qp = new URLSearchParams(location.search), doIt = qp.get('do'), btn = document.getElementById('movieAddWatchlist');
+    { const qp = new URLSearchParams(location.search), doIt = qp.get('do') || (qp.get('via') === 'email' ? 'together' : ''), btn = document.getElementById('movieAddWatchlist');
       if (doIt === 'add' || doIt === 'suggest') { btn?.scrollIntoView({ block: 'center' }); btn?.click();
         if (doIt === 'suggest') setTimeout(() => document.querySelector('.at-opt[data-opt="suggest"]')?.click(), 600); }
       else if (doIt === 'rate' && /^[1-5]$/.test(qp.get('r') || '')) {
@@ -408,7 +408,7 @@ async function load() {
         const g = qp.get('g'); joinGroup(null, g).then((r) => { const t = setInterval(() => { const row = document.querySelector(`.pub-group[data-slug="${g}"]`); if (!row) return; clearInterval(t);
           const b = row.querySelector('.pub-group-join'); if (r && r.state && b) b.replaceWith(inLink(g, r.state));
           row.classList.add('gr-flash'); row.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 300); setTimeout(() => clearInterval(t), 15000); }); }
-      if (doIt) { qp.delete('do'); qp.delete('r'); qp.delete('g'); history.replaceState(history.state, '', `${location.pathname}?${qp}`); } }
+      if (doIt) { qp.delete('do'); qp.delete('via'); qp.delete('r'); qp.delete('g'); history.replaceState(history.state, '', `${location.pathname}?${qp}`); } }
   } catch (err) {
     contentEl.innerHTML = renderErrorState(escapeHtml(err.message));
   }
