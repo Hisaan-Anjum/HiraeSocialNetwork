@@ -182,6 +182,7 @@ async function loadPublic() {
   const brand = document.querySelector('.brand-link'); if (brand) { brand.setAttribute('href', '/'); const img = brand.querySelector('img'); if (img) img.src = '/herae-logo.svg'; }   // the dark wordmark: the top bar is light
   const actionsHtml = `<div class="movie-modal-actions"><a class="btn btn-primary" href="${here}&do=add">${icon('heart', 17)} Add to…</a>
     ${(rec.watchLinks || []).length ? `<a class="btn btn-ghost" href="#where">${icon('play', 16)} Find it on…</a>` : ''}</div>`;
+  if (touched) contentEl.classList.add('film-in');   // taking over from the server's first page: a fade, not a jump
   contentEl.innerHTML = renderMovieDetail({ ...rec, gallery: rec.gallery || [] }, { similar: [], actionsHtml });
   const add = (html, cls) => { const sec = document.createElement('section'); sec.className = cls || ''; sec.innerHTML = html; contentEl.appendChild(sec); return sec; };
   mountHeraeRating(d.herae);

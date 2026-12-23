@@ -65,8 +65,9 @@
   function fill() { wire(); var here = (/^\/film\/(\d{1,9})/.exec(location.pathname) || [])[1]; if (here) last(here);
     document.querySelectorAll('[data-fan-film],[data-fan]').forEach(function (el) { if (el.dataset.on) return; el.dataset.on = '1'; var k = el.dataset.fan || '', id = el.dataset.fanFilm || (/^\d{1,9}$/.test(last()) ? last() : ''), box = el.closest('[data-fan-box]');
       fetch(id ? '/api/public/film/' + encodeURIComponent(id) : '/api/public/lookers' + (k && k !== 'any' ? '?kind=' + encodeURIComponent(k) : '')).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
-        var to = '/signup.html?next=' + encodeURIComponent('meet.html?' + (id ? 'film=' + id + '&' : '') + 'from=' + (el.dataset.from || 'page')), ok = d && d.meet && window.heraeFan(el, d.meet.people, function () { location.href = to; });
+        var meet = 'meet.html?' + (id ? 'film=' + id + '&' : '') + 'from=' + (el.dataset.from || 'page'), signed = window.getAuth && window.getAuth(), to = signed ? '/' + meet : '/signup.html?next=' + encodeURIComponent(meet), ok = d && d.meet && window.heraeFan(el, d.meet.people, function () { location.href = to; });
         if (!box) return; box.hidden = !ok; if (!ok) return; var h = box.querySelector('[data-fan-title]'), f = d.recommendation; if (h && f && !el.dataset.fanFilm) h.textContent = 'Still want to watch ' + f.title + '?'; var w = box.querySelector('[data-fan-text]'); if (w && f && d.meet.word) w.textContent = 'Picked for ' + f.title + ': members here who like ' + d.meet.word + ' and want someone to watch with.'; var a = box.querySelector('[data-fan-go]'); if (a) a.href = to;
       }).catch(function () { if (box) box.hidden = true; }); }); }
+  window.heraeFanFill = fill;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fill); else fill();
 })();

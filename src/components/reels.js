@@ -110,6 +110,11 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
     const track = `<div class="rl-track">${vids.map((m, k) => `<div class="pc-slide is-video rl-slide" data-k="${k}" role="button" tabindex="0" aria-label="Video ${k + 1} of ${vids.length}, tap to pause">${poster(m)}</div>`).join('')}</div>
       ${vids.length > 1 ? `<span class="rl-count">1/${vids.length}</span><div class="rl-dots" aria-hidden="true">${vids.map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
       <div class="rl-shade" aria-hidden="true"></div>`;
+    if (u.people) {   // the people here who want someone to watch with, as one swipe of the feed (12-23)
+      d.classList.add('rl-people'); const to = `meet.html?${u.film ? `film=${Number(u.film.id)}&` : ''}from=reel`, go = signedOut() ? `/signup.html?next=${encodeURIComponent(to)}` : to;
+      d.innerHTML = `<div class="rl-ppl"><b>${u.film ? `Nobody to watch ${escapeHtml(u.film.title)} with?` : 'Nobody to watch with?'}</b><p>Real members looking for someone to watch with.${signedOut() ? ' Their names and photos open once you’ve signed up.' : ''}</p><div class="rl-fan"></div><a class="btn btn-primary" href="${escapeHtml(go)}">Meet them</a></div>`;
+      window.heraeFan(d.querySelector('.rl-fan'), u.people, () => { location.href = go; }); return d;
+    }
     if (u.trailer) {   // a film's trailer (the film page's trailer scroll, founder 12-17): the film, and the way to watch it together
       const f = u.trailer.film;
       d.innerHTML = `${track}<div class="rl-info"><span class="rl-moment">${icon('film', 14)} ${escapeHtml(u.trailer.label || 'Trailer')}</span>
@@ -143,9 +148,21 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
   };
   const paint = () => { const have = list.children.length; units.slice(have).forEach((u, k) => list.appendChild(shell(u, have + k)));
     const e = el.querySelector('.rl-empty'); e.hidden = units.length > 0; if (!more && !units.length) e.innerHTML = '<p>No videos yet. Post one and it shows here.</p>'; };
+  // once, a few reels in, for whoever has nobody to watch with (or isn't signed in): picked for the film they just saw
+  let asked = false;
+  async function people() {
+    if (asked || units.length < 4) return; asked = true;
+    try {
+      if (!signedOut()) { const st = await window.apiRequest('/api/profile/watch/connect-state'); if (!st || st.partners) return; }
+      const f = units.slice(0, 4).map((u) => (u.trailer ? u.trailer.film : u.post && u.post.film)).filter((x) => x && x.id)[0] || null;
+      const r = await (await fetch(f ? `/api/public/film/${Number(f.id)}` : '/api/public/lookers')).json(); if (!r.meet || !r.meet.people.length) return;
+      if (!window.heraeFan) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/fan.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+      const at1 = Math.max(list.children.length, 4); units.splice(at1, 0, { people: r.meet.people, film: r.meet.word ? f : null, videos: [] });
+    } catch (e) { /* the feed goes on without it */ }
+  }
   async function load() {
     if (only) { more = false; only.forEach((p) => addPost(p)); only = null; paint(); return; }   // a playlist: just its reels, nothing ranked after
-    if (trailers) { more = false; trailers.forEach((t) => units.push({ trailer: t, post: t.post || null, videos: [{ p: t.p || 'youtube', id: t.id, start: t.start || 0, tall: !!t.tall }] })); trailers = null; paint(); return; }   // trailers only
+    if (trailers) { more = false; trailers.forEach((t) => units.push({ trailer: t, post: t.post || null, videos: [{ p: t.p || 'youtube', id: t.id, start: t.start || 0, tall: !!t.tall }] })); trailers = null; await people(); paint(); return; }   // trailers only
     if (loading || !more || !window.apiRequest) return; loading = true;
     try {
       const q = [cursor ? `cursor=${encodeURIComponent(cursor)}` : '', start && start.id ? `like=${Number(start.id)}` : ''].filter(Boolean).join('&');   // the opened reel seeds the rest: its kind, other films (12-18)
@@ -154,7 +171,7 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
         for (const m of (f && f.moments) || []) if (m.mediaType === 'video' && m.videoUrl) moments.push({ moment: m, m: { url: m.videoUrl, posterUrl: m.url } }); } catch (x) { /* none */ } }
       for (const p of r.posts || []) { addPost(p); if (units.length % 4 === 3 && moments.length) units.push(moments.shift()); }
     } catch (e) { more = false; }
-    loading = false; paint(); if (units.length - at < 4 && more) load();
+    await people(); loading = false; paint(); if (units.length - at < 4 && more) load();
   }
 
   // the reel in view plays its video in view; its neighbours are ready; everything further has no player at all
@@ -181,7 +198,7 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
   const focus = (i) => {
     { const d0 = list.children[i]; if (!watching || watching.d !== d0) { reportWatch(watching); watching = d0 && d0._u.post ? { id: d0._u.post.id, d: d0, max: 0, dur: 0, last: 0 } : null; } }
     at = i; { const u = list.children[i] && list.children[i]._u; if (u && u.post && u.post.id) history.replaceState(history.state, '', `#reel-${u.post.id}`); }   // back from a film: this same reel (founder 12-15)
-    [...list.children].forEach((d, k) => { if (Math.abs(k - i) <= 1) { if (k === i) playIn(d, true); else { const sl = d.querySelector('.rl-slide'); mount(sl, vidsOf(d)[0]); const v = sl.querySelector('video, herae-embed'); if (v && k === i + 1 && !v._warm && v.paused) warm(v, k); else if (v) v.pause(); d.querySelectorAll('.rl-slide:not(:first-child)').forEach(unmount); } }
+    [...list.children].forEach((d, k) => { if (Math.abs(k - i) <= 1) { if (k === i) playIn(d, true); else { const sl = d.querySelector('.rl-slide'); if (!sl) return; mount(sl, vidsOf(d)[0]); const v = sl.querySelector('video, herae-embed'); if (v && k === i + 1 && !v._warm && v.paused) warm(v, k); else if (v) v.pause(); d.querySelectorAll('.rl-slide:not(:first-child)').forEach(unmount); } }
       else d.querySelectorAll('.rl-slide').forEach(unmount); });
     clearTimeout(seenTimer); const d = list.children[i]; if (d && d._u.post) seenTimer = setTimeout(() => markSeen(d._u.post.id), 1500);
     if (units.length - i < 4) load();
