@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="herae-memories-site" content="1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Someone to watch it with — Herae</title>
+<meta name="robots" content="noindex, follow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="h2.css">
+<!-- Someone to watch this film with (founder 12-23: from any page, straight to a person who likes the same films). Who you are → up to three
+     real people → "Watch with …" → photo and line → asked. Real members only, nobody shown as online or waiting unless they are. -->
+<style>
+  :root { --mg: #D61F69; --ink: #1a1020; --dim: #6b5f73; --line: #eee6eb; }
+  * { box-sizing: border-box; } html, body { margin: 0; background: #fff; color: var(--ink); font-family: Inter, "DM Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: radial-gradient(70% 45% at 85% 0%, rgba(214,31,105,.16), transparent 70%), radial-gradient(60% 40% at 0% 100%, rgba(214,31,105,.10), transparent 70%); }
+  main { width: 100%; max-width: 440px; min-height: 100dvh; margin: 0 auto; padding: 16px 20px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
+  .top { display: flex; align-items: center; justify-content: space-between; min-height: 44px; } .top img { height: 26px; display: block; } .top a.x { color: var(--dim); font-size: 14px; text-decoration: none; padding: 12px 0 12px 16px; }
+  .view { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 12px 0; animation: up .34s cubic-bezier(.2,.8,.2,1); } @keyframes up { from { opacity: 0; transform: translateY(14px); } }
+  main h1 { font: 800 30px/1.12 "Bricolage Grotesque", Inter, sans-serif; letter-spacing: -.02em; margin: 0 0 10px; text-wrap: balance; } main h1 em { font-style: normal; color: var(--mg); }
+  p { margin: 0 0 20px; color: var(--dim); font-size: 16px; line-height: 1.5; } .small { font-size: 13.5px; margin: 14px 0 0; text-align: center; }
+  .film { width: 92px; aspect-ratio: 2/3; border-radius: 14px; object-fit: cover; box-shadow: 0 16px 34px rgba(26,16,32,.24); margin: 0 0 20px; transform: rotate(-3deg); }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 22px; } .chips button { font-family: inherit; font-weight: 600; font-size: 16px; line-height: 1; min-height: 48px; padding: 0 20px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; transition: all .14s; }
+  .chips button[aria-pressed=true] { background: var(--mg); border-color: var(--mg); color: #fff; } .lbl { font-weight: 700; font-size: 15px; margin: 0 0 10px; color: var(--ink); }
+  .go { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; border: 0; border-radius: 18px; background: var(--mg); color: #fff; font-family: inherit; font-weight: 700; font-size: 17px; line-height: 1.2; cursor: pointer; text-decoration: none; text-align: center; padding: 8px 18px; box-shadow: 0 12px 26px rgba(214,31,105,.28); transition: transform .12s, opacity .12s; }
+  .go:active { transform: scale(.98); } .go:disabled { opacity: .45; box-shadow: none; cursor: default; } .go.q { background: #fff; color: var(--ink); border: 1.5px solid var(--line); box-shadow: none; margin-top: 10px; }
+  :focus-visible { outline: 3px solid rgba(214,31,105,.45); outline-offset: 2px; }
+  .card { position: relative; border-radius: 28px; overflow: hidden; color: #fff; background: linear-gradient(165deg, #3b1230 0%, #7c1445 52%, #D61F69 100%); aspect-ratio: 4/5; max-height: 56dvh; box-shadow: 0 26px 60px -14px rgba(122,20,69,.5); margin: 0 0 18px; display: flex; flex-direction: column; justify-content: flex-end; }
+  .card.out { transition: transform .26s, opacity .26s; transform: translateX(-60%) rotate(-8deg); opacity: 0; }
+  .reel { position: absolute; left: -20%; right: -20%; top: 2%; transform: rotate(-9deg); font: 800 30px/1.16 "Bricolage Grotesque", Inter, sans-serif; white-space: nowrap; color: rgba(255,255,255,.10); }
+  .face { position: absolute; left: 50%; top: 32%; transform: translate(-50%,-50%); width: 128px; height: 128px; border-radius: 50%; display: grid; place-items: center; font: 800 58px/1 "Bricolage Grotesque", Inter, sans-serif; background: rgba(255,255,255,.16); border: 2px solid rgba(255,255,255,.5); }
+  .face span { position: absolute; bottom: -12px; left: 50%; transform: translateX(-50%); display: flex; gap: 5px; align-items: center; white-space: nowrap; font: 600 12.5px/1 Inter, sans-serif; padding: 7px 11px; border-radius: 999px; background: #fff; color: var(--mg); }
+  .who { position: relative; padding: 60px 22px 22px; background: linear-gradient(transparent, rgba(26,6,18,.72) 46%); } .who h2 { margin: 0 0 4px; font: 800 28px/1.1 "Bricolage Grotesque", Inter, sans-serif; color: #fff; overflow-wrap: anywhere; } .who p { color: rgba(255,255,255,.92); margin: 0 0 12px; }
+  .why { display: flex; flex-wrap: wrap; gap: 8px; } .why span { font-size: 13.5px; font-weight: 600; padding: 8px 12px; border-radius: 999px; background: rgba(255,255,255,.2); }
+  .photo { position: relative; width: 168px; aspect-ratio: 4/5; margin: 0 auto 20px; border-radius: 24px; border: 2px dashed rgba(214,31,105,.45); background: rgba(214,31,105,.05); display: grid; place-items: center; overflow: hidden; cursor: pointer; color: var(--mg); font-weight: 700; font-size: 15px; text-align: center; }
+  .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .photo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; } .photo.has { border-style: solid; border-color: transparent; box-shadow: 0 18px 40px rgba(26,16,32,.2); }
+  .line { width: 100%; min-height: 54px; border-radius: 16px; border: 1.5px solid var(--line); padding: 0 16px; font-family: inherit; font-weight: 500; font-size: 16px; line-height: 1.3; color: var(--ink); background: #fff; margin: 0 0 18px; }
+  .err { color: #b3123f; font-size: 14.5px; margin: 0 0 12px; min-height: 0; } .err:empty { display: none; }
+  .two { position: relative; display: flex; justify-content: center; height: 176px; margin: 6px 0 26px; } .two b { position: relative; width: 140px; height: 172px; border-radius: 26px; overflow: hidden; display: grid; place-items: center; background: linear-gradient(165deg, #7c1445, #D61F69); color: #fff; font: 800 52px/1 "Bricolage Grotesque", Inter, sans-serif; border: 4px solid #fff; box-shadow: 0 18px 40px rgba(26,16,32,.22); }
+  .two b i { font-style: normal; } .two #mine { transform: rotate(-6deg) translateX(8px); } .two #theirs { transform: rotate(6deg) translateX(-8px); } .two img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: open .7s cubic-bezier(.2,.8,.2,1); } @keyframes open { from { opacity: 0; transform: scale(1.25); filter: blur(18px); } }
+  .two svg { position: absolute; bottom: -20px; left: 50%; margin-left: -29px; width: 58px; height: 58px; color: var(--mg); filter: drop-shadow(0 0 0 #fff) drop-shadow(0 6px 12px rgba(214,31,105,.4)); stroke: #fff; stroke-width: 1.6; animation: beat 1.1s ease-in-out infinite; } @keyframes beat { 0%,100% { transform: scale(1); } 30% { transform: scale(1.12); } }
+  .c { text-align: center; } .spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(214,31,105,.2); border-top-color: var(--mg); animation: sp .8s linear infinite; margin: 0 auto; } @keyframes sp { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .view, .two svg, .two img, .spin { animation: none; } .card.out { transition: none; } }
+</style>
+</head>
+<body>
+<main><div class="top"><a href="/memories.html" aria-label="Herae, home"><img src="/herae-logo.svg" alt="herae"></a><a class="x" id="later" href="/memories.html">Not now</a></div><div id="v" aria-live="polite"></div></main>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="meet.js"></script>
+</body>
+</html>

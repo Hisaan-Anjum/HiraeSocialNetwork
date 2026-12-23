@@ -203,7 +203,9 @@ async function loadPublic() {
       : `<p>Add Herae to Chrome, open ${t} where you already watch it, and send your person a link. It plays for both of you at the same second, with a call beside it. They don't need an account.</p><a class="btn btn-primary" id="pubAdd" href="${store}" target="_blank" rel="noopener">Add to Chrome — free</a><p class="pub-app">Already have it? <a href="${signUp}">Watch ${t} together</a></p>`}</div>`;
     // the store opens in a new tab; this one goes on to sign-up with the film kept, on the address the extension signs in by itself
     const add = j.querySelector('#pubAdd'); if (add) add.addEventListener('click', () => setTimeout(() => { location.href = `${/(^|\.)herae\.app$/.test(location.hostname) ? 'https://app.herae.app' : ''}${up}`; }, 400));
-    put(j); }
+    put(j);
+    if (d.meet) { const m = document.createElement('section'); m.className = 'pub-sec pub-join-sec'; put(m);   // nobody to watch it with: a real person who likes this kind of film (12-23)
+      m.innerHTML = `<div class="pub-meet"><span class="pub-meet-i" aria-hidden="true">${icon('heart', 26)}</span><div><b>Nobody to watch it with?</b><p>${d.meet.n ? `${d.meet.n} people here love ${escapeHtml(d.meet.word)} too.` : `Meet someone here who loves ${escapeHtml(d.meet.word)} too.`} Pick one and watch it together.</p></div><a class="btn btn-ghost" href="/signup.html?next=${encodeURIComponent(`meet.html?film=${rec.id}&from=film`)}">Meet someone</a></div>`; } }
   put(mountReelsRow(rec, d.clips, at));
   put(mountGroups(rec, d.groups, { signedIn: false }));
   const rv = document.createElement('section'); rv.className = 'film-reviews-sec pub-reviews'; rv.id = 'reviews'; rv.innerHTML = publicReviewsHtml(rec, d); put(rv);

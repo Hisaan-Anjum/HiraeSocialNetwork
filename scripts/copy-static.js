@@ -161,7 +161,7 @@ const FILES = [
   'img/night-call.jpg', 'img/moments-pair.jpg', 'img/moments-strip.jpg', 'img/people-card.jpg', 'img/community-group.jpg', 'img/setup-poster.jpg',
   // Herae 2.0 design system (docs/herae-2/DESIGN-SYSTEM.md) and its self-hosted display font.
   'h2.css',
-  'watch-profile.html',
+  'watch-profile.html', 'meet.html', 'meet.js',
   'social.html',
   'notifications.html',
   // /android — early access to the Android app (founder 12-09)

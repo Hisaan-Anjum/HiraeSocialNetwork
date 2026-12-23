@@ -66,7 +66,7 @@ export async function openSendSheet(post, { over = false, note: privacy = '', wa
     // nobody on Herae yet and they want to WATCH (12-19 panic mode: the film page's "Watch it together" ended here): their own link,
     // the guest link their person opens without an account, instead of a dead end
     if (!shown.length && !t && watch) { people.innerHTML = `<div class="ss2-none ss2-inv"><p><b>Watch it with your person.</b> Send them your link: they join in one tap, no account needed, and ${what} plays for both of you.</p>
-      <button type="button" class="btn btn-primary ss2-invite">${icon('link', 17)} Copy my invite link</button><p class="ss2-inv-msg" role="status"></p></div>`; needsHerae(people.querySelector('.ss2-inv'));
+      <button type="button" class="btn btn-primary ss2-invite">${icon('link', 17)} Copy my invite link</button><p class="ss2-inv-msg" role="status"></p>${watch.film && watch.film.id ? `<p class="ss2-meet">Nobody in mind? <a href="meet.html?film=${Number(watch.film.id)}&from=sheet">Meet someone who’d watch it</a></p>` : ''}</div>`; needsHerae(people.querySelector('.ss2-inv'));
       wrap.querySelector('.ss2-search').hidden = true; wrap.querySelector('.ss2-row').hidden = true; return; }   // nobody to search, and a film link alone starts nothing
     people.innerHTML = shown.length ? '' : `<p class="ss2-none">${!t ? 'When you have a friend or a match on Herae, you can send them posts here.'
       : t.length < 3 ? 'Keep typing a name or a username…' : `No one called <b>@${escapeHtml(t)}</b> among your people. To send it to someone new, type their exact username (it's on their profile).`}</p>`; if (shown.length) more(); };

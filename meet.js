@@ -1,0 +1,90 @@
+// meet.js — meet.html: from a film (or a kind of film) to a real person who'd watch it, in four small steps.
+(function () {
+  'use strict';
+  var auth = window.requireAuth(); if (!auth) return;
+  var qs = new URLSearchParams(location.search), filmId = /^\d{1,9}$/.test(qs.get('film') || '') ? qs.get('film') : '';
+  var root = document.getElementById('v'), film = null, kinds = [], word = '', cards = [], me = null, ready = false, hasPhoto = false, line = '', shot = null;
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var $ = function (q) { return root.querySelector(q); };
+  var track = function (step, more) { try { window.trackEvent && window.trackEvent('meet_step', Object.assign({ step: step, from: String(qs.get('from') || '').replace(/[^a-z_-]/g, '').slice(0, 20) }, more || {})); } catch (e) { /* best effort */ } };
+  function view(html) { root.className = 'view'; root.innerHTML = html; root.style.animation = 'none'; void root.offsetWidth; root.style.animation = ''; window.scrollTo(0, 0); }
+  function api(p, m, b) { return window.apiRequest(p, m ? { method: m, body: JSON.stringify(b || {}) } : undefined); }
+  function fail(e) { var x = $('.err'); if (x) x.textContent = (e && e.message) || 'That didn’t work. Try again.'; }
+  var HEART = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-10-9.3C.3 8.200 2 4.500 5.600 4.100c2.300-.2 4.300 1 6.400 3.300 2.100-2.300 4.100-3.500 6.400-3.300 3.600.4 5.300 4.100 3.600 7.600C19.500 16.400 12 21 12 21z"/></svg>';
+  var ALL = ['Drama', 'Comedy', 'Romance', 'Thriller', 'Horror', 'Sci-fi', 'Fantasy', 'Action', 'Anime', 'Crime'];
+  view('<div class="spin" role="status" aria-label="Loading"></div>');
+
+  Promise.all([filmId ? fetch('/api/public/film/' + filmId).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }) : null, api('/api/profile/watch').catch(function () { return {}; })]).then(function (r) {
+    if (r[0] && r[0].recommendation) { film = r[0].recommendation; if (r[0].meet) { kinds = r[0].meet.genres; word = r[0].meet.word; } }
+    me = (r[1] && r[1].profile) || {};
+    if (me.adult_confirmed_at && me.gender && (kinds.length || (me.genres || []).length)) save({}).then(people, function () { who(); }); else who();
+  });
+
+  // the film they came for and its kind join what they've already said
+  function save(extra) {
+    var up = Object.assign({}, extra), g = (me.genres || []).slice(); kinds.forEach(function (k) { if (g.indexOf(k) < 0) g.push(k); }); up.genres = g.slice(0, 10);
+    if (film) { var w = (me.watchlist || []).slice(); if (w.indexOf(film.title) < 0) w.unshift(film.title); up.watchlist = w.slice(0, 10); }
+    return api('/api/profile/watch', 'PUT', up).then(function (r) { me = (r && r.profile) || me; });
+  }
+
+  function who() {
+    track('who'); var g = me.gender || '', pick = kinds.length ? null : [];
+    view((film && film.posterUrl ? '<img class="film" src="' + esc(film.posterUrl) + '" alt="">' : '') + '<h1>' + (film ? 'Someone to watch <em>' + esc(film.title) + '</em> with' : 'Someone to watch a film with') + '</h1>'
+      + '<p>Real people on Herae who like ' + esc(word || 'the same films') + '. Pick one, and if they say yes too, you watch it together.</p>'
+      + (pick ? '<div class="lbl">I feel like</div><div class="chips" id="k">' + ALL.map(function (x) { return '<button type="button" aria-pressed="false">' + x + '</button>'; }).join('') + '</div>' : '')
+      + '<div class="lbl">I am</div><div class="chips" id="g">' + [['woman', 'A woman'], ['man', 'A man'], ['nonbinary', 'Non-binary']].map(function (x) { return '<button type="button" data-g="' + x[0] + '" aria-pressed="' + (g === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>'
+      + '<div class="err" role="alert"></div><button class="go" id="n"' + (g && !pick ? '' : ' disabled') + '>I’m 18 or older, show me</button><p class="small">Only other adults who are looking can see you here.</p>');
+    var can = function () { $('#n').disabled = !(g && (!pick || pick.length)); };
+    $('#g').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; g = b.dataset.g; this.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); can(); };
+    if (pick) $('#k').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var t = b.textContent, i = pick.indexOf(t); if (i < 0) pick.push(t); else pick.splice(i, 1); b.setAttribute('aria-pressed', i < 0); can(); };
+    $('#n').onclick = function () { this.disabled = true; if (pick) kinds = pick; save({ gender: g, confirm_adult: true }).then(people).catch(function (e) { fail(e); can(); }); };
+  }
+
+  function people() { return api('/api/discover/first').then(function (r) { cards = r.cards || []; ready = r.ready; hasPhoto = r.hasPhoto; line = r.tagline; card(); }).catch(function (e) { if (e && e.code === 'who') who(); else { view('<div class="c"><h1>That didn’t load</h1><p>Check your connection and try again.</p><button class="go" id="a">Try again</button></div>'); $('#a').onclick = people; } }); }
+
+  function card() {
+    var c = cards[0]; if (!c) return nobody();
+    track('card'); var titles = (c.favoriteTitles || []).concat(c.watchlist || [], c.genres || []).join(' · ') + ' · ', n = c.photoCount || 0, first = String(c.name).split(' ')[0];
+    view('<article class="card"><div class="reel" aria-hidden="true">' + [0, 9, 4, 13].map(function (k) { return '<div>' + esc(titles.repeat(8).slice(k, k + 90)) + '</div>'; }).join('') + '</div>'
+      + '<div class="face" aria-hidden="true">' + esc((c.name || '?').trim()[0].toUpperCase()) + (n && !ready ? '<span>Photo opens with yours</span>' : '') + '</div>'
+      + '<div class="who"><h2>' + esc(c.name) + '</h2>' + (c.tagline ? '<p>' + esc(c.tagline) + '</p>' : '') + '<div class="why">' + (c.why || []).slice(0, 2).map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('') + (c.online ? '<span>Here now</span>' : '') + '</div></div></article>'
+      + '<button class="go" id="y">Watch with ' + esc(first) + '</button><button class="go q" id="s">' + (cards.length > 1 ? 'Someone else' : 'Not this time') + '</button>');
+    $('#s').onclick = function () { $('.card').classList.add('out'); api('/api/discover/skip', 'POST', { username: c.username }).catch(function () {}); setTimeout(function () { cards.shift(); card(); }, 230); };
+    $('#y').onclick = function () { track('yes'); if (ready) ask(c, this); else intro(c, first); };
+  }
+
+  function intro(c, first) {
+    track('photo_ask'); var own = line || (film ? 'Up for ' + film.title : 'Up for a film tonight');
+    view('<h1>Let ' + esc(first) + ' see who’s asking</h1><p>One photo and one line. ' + (c.photoCount ? 'Theirs opens too.' : 'People say yes to a face.') + '</p>'
+      + '<label class="photo' + (hasPhoto ? ' has' : '') + '"><span>' + (hasPhoto ? 'Photo added' : 'Add a photo') + '</span><input type="file" accept="image/*" id="f" aria-label="Add a photo"></label>'
+      + '<label class="lbl" for="l">Your line</label><input class="line" id="l" maxlength="44" value="' + esc(own.slice(0, 44)) + '"><div class="err" role="alert"></div><button class="go" id="a"' + (hasPhoto ? '' : ' disabled') + '>Watch with ' + esc(first) + '</button><button class="go q" id="b">Back</button>');
+    $('#b').onclick = card;
+    $('#f').onchange = function () { var f = this.files[0]; if (!f) return; crop(f).then(function (d) { shot = d; var p = $('.photo'); p.classList.add('has'); var i = p.querySelector('img') || p.appendChild(new Image()); i.alt = 'Your photo'; i.src = d; p.appendChild($('#f')); $('#a').disabled = false; fail({ message: ' ' }); $('.err').textContent = ''; }, function () { fail({ message: 'That picture didn’t open. Try another one.' }); }); };
+    $('#a').onclick = function () { var b = this, l = $('#l').value.trim(); if (!l) { fail({ message: 'Write one short line first.' }); $('#l').focus(); return; } b.disabled = true;
+      (shot ? api('/api/photos/mine', 'POST', { image: shot, width: 1080, height: 1350 }).then(function () { shot = null; hasPhoto = true; }) : Promise.resolve())
+        .then(function () { return api('/api/profile/watch', 'PUT', { tagline: l, discoverable: true }); }).then(function () { ready = true; line = l; return ask(c, b); }).catch(function (e) { b.disabled = false; fail(e); }); };
+  }
+  function crop(file) { return new Promise(function (ok, no) { var u = URL.createObjectURL(file), i = new Image(); i.onerror = no; i.onload = function () { var k = Math.max(1080 / i.width, 1350 / i.height), c = document.createElement('canvas'); c.width = 1080; c.height = 1350; var w = i.width * k, h = i.height * k;
+    c.getContext('2d').drawImage(i, (1080 - w) / 2, (1350 - h) * .35, w, h); URL.revokeObjectURL(u); var q = .86, d = c.toDataURL('image/jpeg', q); while (d.length > 1.9e6 && q > .4) { q -= .12; d = c.toDataURL('image/jpeg', q); } ok(d); }; i.src = u; }); }
+
+  function ask(c, b) { if (b) b.disabled = true;
+    return api('/api/discover/interest', 'POST', { username: c.username }).then(function (r) { cards.shift(); if (r.matched) matched(c, r.conversationId); else sent(c); }).catch(function (e) { if (b) b.disabled = false; if ($('.err')) fail(e); else { cards.shift(); card(); } }); }
+  // both faces, theirs opening the moment yours is in: real photos only, a letter for whoever has none
+  function faces(c) { var L = function (n) { return '<i>' + esc((n || '?').trim()[0].toUpperCase()) + '</i>'; }; return '<div class="two"><b id="mine">' + L(me.display_name || auth.username) + '</b><b id="theirs">' + L(c.name) + '</b>' + HEART + '</div>'; }
+  function open2(c) { var put = function (el, r) { var p = r && r.photos && r.photos[0]; return p && window.apiImage(p.url).then(function (u) { var box = $(el); if (!u || !box) return; var i = new Image(); i.alt = ''; i.onload = function () { box.appendChild(i); }; i.src = u; }); };
+    api('/api/photos/mine').then(function (r) { return put('#mine', r); }).catch(function () {}); setTimeout(function () { api('/api/photos/of/' + encodeURIComponent(c.username)).then(function (r) { return put('#theirs', r); }).catch(function () {}); }, 350); }
+  function chat(id) { return 'social.html#chats' + (id ? '/' + encodeURIComponent(id) : ''); }
+  function matched(c, id) { track('matched'); var n = esc(String(c.name).split(' ')[0]); try { navigator.vibrate && navigator.vibrate([30, 60, 40]); } catch (e) { /* not supported */ }
+    view('<div class="c">' + faces(c) + '<h1>You and ' + n + ' both said yes</h1><p>Say hi and pick a time. ' + (film ? esc(film.title) + ' is waiting.' : '') + '</p><a class="go" href="' + chat(id) + '">Say hi to ' + n + '</a>' + (cards.length ? '<button class="go q" id="m">Meet one more</button>' : '') + '</div>'); open2(c); if ($('#m')) $('#m').onclick = card; }
+  // honest about what happens now; meanwhile the one thing that makes the night possible on this device
+  function sent(c) { track('sent'); var n = esc(String(c.name).split(' ')[0]), ua = navigator.userAgent, droid = /Android/i.test(ua), phone = /Mobi|iPhone|iPad/i.test(ua);
+    view('<div class="c">' + faces(c) + '<h1>Your yes is in</h1><p>If ' + n + ' says yes too, we tell you both and the chat opens. ' + (cards.length ? 'Say yes to a few people and you won’t be waiting on one.' : '') + '</p>'
+      + (cards.length ? '<button class="go" id="m">Meet ' + (cards.length > 1 ? 'someone else' : 'one more') + '</button>' : droid ? '<a class="go" href="/android?utm_source=meet">Get the app, so you’re ready</a>' : !phone ? '<a class="go" target="_blank" rel="noopener" href="https://chromewebstore.google.com/detail/kadhimjoddiaenogicbdnejoabdiimgn?utm_source=meet">Add Herae to Chrome, so you’re ready</a>' : '<a class="go" href="social.html#discover">See everyone</a>')
+      + '<a class="go q" href="' + (film ? 'movie.html?id=' + filmId + '&do=together' : 'memories.html?do=invite') + '">Or watch with someone you know</a></div>'); open2(c); if ($('#m')) $('#m').onclick = card; }
+  function nobody() { track('nobody');
+    view('<div class="c"><h1>That’s everyone for now</h1><p>' + (ready ? 'You’re in, so the next person who likes ' + esc(word || 'your films') + ' sees you.' : 'New people join every week. Add your card and the next one sees you.') + '</p><a class="go" href="' + (film ? 'movie.html?id=' + filmId + '&do=together' : 'memories.html?do=invite') + '">Watch with someone you know</a>'
+      + (ready ? '<a class="go q" href="social.html#parties">Join a watch party</a>' : '<button class="go q" id="i">Add my card</button>') + '</div>'); if ($('#i')) $('#i').onclick = function () { join(); }; }
+  // nobody to ask yet: the card alone, so the next person has someone
+  function join() { intro({ name: 'the next person', username: '', photoCount: 0 }, 'the next person'); $('#b').onclick = nobody; }
+  var ask0 = ask; ask = function (c, b) { return c.username ? ask0(c, b) : Promise.resolve().then(nobody); };
+})();
