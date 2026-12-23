@@ -20,7 +20,7 @@ const HIDE_KEY = 'herae_get_started_hidden';
 // __heraePing with __heraeExtension. Silence within the window means no install.
 // The content script can attach a moment after the page loads, so ping a few times over two seconds; a single
 // 0.7 s ping told people who had just installed Herae to "Add Herae to Chrome" (journey test 2026-10-01).
-function detectExtension(timeoutMs = 2000) {
+export function detectExtension(timeoutMs = 2000) {
   return new Promise((resolve) => {
     let done = false;
     const onMsg = (e) => {

@@ -137,6 +137,17 @@
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', relabel); else relabel();
   setTimeout(relabel, 1500); setTimeout(relabel, 4000);   // links some pages render later (the memories page's steps)
+  // A guide on a phone opened with nothing but "Log in" in reach (12-23, our most seen guide): one line that stays, until closed
+  function bar() {
+    if (invite || ref || !document.querySelector('.guide') || /^\/film\//.test(location.pathname) || document.querySelector('[data-waybar]')) return;
+    try { if (localStorage.getItem('moments_auth') || sessionStorage.getItem('herae_waybar') === '0') return; } catch (e) { /* storage blocked */ }
+    var droid = /Android/i.test(navigator.userAgent), d = document.createElement('div'); d.setAttribute('data-waybar', '');
+    d.style.cssText = 'position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:900;display:flex;align-items:center;gap:10px;padding:10px 8px 10px 16px;border-radius:16px;background:#17171d;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:15px;line-height:1.3';
+    d.innerHTML = '<span style="flex:1">Watch one together, from two places</span><a href="' + (droid ? '/android?utm_source=' + src : '/room.html?go=1') + '" style="flex:none;padding:12px 16px;border-radius:12px;background:#D61F69;color:#fff;font-weight:700;text-decoration:none">' + (droid ? 'Get the app' : 'Watch now') + '</a><button type="button" aria-label="Close" style="flex:none;width:40px;height:40px;border:0;background:transparent;color:#c9c9d2;font-size:20px;cursor:pointer">×</button>';
+    d.querySelector('button').addEventListener('click', function () { d.remove(); try { sessionStorage.setItem('herae_waybar', '0'); } catch (e) { /* fine */ } });
+    document.body.appendChild(d); document.body.style.paddingBottom = '90px';
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bar); else bar();
   document.addEventListener('click', function (ev) {
     var a = ev.target.closest && ev.target.closest(SEL);
     if (!a) return;

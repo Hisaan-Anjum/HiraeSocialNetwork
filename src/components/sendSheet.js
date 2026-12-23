@@ -14,6 +14,13 @@ export function openWatchSheet({ film = null, url = '', over = false } = {}) {
   return openSendSheet(null, { over, watch: { film, url } });
 }
 
+// A laptop without the extension can't play it for two: that comes first (12-23: nobody who skipped it ever watched). A phone never sees this.
+async function needsHerae(box) {
+  if (window.HERAE_APP || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) return;
+  const { detectExtension } = await import('./getStarted.js'); if (await detectExtension() || !box.isConnected) return;
+  const p = document.createElement('div'); p.className = 'ss2-add'; p.innerHTML = '<p><b>1. Add Herae to Chrome</b>, about a minute. It keeps both screens in step.</p><a class="btn btn-primary" target="_blank" rel="noopener" href="https://chromewebstore.google.com/detail/kadhimjoddiaenogicbdnejoabdiimgn?utm_source=watch_sheet">Add to Chrome — free</a><p><b>2. Send your link</b></p>';
+  box.prepend(p); box.querySelector('.ss2-invite').classList.replace('btn-primary', 'btn-ghost');
+}
 export async function openSendSheet(post, { over = false, note: privacy = '', watch = null } = {}) {   // privacy: who can open the link (posts' own note)
   if ((!watch && (!post || !post.id)) || document.querySelector('.ss2-wrap')) return;
   const url = watch ? (watch.url || `${location.origin}/movie.html?id=${watch.film && watch.film.id}`) : `${location.origin}/post.html?type=post&id=${post.id}`;
@@ -59,7 +66,7 @@ export async function openSendSheet(post, { over = false, note: privacy = '', wa
     // nobody on Herae yet and they want to WATCH (12-19 panic mode: the film page's "Watch it together" ended here): their own link,
     // the guest link their person opens without an account, instead of a dead end
     if (!shown.length && !t && watch) { people.innerHTML = `<div class="ss2-none ss2-inv"><p><b>Watch it with your person.</b> Send them your link: they join in one tap, no account needed, and ${what} plays for both of you.</p>
-      <button type="button" class="btn btn-primary ss2-invite">${icon('link', 17)} Copy my invite link</button><p class="ss2-inv-msg" role="status"></p></div>`;
+      <button type="button" class="btn btn-primary ss2-invite">${icon('link', 17)} Copy my invite link</button><p class="ss2-inv-msg" role="status"></p></div>`; needsHerae(people.querySelector('.ss2-inv'));
       wrap.querySelector('.ss2-search').hidden = true; wrap.querySelector('.ss2-row').hidden = true; return; }   // nobody to search, and a film link alone starts nothing
     people.innerHTML = shown.length ? '' : `<p class="ss2-none">${!t ? 'When you have a friend or a match on Herae, you can send them posts here.'
       : t.length < 3 ? 'Keep typing a name or a username…' : `No one called <b>@${escapeHtml(t)}</b> among your people. To send it to someone new, type their exact username (it's on their profile).`}</p>`; if (shown.length) more(); };

@@ -173,6 +173,10 @@
     var inviteParam = new URLSearchParams(location.search).get('invite');
     if (inviteParam) window.savePendingInvite(inviteParam);
 
+    // Signed in by the extension while they were away adding it (the tab they left waits here): on to what they came for
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState !== 'visible' || !getAuth() || document.getElementById('signupBtn').disabled) return;
+      var back = sessionStorage.getItem('moments_return_to'); if (back) { sessionStorage.removeItem('moments_return_to'); location.href = back; } });
+
     // Already signed in? Redeem anything pending before leaving.
     if (typeof getAuth === 'function' && getAuth()) {
       window.redeemPendingInvite().then(function (r) {

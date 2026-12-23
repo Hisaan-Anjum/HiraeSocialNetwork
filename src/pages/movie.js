@@ -194,9 +194,16 @@ async function loadPublic() {
   if (tr) { trSec = document.createElement('section'); trSec.className = 'movie-trailer'; trSec.id = 'trailer'; trSec.innerHTML = `<h2 class="recs-title">Trailer</h2>${renderEmbeds([tr])}`; put(trSec); attachPlayers(trSec);
     trSec.addEventListener('click', (x) => { if (x.target.closest('[data-vp], .vp-seek')) return; const sl = x.target.closest('.pc-slide'); if (!sl) return; openTrailers(rec, sl); }); }
   { const j = document.createElement('section'); j.className = 'pub-sec pub-join-sec';
-    j.innerHTML = `<div class="pub-join"><b>Watch ${escapeHtml(rec.title)} together</b><p>Herae plays it for both of you at the same second, on the service you already have, with a call beside it. Free.</p>
-      ${tr ? `<a class="btn btn-primary" rel="nofollow" href="/room.html?go=1&v=${encodeURIComponent(d.trailer.id)}&t=${encodeURIComponent(`${rec.title} trailer`)}&utm_source=film_room">Watch the trailer with someone now</a><p>You get a link to send.</p>` : ''}
-      <a class="btn ${tr ? 'btn-ghost' : 'btn-primary'}" href="/signup.html?next=${encodeURIComponent(`${here}&do=together`)}">Watch the film together</a>${/Android/.test(navigator.userAgent) ? '<p class="pub-app">On this phone? <a href="/android?utm_source=film_page">Get the Android app</a></p>' : ''}</div>`; put(j); }   // after sign-up, who with (24 film-page sign-ups landed on the film again and left)
+    // the fastest way to it playing, by device (12-23: laptop sign-ups with the extension watched 14 of 22, without it 0 of 25; film pages never said it)
+    const ua = navigator.userAgent, droid = /Android/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua), t = escapeHtml(rec.title), up = `/movie.html?id=${rec.id}&do=together`;
+    const store = `https://chromewebstore.google.com/detail/kadhimjoddiaenogicbdnejoabdiimgn?utm_source=film_page`, signUp = `/signup.html?next=${encodeURIComponent(up.slice(1))}`;
+    j.innerHTML = `<div class="pub-join"><b>Watch ${t} together</b>${droid
+      ? `<p>Play it on your phone and on theirs at the same second, with your call on top. Free to start.</p><a class="btn btn-primary" href="/android?utm_source=film_page">Get the Android app</a><p class="pub-app">Already have it? <a href="${signUp}">Sign up or log in</a></p>`
+      : ios ? `<p>Herae plays it for both of you at the same second, on the service you already have, with a call beside it.</p><a class="btn btn-primary" href="${store}" data-handoff-path="${up}">Send it to my laptop</a>${tr ? `<p class="pub-app">Only have this phone? <a rel="nofollow" href="/room.html?go=1&v=${encodeURIComponent(d.trailer.id)}&t=${encodeURIComponent(`${rec.title} trailer`)}&utm_source=film_room">Watch the trailer with someone now</a></p>` : ''}`
+      : `<p>Add Herae to Chrome, open ${t} where you already watch it, and send your person a link. It plays for both of you at the same second, with a call beside it. They don't need an account.</p><a class="btn btn-primary" id="pubAdd" href="${store}" target="_blank" rel="noopener">Add to Chrome — free</a><p class="pub-app">Already have it? <a href="${signUp}">Watch ${t} together</a></p>`}</div>`;
+    // the store opens in a new tab; this one goes on to sign-up with the film kept, on the address the extension signs in by itself
+    const add = j.querySelector('#pubAdd'); if (add) add.addEventListener('click', () => setTimeout(() => { location.href = `${/(^|\.)herae\.app$/.test(location.hostname) ? 'https://app.herae.app' : ''}${up}`; }, 400));
+    put(j); }
   put(mountReelsRow(rec, d.clips, at));
   put(mountGroups(rec, d.groups, { signedIn: false }));
   const rv = document.createElement('section'); rv.className = 'film-reviews-sec pub-reviews'; rv.id = 'reviews'; rv.innerHTML = publicReviewsHtml(rec, d); put(rv);
