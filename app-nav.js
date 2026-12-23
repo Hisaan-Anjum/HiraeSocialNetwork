@@ -72,7 +72,7 @@
       const here = (location.pathname.replace(/^\//, '') || 'memories.html') + (q.toString() ? `?${q}` : '');
       const el = document.createElement('div'); el.className = 'nudge-pop is-profile'; el.setAttribute('role', 'status');
       el.innerHTML = '<span class="nudge-pop-text"><b>You’re in.</b> Finish your profile so people who love the same films can find you.</span>'
-        + '<a class="btn btn-primary nudge-pop-go" href="watch-profile.html?start=public&meet=1&next=' + encodeURIComponent(here) + '">Finish profile</a>'
+        + '<a class="btn btn-primary nudge-pop-go" href="meet.html?from=card">See who</a>'
         + '<button type="button" class="nudge-pop-x" aria-label="Not now">✕</button>';
       el.querySelector('.nudge-pop-x').onclick = () => { el.classList.remove('is-in'); setTimeout(() => el.remove(), 250); };
       document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('is-in'));
@@ -608,7 +608,7 @@
     let gatedOnce = false; try { gatedOnce = sessionStorage.getItem('herae_gated') === '1'; } catch (e) { /* storage blocked */ }
     if (st.setupFirst && !gatedOnce && !skipped && !partyLink && !filmPage && !ownProfile && !pushAsk && !neverGated && page !== 'watch-profile.html' && !(st.chosen === 'meet' && st.step === 'discovery_off' && onDiscover)) {
       try { sessionStorage.setItem('herae_gated', '1'); } catch (e) { /* storage blocked: then it stays as before */ }
-      location.replace(st.chosen === 'meet' ? (st.step === 'discovery_off' ? 'social.html#discover' : 'watch-profile.html?start=public&meet=1') : 'watch-profile.html?start=public&gate=1');
+      location.replace(st.chosen === 'meet' ? 'meet.html?from=start' : 'watch-profile.html?start=public&gate=1');
       return;
     }
     // Chose "just people I invite" (or the fork's "someone I already know"): their next step is the invite, not a profile.
@@ -631,8 +631,8 @@
       // no profile → the 3-step setup that ends in Discover; profile but Discover off → the one-tap switch in Discover.
       invite_first: ['Your first night is one link away: send your person your link.', 'Get my link', 'memories.html?do=invite'],
       // A2 (matching plan 11-10): proof that people are here leads, but only from 3 up — real counts, never a padded one.
-      no_profile: [`${here ? here + ' ' : ''}Find someone to watch with tonight — set up your profile in a minute.`, 'Set up', 'watch-profile.html?start=public&meet=1'],
-      discovery_off: [`${here ? here + ' ' : ''}Your profile is ready. Start meeting people who love the same films.`, 'Start', 'social.html#discover'],
+      no_profile: [`${here ? here + ' ' : ''}Find someone to watch with tonight — set up your profile in a minute.`, 'See who', 'meet.html?from=bar'],
+      discovery_off: [`${here ? here + ' ' : ''}Your profile is ready. Start meeting people who love the same films.`, 'See who', 'meet.html?from=bar'],
       browse: st.waiting > 0 ? [`${st.waiting} ${st.waiting === 1 ? 'person who is' : 'people who are'} also looking ${st.waiting === 1 ? 'has' : 'have'} been on Herae this month.`, 'See who', 'social.html#discover']
         : ['You’re meeting people. We’ll notify you the moment someone who shares your taste joins.', 'Invite your person', 'contacts.html'],
       liked: [`${st.likedBy === 1 ? 'Someone wants' : `${st.likedBy} people want`} to watch with you. Say yes back and you’re matched.`, 'See who', 'social.html#discover'],

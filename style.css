@@ -4781,6 +4781,7 @@ html.emb-hq herae-embed[data-p="youtube"]:not([data-tall="1"]) iframe { width: 2
 .pub-posts{display:grid;gap:8px}.pub-posts a{display:block;padding:12px 14px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--border,#ececf0);color:var(--ink,#1a1020);text-decoration:none;line-height:1.45}
 .pub-more{font-weight:700;color:var(--accent,#d61f69);text-decoration:none}.pub-join{padding:20px;border-radius:18px;background:linear-gradient(160deg,rgba(214,31,105,.1),rgba(91,43,209,.08));text-align:center}
 .pub-meet{padding:24px 18px 22px;border-radius:22px;text-align:center;background:radial-gradient(90% 70% at 50% 45%,rgba(214,31,105,.16),transparent 70%),#fff;border:1px solid rgba(214,31,105,.16);box-shadow:0 14px 40px rgba(214,31,105,.1);overflow:hidden}.pub-meet b{font:800 24px/1.15 "Bricolage Grotesque",Inter,sans-serif;letter-spacing:-.02em}.pub-meet p{margin:8px auto 10px;max-width:340px;color:var(--muted,#6b6475);line-height:1.45}.pub-meet>.btn{min-width:210px;min-height:52px;font-size:16px}
+.gr-people{max-width:560px;margin:24px auto 90px!important}@media(max-width:600px){.gr-people{margin:24px 16px 90px!important}}
 h1.movie-title{margin-top:0;margin-bottom:0}.pub-app a{color:var(--accent,#d61f69);font-weight:700;text-decoration:none}.pub-join p{margin:6px auto 14px;max-width:420px;color:var(--muted,#6b6475);line-height:1.5}.topbar-right .btn+.btn{margin-left:6px}
 
 /* the film page, both signed in and out (founder 12-17): trailer, Reels row, group cards, On Herae — each block the app's own look */

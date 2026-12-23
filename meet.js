@@ -11,10 +11,12 @@
   function api(p, m, b) { return window.apiRequest(p, m ? { method: m, body: JSON.stringify(b || {}) } : undefined); }
   function fail(e) { var x = $('.err'); if (x) x.textContent = (e && e.message) || 'That didn’t work. Try again.'; }
   var HEART = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-10-9.3C.3 8.200 2 4.500 5.600 4.100c2.300-.2 4.300 1 6.400 3.300 2.100-2.300 4.100-3.500 6.400-3.300 3.600.4 5.300 4.100 3.600 7.600C19.500 16.400 12 21 12 21z"/></svg>';
+  try { sessionStorage.setItem('herae_gated', '1'); } catch (e) { /* storage blocked */ }   // seen: Home doesn't send them back here
+  document.getElementById('later').addEventListener('click', function () { try { localStorage.setItem('herae_setup_skipped', String(Date.now())); } catch (e) { /* fine */ } });
   var ALL = ['Drama', 'Comedy', 'Romance', 'Thriller', 'Horror', 'Sci-fi', 'Fantasy', 'Action', 'Anime', 'Crime'];
   view('<div class="spin" role="status" aria-label="Loading"></div>');
 
-  Promise.all([fetch(filmId ? '/api/public/film/' + filmId : '/api/public/lookers').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }), api('/api/profile/watch').catch(function () { return {}; })]).then(function (r) {
+  Promise.resolve(window.heraeSeeded).then(function () { return Promise.all([fetch(filmId ? '/api/public/film/' + filmId : '/api/public/lookers').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }), api('/api/profile/watch').catch(function () { return {}; })]); }).then(function (r) {
     if (r[0] && !r[0].recommendation && r[0].meet) folk = r[0].meet.people || [];
     if (r[0] && r[0].recommendation) { film = r[0].recommendation; if (r[0].meet) { kinds = r[0].meet.genres; word = r[0].meet.word; folk = r[0].meet.people || []; } }
     me = (r[1] && r[1].profile) || {};

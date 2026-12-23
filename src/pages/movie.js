@@ -169,6 +169,10 @@ async function loadPublic() {
   const id = getId(); let d = window.__HERAE_FILM__;
   if (!d || !d.recommendation || String(d.recommendation.id) !== String(id)) { try { d = await (await fetch(`/api/public/film/${encodeURIComponent(id)}`)).json(); } catch (e) { d = null; } }
   if (!d || !d.recommendation) return;   // the server's readable page stays
+  if (window.heraeCss) await window.heraeCss;   // on a bad line the server's first page stands until this one can be drawn whole
+  const touched = scrollY > 40 || performance.now() > 4000;   // already reading: never pull the page from under them
+  const inView = (q) => { const e = document.querySelector(q), r = e && e.getBoundingClientRect(); return !!r && r.top < innerHeight * .75 && r.bottom > 80; }; const atPeople = touched && scrollY > 40 && inView('.pre-meet');
+  if (innerWidth <= 760) for (const k of ['posterUrl', 'backdropUrl']) if (d.recommendation[k]) d.recommendation[k] = d.recommendation[k].replace('/media/moments/', '/img/320/');   // a phone's size
   const rec = d.recommendation, here = `movie.html?id=${rec.id}`, back = encodeURIComponent(`${here}#reviews`);
   if (!/^\/film\//.test(location.pathname)) document.title = `${rec.title}${rec.releaseYear ? ` (${rec.releaseYear})` : ''} — Herae`;   // /film/ keeps the server's: Google shows the last one it sees (12-23)
   const nav = document.querySelector('.nav-links'); if (nav) nav.style.display = 'none';
@@ -204,9 +208,9 @@ async function loadPublic() {
     // the store opens in a new tab; this one goes on to sign-up with the film kept, on the address the extension signs in by itself
     const add = j.querySelector('#pubAdd'); if (add) add.addEventListener('click', () => setTimeout(() => { location.href = `${/(^|\.)herae\.app$/.test(location.hostname) ? 'https://app.herae.app' : ''}${up}`; }, 400));
     put(j);
-    if (d.meet) { const m = document.createElement('section'), go = `/signup.html?next=${encodeURIComponent(`meet.html?film=${rec.id}&from=film`)}`, t2 = escapeHtml(rec.title); m.className = 'pub-sec pub-join-sec'; put(m);   // nobody to watch it with: the real people here who'd like this one (12-23)
+    if (d.meet) { const m = document.createElement('section'), go = `/signup.html?next=${encodeURIComponent(`meet.html?film=${rec.id}&from=film`)}`, t2 = escapeHtml(rec.title); m.className = 'pub-sec pub-join-sec'; if (touched) (contentEl.querySelector('.movie-hero') || contentEl.firstElementChild).after(m); else put(m);   // where they were reading it, on a slow line; nobody to watch it with: the real people here who'd like this one (12-23)
       m.innerHTML = `<div class="pub-meet"><b>Nobody to watch ${t2} with?</b><p>${d.meet.word ? `Picked for this film: ${d.meet.n ? `${d.meet.n} members here` : 'members here'} who like ${escapeHtml(d.meet.word)} and want someone to watch with.` : 'Members here who want someone to watch with.'}</p><div class="pub-fan"></div><a class="btn btn-primary" href="${go}">Meet them</a></div>`;
-      const fan = () => window.heraeFan && window.heraeFan(m.querySelector('.pub-fan'), d.meet.people, () => { location.href = go; }); if (!fan()) window.addEventListener('load', fan, { once: true }); } }
+      const fan = () => window.heraeFan && window.heraeFan(m.querySelector('.pub-fan'), d.meet.people, () => { location.href = go; }); if (!fan()) window.addEventListener('load', fan, { once: true }); if (atPeople) m.scrollIntoView({ block: 'center', behavior: 'instant' }); } }
   put(mountReelsRow(rec, d.clips, at));
   put(mountGroups(rec, d.groups, { signedIn: false }));
   const rv = document.createElement('section'); rv.className = 'film-reviews-sec pub-reviews'; rv.id = 'reviews'; rv.innerHTML = publicReviewsHtml(rec, d); put(rv);
@@ -252,7 +256,7 @@ async function loadPublic() {
   mountReviewsJump();   // the same "Reviews ↓" as signed in
   // someone arriving starts at the trailer, every time (founder 12-17); they can scroll up to the header
   const focusOn = trSec || document.getElementById('film-reels') || rv;
-  if (focusOn && !/^#(reviews|film-groups)$/.test(location.hash)) { history.scrollRestoration = 'manual';
+  if (focusOn && !touched && !/^#(reviews|film-groups)$/.test(location.hash)) { history.scrollRestoration = 'manual';
     const go = () => { const top = document.querySelector('.topbar, header'); const off = top ? top.getBoundingClientRect().height : 0;
       window.scrollTo({ top: Math.max(0, focusOn.getBoundingClientRect().top + scrollY - off - 8), behavior: 'instant' }); };
     go(); requestAnimationFrame(go); setTimeout(go, 400); }

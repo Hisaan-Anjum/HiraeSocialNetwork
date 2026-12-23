@@ -1162,3 +1162,9 @@ document.addEventListener('playing', function (e) {
   n = n.replace(/^\/+/, '');
   if (/^[a-z0-9-]+\.html(?:[?#][^\s<>"]*)?$/i.test(n)) { try { sessionStorage.setItem('moments_return_to', '/' + n); } catch (e) { /* private mode */ } }
 })();
+
+// Just signed up from a film, a post or a reel: their profile starts with it (signup.html left the note). Once, on the first signed-in page.
+(function () {
+  try { var n = localStorage.getItem('herae_seed'); if (!n || !getAuth() || /\/(signup|login)(\.html)?$/.test(location.pathname)) return; localStorage.removeItem('herae_seed');
+    window.heraeSeeded = apiRequest('/api/profile/watch/seed', { method: 'POST', body: n }).catch(function () { /* the profile stays empty, as before */ }); } catch (e) { /* storage blocked */ }
+})();

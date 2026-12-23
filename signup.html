@@ -67,7 +67,10 @@
       <script>
       // came from a film, or to meet someone (?next=…): the sign-up shows that, not a bare form (12-23)
       (function () {
-        var n = new URLSearchParams(location.search).get('next') || ''; if (!n) { try { n = sessionStorage.getItem('moments_return_to') || ''; } catch (e) { return; } }
+        var n = new URLSearchParams(location.search).get('next') || ''; if (!n) { try { n = sessionStorage.getItem('moments_return_to') || ''; } catch (e) { /* storage blocked */ } }
+        // what they came for fills their profile once they're in (api.js seedProfile)
+        var pid = (/post\.html\?(?:[^#]*&)?id=(\d{1,9})/.exec(n) || [])[1], fid = !pid && (/(?:meet|movie)\.html\?(?:[^#]*&)?(?:film|id)=(\d{1,9})/.exec(n) || [])[1] || (!pid && (/(?:^|; )herae_lf=(\d{1,9})/.exec(document.cookie) || [])[1]);
+        try { if (pid || fid) localStorage.setItem('herae_seed', JSON.stringify(pid ? { post: pid } : { film: fid })); } catch (e) { /* storage blocked */ }
         var m = /^\/?(meet|movie)\.html/.exec(n), id = (/[?&](?:film|id)=(\d{1,9})/.exec(n) || [])[1]; if (!m || (m[1] === 'movie' && !id)) return;
         fetch(id ? '/api/public/film/' + id : '/api/public/lookers').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
           if (!d) return; var box = document.getElementById('came'), t = document.querySelector('.login-title'), f = d.recommendation, meet = m[1] === 'meet';
@@ -174,14 +177,14 @@
     // wizard, 20 reached step 2) — meeting people, the profile is then asked for there, in a small card (app-nav.js)
     function afterSignup(returnTo) {
       var l = landing();
-      if (returnTo && /^watch-profile\.html/.test(l)) { try { sessionStorage.setItem('herae_profile_after', '1'); } catch (e) { /* private mode */ } }
+      if (returnTo && /^meet\.html/.test(l)) { try { sessionStorage.setItem('herae_profile_after', '1'); } catch (e) { /* private mode */ } }
       return returnTo || l;
     }
     function landing() {
       // A Google account just created through the username dialog answers there (it may differ from this page's radios).
       try { var post = sessionStorage.getItem('herae_post_signup'); if (post !== null) { sessionStorage.removeItem('herae_post_signup'); return post || 'memories.html'; } } catch (e) { /* storage blocked */ }
       // They just chose on this page: the profile page must not ask the same question again (founder 10-24) — meet=1.
-      return mode() === 'public' ? 'watch-profile.html?start=public&meet=1' : 'memories.html';
+      return mode() === 'public' ? 'meet.html?from=signup' : 'memories.html';   // people first; the profile fills itself (12-23: 49 opened the old wizard, 20 got to step 2)
     }
 
     // An invite can arrive as ?invite=CODE as well as in localStorage, because

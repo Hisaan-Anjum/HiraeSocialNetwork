@@ -559,6 +559,9 @@ function mountPublic() {
     location.href = join(next);
   };
   root.addEventListener('click', gate, true); root.addEventListener('focusin', gate, true);
+  // the people here who want someone to watch with (fan.js fills it, or it stays away)
+  root.insertAdjacentHTML('afterend', '<section class="hbox gr-people" data-fan-box hidden><h2 data-fan-title>Nobody to watch with?</h2><p data-fan-text>Real members looking for someone to watch with. Their names and photos open once you’ve signed up.</p><div data-fan="any" data-from="group"></div><a class="btn btn-primary" data-fan-go href="/signup.html?next=meet.html%3Ffrom%3Dgroup">Meet them</a></section>');
+  const f = document.createElement('script'); f.src = '/fan.js'; document.body.appendChild(f);
 }
 mountNudgePopup();   // one community suggestion, at most every 2 hours (founder 12-06)
 
