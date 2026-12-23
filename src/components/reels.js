@@ -69,7 +69,8 @@ const markSeen = (id) => { if (!id || !window.apiRequest) return; seenQ.add(id);
 // how much of each reel was watched (the ranking's strongest signal, founder 12-15): the furthest point and the length, sent
 // when the reel is left, in a batch
 const watchQ = []; let watchT = 0;
-const reportWatch = (w) => { if (!w || !w.id || !window.apiRequest || w.max < 300 || !(window.getAuth && window.getAuth())) return;   // signed out: no account to learn for watchQ.push({ id: w.id, ms: Math.round(w.max), dur: Math.round(w.dur || 0) }); clearTimeout(watchT);
+const reportWatch = (w) => { if (!w || !w.id || !window.apiRequest || w.max < 300 || !(window.getAuth && window.getAuth())) return;   // signed out: no account to learn for
+  watchQ.push({ id: w.id, ms: Math.round(w.max), dur: Math.round(w.dur || 0) }); clearTimeout(watchT);
   watchT = setTimeout(() => { const items = watchQ.splice(0, 30); window.apiRequest('/api/posts/watched', { method: 'POST', body: JSON.stringify({ items }), keepalive: true }).catch(() => {}); }, 2000); };
 
 /** Open Reels at this post's video (key: the media url or "platform:id" of the one tapped), or at the top of the ranking. */
@@ -163,6 +164,7 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
   async function load() {
     if (only) { more = false; only.forEach((p) => addPost(p)); only = null; paint(); return; }   // a playlist: just its reels, nothing ranked after
     if (trailers) { more = false; trailers.forEach((t) => units.push({ trailer: t, post: t.post || null, videos: [{ p: t.p || 'youtube', id: t.id, start: t.start || 0, tall: !!t.tall }] })); trailers = null; await people(); paint(); return; }   // trailers only
+    if (signedOut() && window.heraePublicReels) { more = false; window.heraePublicReels.forEach((p) => addPost(p)); await people(); paint(); return; }   // a public post's page: the public posts it came with
     if (loading || !more || !window.apiRequest) return; loading = true;
     try {
       const q = [cursor ? `cursor=${encodeURIComponent(cursor)}` : '', start && start.id ? `like=${Number(start.id)}` : ''].filter(Boolean).join('&');   // the opened reel seeds the rest: its kind, other films (12-18)

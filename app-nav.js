@@ -581,7 +581,7 @@
   if (!document.querySelector('script[src*="ask.js"]')) { const sc = document.createElement('script'); sc.src = '/ask.js'; sc.defer = true; document.head.appendChild(sc); }
   // Nobody to watch with yet: the people here who want someone, on the pages they're already on (founder 12-23: "add this to as many pages as possible")
   function peopleHere() {
-    const spot = { 'memories.html': () => document.querySelectorAll('.post-card')[2], 'movie.html': () => document.querySelector('.movie-trailer') || document.querySelector('.movie-hero'), 'post.html': () => document.querySelector('#content > *:last-child'),
+    const spot = { 'memories.html': () => document.querySelectorAll('.post-card')[2], 'movie.html': () => document.querySelector('.movie-trailer') || document.querySelector('.movie-hero'), 'post.html': () => document.querySelector('#content > .post-card'),
       'contacts.html': () => document.querySelector('.page-wrap, main, #content'), 'search.html': () => document.querySelector('.page-wrap, main, #content'), 'tag.html': () => document.querySelector('.page-wrap, main, #content') }[page];
     if (!spot || document.querySelector('.an-people')) return; let n = 0;
     const put = () => { const at = spot(); if (!at) { if (n++ < 20) setTimeout(put, 600); return; }

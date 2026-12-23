@@ -16,6 +16,8 @@ import { registerSessionForPanel, momentViewerOpts } from '../components/momentP
 import { openShareSheet } from '../components/shareSheet.js';
 import { renderPostCard, attachPostCardHandlers } from '../components/postCard.js';
 import { mountNudgePopup } from '../components/community.js';
+import { icon } from '../lib/icons.js';
+import { embedsOf, ytPic } from '../components/embedPlayer.js';
 
 const { requireAuth, getAuth, whenExtensionMaybeSignsIn, logout, getMomentById, getReviewById } = window;
 
@@ -37,7 +39,7 @@ function getParams() {
   const fromPath = window.location.pathname.match(/^\/post\/(\d+)\/?$/);
   const id = params.get('id') || (fromPath ? fromPath[1] : null);
   const t = params.get('type');
-  return { type: t === 'review' || t === 'post' ? t : 'moment', id };
+  return { type: t === 'review' || t === 'post' ? t : params.has('do') ? 'post' : 'moment', id };   // ?id=…&do=like (a public page's Like, after sign-up) is a post
 }
 
 if (auth) {
@@ -55,6 +57,8 @@ if (auth) {
     onDeleted: () => { window.location.href = '/memories.html'; },
   });
   load();
+} else if (window.__HERAE_POST__ && /^\/p\/\d+/.test(location.pathname)) {
+  publicPost(window.__HERAE_POST__);
 } else {
   rememberReferral();
   showPublicOrLogin();
@@ -131,6 +135,49 @@ function renderPublic(pub) {
       </div>
     </div>
     ${visitorCta('Watch together, however far apart')}`;
+}
+
+// /p/<id>, signed out (founder 12-23: "exactly like on the feed … clicking leads to reels … just limit the actions that would need an account"): the
+// feed's own card and handlers, then more public posts under it. Watching, opening Reels, the carousel, links, sharing and reading comments work;
+// anything that needs an account goes through sign-up and comes back to this post with it done.
+async function publicPost(d) {
+  window.heraePublic = true; window.heraePublicReels = d.more || []; const { post } = d; const box = document.getElementById('content');
+  if (window.heraeCss) await window.heraeCss;
+  document.body.classList.add('post-page', 'post-pub'); document.querySelector('.nav-links').style.display = 'none'; document.querySelector('[data-back]')?.remove();
+  const brand = document.querySelector('.brand-link'); brand.setAttribute('href', '/'); brand.querySelector('img').src = '/herae-logo.svg'; brand.querySelector('.brand-sub')?.remove();
+  const next = encodeURIComponent(`post.html?type=post&id=${post.id}`);
+  document.querySelector('.topbar-right').innerHTML = `<a class="btn btn-ghost" href="/login.html?next=${next}">Log in</a><a class="btn btn-primary" href="/signup.html?next=${next}">Sign up free</a>`;
+  const film = post.film && post.film.id ? post.film : null;
+  box.innerHTML = `<h1 class="pp-h1">${escapeHtml(document.title.replace(/ — Herae$/, ''))}</h1>${renderPostCard(post)}
+    <section class="hbox pp-people" data-fan-box hidden><h2>${film ? `Nobody to watch ${escapeHtml(film.title)} with?` : 'Nobody to watch with?'}</h2><p data-fan-text>Real members looking for someone to watch with. Their names and photos open once you’ve signed up.</p><div ${film ? `data-fan-film="${Number(film.id)}"` : 'data-fan="any"'} data-from="post"></div><a class="btn btn-primary" data-fan-go href="/signup.html?next=meet.html%3Ffrom%3Dpost">Meet them</a></section>
+    ${reelStrip(d.more)}
+    <a class="btn btn-primary pp-join" href="/signup.html?next=${next}">Sign up free</a>`;
+  const gate = (e) => { const card = e.target.closest('.post-card'); if (!card) return;
+    if (e.target.closest('[data-vp], .vp-seek, .pc-nav, .pc-slide, a[href], .comment-toggle-btn, .comments-more, .comments-sort, .replies-more, .pc-more, .pc-vlink')) return;
+    const ctl = e.target.closest('button, input, textarea, select, label, [role="button"]'); if (!ctl) return;
+    if (/share/i.test(`${ctl.className} ${ctl.dataset.postAct || ''} ${ctl.getAttribute('aria-label') || ''}`)) { if (e.type !== 'click') return; e.preventDefault(); e.stopPropagation(); share(card.dataset.postId, ctl); return; }
+    e.preventDefault(); e.stopPropagation(); if (e.type === 'focusin') { ctl.blur(); return; }
+    const pid = Number(card.dataset.postId), act = ctl.closest('.like-btn') ? 'like' : /comment/.test(`${ctl.className} ${(ctl.parentElement || {}).className || ''}`) ? 'comment' : null, f = ctl.closest('.pc-film') && (pid === post.id ? film : ((d.more || []).find((x) => x.id === pid) || {}).film);
+    location.href = `/signup.html?next=${encodeURIComponent(f && f.id ? `movie.html?id=${f.id}&do=together` : `post.html?type=post&id=${pid}${act ? `&do=${act}` : ''}`)}`; };
+  box.addEventListener('click', gate, true); box.addEventListener('focusin', gate, true);
+  wireStrip(box, (id) => (d.more || []).find((x) => x.id === id)); attachPostCardHandlers(box, {}); if (window.heraeFanFill) window.heraeFanFill();
+}
+// The film page's Reels strip, for a post (founder 12-23): this film's own reels first, then films like it. A tap opens Reels there and it goes on.
+function reelStrip(posts) {
+  const cards = (posts || []).map((p) => { const e = embedsOf(p)[0], m = (p.media || []).find((x) => x.kind === 'video'); const pic = e ? (e.p === 'youtube' ? ytPic(e) : e.p === 'tiktok' ? `/api/embed-thumb/tiktok/${encodeURIComponent(e.id)}` : '') : m && m.posterUrl; if (!pic) return '';
+    const words = String((p.film && p.film.title) || p.body || '').replace(/https?:\/\/\S+/g, '').trim();
+    return `<button type="button" class="rs-card" data-post="${Number(p.id)}" aria-label="${escapeHtml(`Open the reel: ${words}`)}"><img src="${escapeHtml(pic)}"${p.film && p.film.posterUrl ? ` data-alt="${escapeHtml(p.film.posterUrl)}"` : ''} alt="" loading="lazy" referrerpolicy="no-referrer"><span class="rs-play" aria-hidden="true">${icon('play', 20)}</span><span class="rs-who rs-cap"><img class="rs-mark" src="/favicon.svg" alt=""><span>${escapeHtml(words)}</span></span></button>`; }).join('');
+  return cards ? `<section class="rs film-rs pp-reels"><div class="rs-head"><b>${icon('play', 16)} Reels</b><button type="button" class="rs-all">See all ${icon('chevronRight', 14)}</button></div><div class="rs-row">${cards}</div></section>` : '';
+}
+function wireStrip(box, find) {
+  const sec = box.querySelector('.pp-reels'); if (!sec) return;
+  sec.addEventListener('error', (e) => { const i = e.target; if (i.tagName !== 'IMG' || i.classList.contains('rs-mark')) return; if (i.dataset.alt) { i.src = i.dataset.alt; delete i.dataset.alt; } else i.closest('.rs-card')?.remove(); }, true);
+  sec.addEventListener('click', async (e) => { const c = e.target.closest('.rs-card') || (e.target.closest('.rs-all') && sec.querySelector('.rs-card')); if (!c) return;
+    window.heraeSoundOn = true; window.heraeSoundChosen = true; const post = await find(Number(c.dataset.post)); if (!post) return; const { openReels } = await import('../components/reels.js'); openReels(post); });
+}
+async function share(id, ctl) {
+  const url = `https://herae.app/p/${Number(id)}`; if (navigator.share) { try { await navigator.share({ title: document.title, url }); } catch (e) { /* closed */ } return; }
+  try { await navigator.clipboard.writeText(url); const was = ctl.innerHTML; ctl.textContent = 'Link copied'; setTimeout(() => { ctl.innerHTML = was; }, 1600); } catch (e) { /* not allowed here */ }
 }
 
 function renderPostSignedOut() {
@@ -232,8 +279,10 @@ async function load() {
       let post;
       try { ({ post } = await window.apiRequest(`/api/posts/${encodeURIComponent(id)}${focus ? `?comment=${focus}` : ''}`)); }
       catch (e) { contentEl.innerHTML = notAvailable(); return; }   // the same words whether it's private, a group's, or gone
-      contentEl.innerHTML = renderPostCard(post, { focus });
+      document.body.classList.add('post-page'); contentEl.innerHTML = renderPostCard(post, { focus });
       const spot = contentEl.querySelector('.comments-top .is-focus, .comment-gone'); if (spot) keepInView(spot);
+      fetch(`/api/public/post/${encodeURIComponent(id)}/reels`).then((r) => (r.ok ? r.json() : null)).then((r) => { const html = r && reelStrip(r.posts); if (!html || contentEl.querySelector('.pp-reels')) return; contentEl.insertAdjacentHTML('beforeend', html);
+        wireStrip(contentEl, (k) => window.apiRequest(`/api/posts/${k}`).then((x) => x.post).catch(() => null)); }).catch(() => {});
       if (!contentEl.dataset.postHandlers) { contentEl.dataset.postHandlers = '1'; attachPostCardHandlers(contentEl, { onDeleted: () => { location.href = 'memories.html'; } }); }
       if (location.hash === '#comments') contentEl.querySelector('.comment-toggle-btn')?.click();
       // signed up / in from the public post page's Like or Reply (founder 12-17: "the action is done after sign-up, and they see it")
