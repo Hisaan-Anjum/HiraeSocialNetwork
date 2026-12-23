@@ -72,7 +72,7 @@ export function renderMovieDetail(rec, { similar = [], actionsHtml = '', inModal
       <div class="movie-hero-inner">
         ${rec.posterUrl ? `<img src="${rec.posterUrl}" alt="${escapeHtml(rec.title)} poster" class="movie-poster">` : ''}
         <div class="movie-hero-info">
-          <div class="movie-title">${escapeHtml(rec.title)}</div>
+          ${inModal ? `<div class="movie-title">${escapeHtml(rec.title)}</div>` : `<h1 class="movie-title">${escapeHtml(rec.title)}</h1>`}
           <div class="movie-meta">${escapeHtml(movieMetaLine(rec))}</div>
           ${rec.rating ? `<div class="movie-rating">${icon('star', 15)} ${rec.rating.toFixed(1)} / 10</div>` : ''}
           <div class="region-off" data-region ${rec.availableHere === false ? '' : 'hidden'}>Not available in your region</div>

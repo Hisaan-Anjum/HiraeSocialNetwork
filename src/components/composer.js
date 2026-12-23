@@ -16,7 +16,7 @@ import { attachPlayers, tapVideo } from './videoPlayer.js';
 const { uploadPostMedia, dropPostMedia, createPost, updatePost, getRecommendations, mediaUrl } = window;
 
 export const AUDIENCES = {
-  public: { icon: 'globe', label: 'Public', help: 'Anyone on Herae can see this' },
+  public: { icon: 'globe', label: 'Public', help: 'Anyone can see this, on Herae and on Google' },
   friends: { icon: 'users', label: 'Friends', help: 'Only your friends can see this' },
   private: { icon: 'lock', label: 'Only me', help: 'Only you can see this' },
 };
@@ -83,7 +83,7 @@ export function mountComposer(el, opts = {}) {
           <div class="cmp-style-note" hidden>Colour cards are for short posts without photos.</div>
         </div>
         <div class="cmp-emoji" role="listbox" aria-label="Emoji" hidden>${EMOJI.map((e) => `<button type="button" class="cmp-emo" data-emo="${e}">${e}</button>`).join('')}</div>
-        ${firstPost ? '<div class="cmp-firstnote">' + icon('globe', 14) + ' <span>Posts are <b>public</b>: anyone signed in to Herae can see them. Tap <b>Public</b> to choose friends or only you, now or any time later.</span></div>' : ''}
+        ${firstPost ? '<div class="cmp-firstnote">' + icon('globe', 14) + ' <span>Posts are <b>public</b>: anyone can see them, on Herae and on Google. Tap <b>Public</b> to choose friends or only you, now or any time later.</span></div>' : ''}
         <div class="cmp-webnote" hidden>${icon('globe', 13)} <span class="cmp-webnote-t"></span><label class="cmp-anon" title="Others see “A Herae member”, not your name"><input type="checkbox" class="cmp-anon-in"${ed && ed.anonymous ? ' checked' : ''}> Anonymous</label></div>
         <div class="cmp-error" role="alert" hidden></div>
         <div class="cmp-bar">

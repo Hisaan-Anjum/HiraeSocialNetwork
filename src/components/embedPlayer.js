@@ -133,7 +133,7 @@ class HeraeEmbed extends HTMLElement {
     this._sentMute = this._muted; this._cmd(v ? 'mute' : 'unmute');
     // unmuting a playing video: the browser (or Facebook) may pause it: _state plays it again, or silent if it won't. Never a play
     // command on top (12-16: on a phone each one brings YouTube's title, pause sign and logo back over the video for seconds)
-    if (!v && this._want === 'play') this._unmutedAt = Date.now();
+    if (!v && this._want === 'play') { this._unmutedAt = Date.now(); this._retried = false; }
   }
   get currentTime() { return this._t; }
   set currentTime(s) { this._t = Math.max(0, num(s)); if (!this._ready) this._seekWhenReady = this._t; this._cmd('seek', this._t); this._fire('timeupdate'); this._fire('seeked'); }
@@ -247,7 +247,7 @@ class HeraeEmbed extends HTMLElement {
     // founder 12-14: nothing but the video and Herae's controls. A platform player shows its own controls for its first seconds of
     // playing and while paused: the video's picture (and Herae's loader) covers those moments; the live video shows once they're gone.
     this._lastState = s; if (s === 1) { this._retries = 0; this._played = true; }
-    if (s === 1 && this._unmuteOnPlay) { this._unmuteOnPlay = false; if (!this._muted && this._sentMute !== false) { this._sentMute = false; this._unmutedAt = Date.now(); this._cmd('unmute'); } }
+    if (s === 1 && this._unmuteOnPlay) { this._unmuteOnPlay = false; if (!this._muted && this._sentMute !== false) { this._sentMute = false; this._unmutedAt = Date.now(); this._retried = false; this._cmd('unmute'); } }
     // captions again once it plays: YouTube turns an uploader's default captions on at playback, after the ready-time "off" (12-16, a trailer)
     if (s === 1 && this._e.p === 'youtube' && !this._ccOff) { this._ccOff = 1; for (const a of [['unloadModule', ['captions']], ['unloadModule', ['cc']], ['setOption', ['captions', 'track', {}]]]) this._post({ event: 'command', func: a[0], args: a[1], id: 1, channel: 'widget' }); }   // playing again: a later hiccup gets its fresh player too
     if (s === 1 || s === 2 || s === 0) this._sentWant = s === 1 ? 'play' : 'pause';   // what the player really does now
@@ -257,7 +257,8 @@ class HeraeEmbed extends HTMLElement {
     if (s === 1) { const was = this._paused; this._paused = false; if (was) this._fire('play'); this._fire('playing'); if (was || !this._liveT) this._cover(); }
     else if (s === 2) { clearTimeout(this._liveT); this._liveT = 0; this.classList.remove('is-live');
       if (this._want === 'play' && Date.now() - (this._unmutedAt || 0) < 1500) {   // paused by the unmute: once more, and if it won't, muted
-        if (!this._retried) { this._retried = true; this._cmd('play');
+        if (this._retried && Date.now() - this._retriedAt < 850) return;   // the same pause told twice (YouTube does, 1 ms apart: it muted every trailer again, 12-23); the wait below decides
+        if (!this._retried) { this._retried = true; this._retriedAt = Date.now(); this._cmd('play');
           // no answer (Facebook stays paused, 12-16): silent then, but never stuck
           setTimeout(() => { if (this._want === 'play' && this._lastState !== 1) { this._muted = true; this._sentMute = true; this._cmd('mute'); this._cmd('play'); this._fire('volumechange'); } }, 900); return; }
         this._muted = true; this._sentMute = true; this._cmd('mute'); this._cmd('play'); this._fire('volumechange'); this._unmutedAt = 0; return;

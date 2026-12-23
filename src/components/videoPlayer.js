@@ -19,13 +19,14 @@ export function paintSound(slide) {
   const b = slide.querySelector('[data-vp="mute"]'); if (!b) return; const v = videoOf(slide), on = v ? !v.muted : !!window.heraeSoundOn;   // a linked video may have had to start muted
   b.innerHTML = SPK(on); b.setAttribute('aria-label', on ? 'Mute' : 'Sound on');
 }
-function sound(on) {   // one choice for every video on the page (the nights' clips share it: window.heraeSoundOn)
+function sound(on, own) {   // own: the video whose button it was; it always listens (12-23: a film's trailer has no feed watching it, so its button did nothing)
+    // one choice for every video on the page (the nights' clips share it: window.heraeSoundOn)
   window.heraeSoundOn = on; window.heraeSoundChosen = true;   // chosen: Reels opened from here keep it, and so does the feed after (founder 12-17)
   document.querySelectorAll('.pc-slide.is-video').forEach((sl) => { sl._sound = on; const v = videoOf(sl), ig = sl.closest('.pc-ig');
     // a feed clip loading silently ahead keeps quiet (12-16: it played a second sound, and the browser paused it); it gets the sound when it's reached
     // a reel: only the one on screen (the next one warming up off screen takes the choice when it starts, reels.js)
     const r = !ig && v && v.getBoundingClientRect(), mid = innerHeight / 2;
-    if (v && (ig ? ig._vis : r.top < mid && r.bottom > mid)) v.muted = !on; paintSound(sl); });   // _sound: a post keeps the sound it was given (the feed starts silent)
+    if (v && (sl === own || (ig ? ig._vis : r.top < mid && r.bottom > mid))) v.muted = !on; paintSound(sl); });   // _sound: a post keeps the sound it was given (the feed starts silent)
 }
 function flash(slide, html) { const b = slide.querySelector('.vp-big'); if (!b) return; b.innerHTML = html; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
 function toggle(slide) {
@@ -37,12 +38,12 @@ function toggle(slide) {
 export function tapVideo(slide) {
   const v = videoOf(slide); if (!v) return;
   if (slide.classList.contains('is-broken')) { slide.classList.remove('is-broken'); v.load(); v.play().catch(() => {}); return; }
-  if (!v.paused && v.muted) { sound(true); flash(slide, SPK(true)); } else toggle(slide);
+  if (!v.paused && v.muted) { sound(true, slide); flash(slide, SPK(true)); } else toggle(slide);
 }
 function full(slide) {
   const v = videoOf(slide);
   if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
-  sound(true);
+  sound(true, slide);
   if (slide.requestFullscreen) slide.requestFullscreen().catch(() => {}); else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();   // iPhone: only the video itself
 }
 function paint(slide) {
@@ -63,7 +64,7 @@ export function attachPlayers(container) {
   container.addEventListener('click', (e) => {
     const b = e.target.closest('[data-vp]'); if (!b && !e.target.closest('.vp-seek')) return;
     e.stopImmediatePropagation();   // a control, not a tap on the post
-    if (b) { if (b.dataset.vp === 'mute') { const v = videoOf(box(b)); sound(v ? v.muted : !window.heraeSoundOn); } else full(box(b)); }
+    if (b) { if (b.dataset.vp === 'mute') { const v = videoOf(box(b)); sound(v ? v.muted : !window.heraeSoundOn, box(b)); } else full(box(b)); }
   }, true);
 
   // the line: press or drag to any moment
@@ -90,7 +91,7 @@ export function attachPlayers(container) {
 
   container.addEventListener('keydown', (e) => {
     const sl = e.target.closest('.pc-slide.is-video'); if (!sl || e.target.closest('button')) return; const v = videoOf(sl); const k = e.key.toLowerCase();
-    if (k === ' ' || k === 'k' || k === 'enter') toggle(sl); else if (k === 'm') sound(v.muted); else if (k === 'f') full(sl);
+    if (k === ' ' || k === 'k' || k === 'enter') toggle(sl); else if (k === 'm') sound(v.muted, sl); else if (k === 'f') full(sl);
     else if ((k === 'arrowleft' || k === 'arrowright') && v.duration) { v.currentTime = Math.min(v.duration - 0.1, Math.max(0, v.currentTime + (k === 'arrowright' ? 5 : -5))); paint(sl); } else return;
     e.preventDefault(); e.stopPropagation();
   });

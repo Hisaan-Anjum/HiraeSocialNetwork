@@ -170,11 +170,11 @@ async function loadPublic() {
   if (!d || !d.recommendation || String(d.recommendation.id) !== String(id)) { try { d = await (await fetch(`/api/public/film/${encodeURIComponent(id)}`)).json(); } catch (e) { d = null; } }
   if (!d || !d.recommendation) return;   // the server's readable page stays
   const rec = d.recommendation, here = `movie.html?id=${rec.id}`, back = encodeURIComponent(`${here}#reviews`);
-  document.title = `${rec.title}${rec.releaseYear ? ` (${rec.releaseYear})` : ''} — Herae`;
+  if (!/^\/film\//.test(location.pathname)) document.title = `${rec.title}${rec.releaseYear ? ` (${rec.releaseYear})` : ''} — Herae`;   // /film/ keeps the server's: Google shows the last one it sees (12-23)
   const nav = document.querySelector('.nav-links'); if (nav) nav.style.display = 'none';
   document.body.classList.add('film-pub');   // the signed-out layout (centred blocks on a laptop)
   const right = document.querySelector('.topbar-right');
-  if (right) right.innerHTML = `<a class="btn btn-ghost" href="/login.html?next=${back}">Log in</a><a class="btn btn-primary" href="/signup.html?next=${back}">Sign up free</a>`;
+  if (right) right.innerHTML = `<a class="btn btn-ghost" href="/login.html?next=${back}">Log in</a><a class="btn btn-primary" href="/signup.html?next=${encodeURIComponent(`${here}&do=together`)}">Sign up free</a>`;
   const brand = document.querySelector('.brand-link'); if (brand) { brand.setAttribute('href', '/'); const img = brand.querySelector('img'); if (img) img.src = '/herae-logo.svg'; }   // the dark wordmark: the top bar is light
   const actionsHtml = `<div class="movie-modal-actions"><a class="btn btn-primary" href="${here}&do=add">${icon('heart', 17)} Add to…</a>
     ${(rec.watchLinks || []).length ? `<a class="btn btn-ghost" href="#where">${icon('play', 16)} Find it on…</a>` : ''}</div>`;
@@ -196,7 +196,7 @@ async function loadPublic() {
   { const j = document.createElement('section'); j.className = 'pub-sec pub-join-sec';
     j.innerHTML = `<div class="pub-join"><b>Watch ${escapeHtml(rec.title)} together</b><p>Herae plays it for both of you at the same second, on the service you already have, with a call beside it. Free.</p>
       ${tr ? `<a class="btn btn-primary" rel="nofollow" href="/room.html?go=1&v=${encodeURIComponent(d.trailer.id)}&t=${encodeURIComponent(`${rec.title} trailer`)}&utm_source=film_room">Watch the trailer with someone now</a><p>You get a link to send.</p>` : ''}
-      <a class="btn ${tr ? 'btn-ghost' : 'btn-primary'}" href="/signup.html?next=${encodeURIComponent(`${here}&do=together`)}">Watch the film together</a></div>`; put(j); }   // after sign-up, who with (24 film-page sign-ups landed on the film again and left)
+      <a class="btn ${tr ? 'btn-ghost' : 'btn-primary'}" href="/signup.html?next=${encodeURIComponent(`${here}&do=together`)}">Watch the film together</a>${/Android/.test(navigator.userAgent) ? '<p class="pub-app">On this phone? <a href="/android?utm_source=film_page">Get the Android app</a></p>' : ''}</div>`; put(j); }   // after sign-up, who with (24 film-page sign-ups landed on the film again and left)
   put(mountReelsRow(rec, d.clips, at));
   put(mountGroups(rec, d.groups, { signedIn: false }));
   const rv = document.createElement('section'); rv.className = 'film-reviews-sec pub-reviews'; rv.id = 'reviews'; rv.innerHTML = publicReviewsHtml(rec, d); put(rv);

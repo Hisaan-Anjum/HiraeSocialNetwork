@@ -36,7 +36,7 @@ const W = KIND === 'page'
 const CATEGORIES = ['Film club', 'Cinema', 'Creator', 'Fan page', 'Festival', 'Podcast', 'Critic', 'Community', 'Other'];
 const api = (path, opts) => apiRequest(`/api/${pub ? 'public/' : ''}groups${path}${KIND === 'page' && /^(\?|$)/.test(path) ? `${path.includes('?') ? '&' : '?'}kind=page` : ''}`, opts);
 // Groups v2 (founder 12-06): who can join, the themes, the roles
-const VIS = { public: ['globe', 'Public', 'Anyone on Herae can see the posts and join'], private: ['lock', 'Private', 'Listed in Groups; only members see inside; you approve who joins'],
+const VIS = { public: ['globe', 'Public', 'Anyone can see the posts, also from Google; people on Herae can join'], private: ['lock', 'Private', 'Listed in Groups; only members see inside; you approve who joins'],
   unlisted: ['link', 'Unlisted', 'Never listed or searchable; only people you invite, by username or link, can join'] };
 const THEMES = [['rose', 'Rose'], ['sunset', 'Sunset'], ['ocean', 'Ocean'], ['forest', 'Forest'], ['violet', 'Violet'], ['night', 'Night'], ['gold', 'Gold', true], ['aurora', 'Aurora', true], ['neon', 'Neon', true]];
 const ROLE_NAME = { owner: 'Owner', admin: 'Admin', mod: 'Moderator', member: 'Member' };
@@ -92,7 +92,7 @@ async function renderIndex() {
       <label>What it’s about<textarea name="about" maxlength="600" rows="2" placeholder="What you watch, how often, who it’s for"></textarea></label>
       ${KIND === 'page' ? `<label>What kind of page<select name="category">${CATEGORIES.map((c) => `<option>${c}</option>`).join('')}</select></label>` : ''}
       <fieldset class="gr-vis"${KIND === 'page' ? ' hidden' : ''}><legend>Who can join</legend>
-        <label><input type="radio" name="visibility" value="public" checked> <span><b>${icon('globe', 14)} Public</b><small>Anyone on Herae can see the posts and join</small></span></label>
+        <label><input type="radio" name="visibility" value="public" checked> <span><b>${icon('globe', 14)} Public</b><small>Anyone can see the posts, also from Google; people on Herae can join</small></span></label>
         <label><input type="radio" name="visibility" value="private"> <span><b>${icon('lock', 14)} Private</b><small>${VIS.private[2]}</small></span></label>
         <label><input type="radio" name="visibility" value="unlisted"> <span><b>${icon('link', 14)} Unlisted</b><small>${VIS.unlisted[2]}</small></span></label>
       </fieldset>
@@ -169,7 +169,7 @@ async function renderGroup() {
   let g;
   try { g = (await api(`/${encodeURIComponent(slug)}${linkToken ? `?t=${encodeURIComponent(linkToken)}` : ''}`)).group; }
   catch (x) { root.innerHTML = `<div class="gr-empty">${icon('users', 28)}<b>This ${W.noun} isn’t available.</b><span>It may be private, invitation-only, or no longer exist.</span><a class="btn btn-primary" href="${W.file}">See ${W.title.toLowerCase()}</a></div>`; return; }
-  document.title = `${g.name} — Herae`;
+  if (!/^\/g\//.test(location.pathname)) document.title = `${g.name} — Herae`;   // the public page keeps the title Google was sent
   const member = !!g.role, rank = member ? RANK[g.role] : -1, mod = rank >= 1, admin = rank >= 2;
   const straightIn = g.visibility === 'public' || g.viaLink;
   const action = member ? `${admin ? `<button type="button" class="btn btn-ghost ph-btn" data-g="edit" aria-label="Settings">${icon('settings', 16)} <span class="ph-lbl">Settings</span></button>` : ''}${mod ? `<div class="ph-more-wrap"><button type="button" class="btn btn-ghost ph-btn" data-g="nudge">${icon('bell', 16)} Nudge</button></div>` : ''}<button type="button" class="btn btn-ghost ph-btn" data-g="invite">${icon('userPlus', 16)} Invite</button>

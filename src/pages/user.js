@@ -273,7 +273,7 @@ function renderAbout(profile) {
     ${t && !(t.genres.length || t.favorites.length) ? `<a class="pg-add" href="watch-profile.html">${icon('film', 14)} Add your favourite films and genres</a>` : ''}
     <div class="pg-taste-off">${profile.pageTaste ? `${icon('globe', 13)} Your About and film taste show on your page.` : `${icon('lock', 13)} Your About and film taste are hidden from your page.`}
       <button type="button" class="pg-taste-btn" data-about="toggle">${profile.pageTaste ? 'Hide' : 'Show on my page'}</button></div>
-    <div class="pg-taste-off pg-privacy">${profile.pagePrivate ? `${icon('lock', 13)} Your page is private: only friends see your posts, nights and taste.` : `${icon('globe', 13)} Your page is public: anyone on Herae can see it.`}
+    <div class="pg-taste-off pg-privacy">${profile.pagePrivate ? `${icon('lock', 13)} Your page is private: only friends see your posts, nights and taste.` : `${icon('globe', 13)} Your page is public: anyone can see it, also from Google.`}
       <button type="button" class="pg-taste-btn" data-about="private">${profile.pagePrivate ? 'Make it public' : 'Make it private'}</button></div>
     <div class="pg-taste-off pg-privacy">${icon('at', 13)} <label for="mentionFrom">Who can mention you</label>
       <select id="mentionFrom" class="pg-mention-sel">${[['everyone', 'Everyone'], ['friends', 'Friends'], ['none', 'No one']].map(([k, l]) => `<option value="${k}"${(profile.mentionFrom || 'everyone') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>`;
