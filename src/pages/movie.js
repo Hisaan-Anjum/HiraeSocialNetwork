@@ -20,6 +20,7 @@ import { attachReactionHandlers } from '../components/reactions.js';
 import { brandMark, brandOf } from '../watchlist/providers.js';
 import { renderStars } from '../components/starRating.js';
 import { mountNudgePopup } from '../components/community.js';
+import { mountWatchWith } from '../components/watchWith.js';
 
 const { requireAuth, logout, getRecommendationById } = window;
 
@@ -401,6 +402,7 @@ async function load() {
     mountSimilar(rec.id, similar, res.similarNext);   // recommendations first, then the reviews (founder 12-13)
     mountReviews({ id: rec.id, title: rec.title, year: rec.releaseYear || null, posterUrl: rec.posterUrl || null })
       .then(() => pubData).then((d) => d && mountGroups(rec, d.groups, { before: document.getElementById('reviews') }))
+      .then((sec) => { mountWatchWith({ film: { id: rec.id, title: rec.title }, from: 'film', place: (s) => document.getElementById('reviews')?.before(s) }).catch(() => {}); return sec; })   // right above the reviews (founder 12-24)
       .then(async (sec) => { const qp = new URLSearchParams(location.search);
         if (sec && location.hash === '#film-groups') { const g = qp.get('g'), row = g && sec.querySelector(`.pub-group[data-slug="${CSS.escape(g)}"]`);
           row?.scrollIntoView({ block: 'center', behavior: 'smooth' }); } })

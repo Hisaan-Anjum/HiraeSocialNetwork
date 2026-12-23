@@ -34,6 +34,7 @@ export async function openSendSheet(post, { over = false, note: privacy = '', wa
       <button type="button" class="ss2-act" data-wa="suggest">${icon('chat', 18)}<span>Suggest in chat</span></button>
       <button type="button" class="ss2-act is-main" data-wa="now">${icon('play', 18)}<span>Watch now</span></button></div>`
     : '<form class="ss2-send" hidden><input type="text" maxlength="600" placeholder="Write a message…" aria-label="Write a message"><button type="submit" class="ss2-go">Send</button></form>'}
+    ${watch ? `<button type="button" class="ss2-find" data-ss="find">${icon('users', 20)}<span><b>Find someone new</b>People here who’d watch this with you</span>${icon('chevronRight', 16)}</button>` : ''}
     <div class="ss2-row"><button type="button" class="ss2-opt" data-ss="copy">${icon('link', 20)}<span>Copy link</span></button>
       ${navigator.share ? `<button type="button" class="ss2-opt" data-ss="apps">${icon('share', 20)}<span>Other apps</span></button>` : ''}</div>
     <p class="ss2-note" role="status">${escapeHtml(privacy || '')}</p></div>`;
@@ -66,7 +67,7 @@ export async function openSendSheet(post, { over = false, note: privacy = '', wa
     // nobody on Herae yet and they want to WATCH (12-19 panic mode: the film page's "Watch it together" ended here): their own link,
     // the guest link their person opens without an account, instead of a dead end
     if (!shown.length && !t && watch) { people.innerHTML = `<div class="ss2-none ss2-inv"><p><b>Watch it with your person.</b> Send them your link: they join in one tap, no account needed, and ${what} plays for both of you.</p>
-      <button type="button" class="btn btn-primary ss2-invite">${icon('link', 17)} Copy my invite link</button><p class="ss2-inv-msg" role="status"></p>${watch.film && watch.film.id ? `<p class="ss2-meet">Nobody in mind? <a href="meet.html?film=${Number(watch.film.id)}&from=sheet">Meet someone who’d watch it</a></p>` : ''}</div>`; needsHerae(people.querySelector('.ss2-inv'));
+      <button type="button" class="btn btn-primary ss2-invite">${icon('link', 17)} Copy my invite link</button><p class="ss2-inv-msg" role="status"></p></div>`; needsHerae(people.querySelector('.ss2-inv'));
       wrap.querySelector('.ss2-search').hidden = true; wrap.querySelector('.ss2-row').hidden = true; return; }   // nobody to search, and a film link alone starts nothing
     people.innerHTML = shown.length ? '' : `<p class="ss2-none">${!t ? 'When you have a friend or a match on Herae, you can send them posts here.'
       : t.length < 3 ? 'Keep typing a name or a username…' : `No one called <b>@${escapeHtml(t)}</b> among your people. To send it to someone new, type their exact username (it's on their profile).`}</p>`; if (shown.length) more(); };
@@ -90,7 +91,7 @@ export async function openSendSheet(post, { over = false, note: privacy = '', wa
     if (acts) { acts.hidden = !picked.size; acts.querySelector('[data-wa="now"]').hidden = picked.size !== 1; }   // watching now is with one person
     people.querySelectorAll('[data-chat], [data-user]').forEach((b) => { const k = b.dataset.chat ? `c${b.dataset.chat}` : `u${b.dataset.user}`; b.classList.toggle('is-picked', picked.has(k)); }); };
   // watching: the person picked last is already chosen, so "Watch now" with them is one tap; tap someone else to change (founder 12-22)
-  if (watch && all[0] && all[0].username === chosenWith()) { const x = all[0]; picked.set(x.chat ? `c${x.chat}` : `u${x.username}`, x.chat ? { chat: String(x.chat) } : { user: x.username }); paintSend(); }
+  if (watch && all[0] && (all.length === 1 || all[0].username === chosenWith())) { const x = all[0]; picked.set(x.chat ? `c${x.chat}` : `u${x.username}`, x.chat ? { chat: String(x.chat) } : { user: x.username }); paintSend(); }
   // a chat with each picked person (a friend you haven't messaged yet gets one; someone new, a message request)
   const chatOf = async (t) => t.chat || (await window.apiRequest(`/api/chats/with/${encodeURIComponent(t.user)}`, { method: 'POST' })).id;
   const userOf = (t) => t.user || (all.find((x) => String(x.chat) === String(t.chat)) || {}).username;
@@ -146,6 +147,7 @@ export async function openSendSheet(post, { over = false, note: privacy = '', wa
       if (watch && picked.size === 1) chooseWith(who.dataset.user || (all.find((x) => String(x.chat) === who.dataset.chat) || {}).username);   // remembered for the next watch
       return; }
     const opt = e.target.closest('[data-ss]'); if (!opt) return;
+    if (opt.dataset.ss === 'find') { close(); const { openFindSheet } = await import('./watchWith.js'); setTimeout(() => openFindSheet({ film: watch.film, from: 'watch_sheet', over }), 230); return; }
     if (opt.dataset.ss === 'copy') { try { await navigator.clipboard.writeText(url); note.textContent = 'Link copied.'; } catch (x) { note.textContent = url; } }
     else if (opt.dataset.ss === 'apps') { try { await navigator.share({ url }); close(); } catch (x) { /* closed */ } }
   });

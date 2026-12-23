@@ -17,6 +17,7 @@ import { openShareSheet } from '../components/shareSheet.js';
 import { renderPostCard, attachPostCardHandlers } from '../components/postCard.js';
 import { mountNudgePopup } from '../components/community.js';
 import { icon } from '../lib/icons.js';
+import { mountWatchWith } from '../components/watchWith.js';
 import { embedsOf, ytPic } from '../components/embedPlayer.js';
 
 const { requireAuth, getAuth, whenExtensionMaybeSignsIn, logout, getMomentById, getReviewById } = window;
@@ -281,6 +282,7 @@ async function load() {
       catch (e) { contentEl.innerHTML = notAvailable(); return; }   // the same words whether it's private, a group's, or gone
       document.body.classList.add('post-page'); contentEl.innerHTML = renderPostCard(post, { focus });
       const spot = contentEl.querySelector('.comments-top .is-focus, .comment-gone'); if (spot) keepInView(spot);
+      mountWatchWith({ film: post.film && post.film.id ? post.film : null, from: 'post', place: (s) => contentEl.querySelector('.post-card')?.after(s) }).catch(() => {});   // people first, reels under them
       fetch(`/api/public/post/${encodeURIComponent(id)}/reels`).then((r) => (r.ok ? r.json() : null)).then((r) => { const html = r && reelStrip(r.posts); if (!html || contentEl.querySelector('.pp-reels')) return; contentEl.insertAdjacentHTML('beforeend', html);
         wireStrip(contentEl, (k) => window.apiRequest(`/api/posts/${k}`).then((x) => x.post).catch(() => null)); }).catch(() => {});
       if (!contentEl.dataset.postHandlers) { contentEl.dataset.postHandlers = '1'; attachPostCardHandlers(contentEl, { onDeleted: () => { location.href = 'memories.html'; } }); }
