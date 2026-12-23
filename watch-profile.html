@@ -257,6 +257,9 @@
           <label><input type="radio" name="pvis" value="matches_friends"> <span>My matches and my friends</span></label>
           <label><input type="radio" name="pvis" value="approved"> <span>Only people I allow, one by one<br><span class="faint">Allow someone from your chat with them (⋯ → Show my photos).</span></span></label>
         </fieldset>
+        <fieldset class="wp-radios" id="publicCardSet"><legend>People who haven’t joined yet</legend>
+          <label><input type="checkbox" id="publicCard"> <span>Show my card on Herae’s public pages<br><span class="faint">Your name, your line and the photo everyone can see, on film pages anyone can open. Off unless you turn it on; turning it off takes it down within minutes.</span></span></label>
+        </fieldset>
         <fieldset class="wp-radios" id="pageLinkSet"><legend>Show my Herae page on my buddy card</legend>
           <label><input type="radio" name="plink" value="none"> <span>Nobody</span></label>
           <label><input type="radio" name="plink" value="matches"> <span>My matches</span></label>
@@ -433,7 +436,7 @@
       showVibe(vibeQ || ((state.personality.length || state.hobbies.length || state.work) ? 4 : 1));
       $('bio').value = state.bio || ''; $('dname').value = state.display_name || ''; $('tagline').value = state.tagline || '';
       $('discoverable').checked = !!state.discoverable || (neverOn() && !choseOff);
-      $('adultNote').hidden = !!state.adult_confirmed_at;
+      $('adultNote').hidden = !!state.adult_confirmed_at; $('publicCard').checked = !!state.public_card; $('publicCard').onchange = () => { state.public_card = $('publicCard').checked ? 1 : 0; dirty = true; };
       const sc = document.querySelector(`input[name=scope][value=${state.discovery_scope}]`) || document.querySelector('input[name=scope][value=everyone]'); sc.checked = true;
       renderGender();
       document.querySelector(`input[name=fvis][value=${state.friends_list_visibility}]`).checked = true;
@@ -539,7 +542,7 @@
         const body = { display_name: state.display_name, tagline: state.tagline || '', genres: state.genres, favorite_titles: state.favorite_titles, watchlist: state.watchlist || [], creators: state.creators, languages: state.languages,
           availability: state.availability, session_formats: state.session_formats, traits: state.traits, music: state.music || [], personality: state.personality || [], hobbies: state.hobbies || [], work: state.work || null, bio: state.bio,
           discovery_scope: state.discovery_scope, gender: state.gender, friends_list_visibility: state.friends_list_visibility,
-          show_online: !!state.show_online, page_link: state.page_link || 'none', discoverable: !!state.discoverable, ...(confirmAdult ? { confirm_adult: true } : {}) };
+          show_online: !!state.show_online, page_link: state.page_link || 'none', public_card: !!state.public_card, discoverable: !!state.discoverable, ...(confirmAdult ? { confirm_adult: true } : {}) };
         const r = await apiRequest('/api/profile/watch', { method: 'PUT', body: JSON.stringify(body) });
         state = r.profile; confirmAdult = false; dirty = false; render(); say('Saved.');
         if (pendingVis) { apiRequest('/api/photos/visibility', { method: 'PUT', body: JSON.stringify({ visibility: pendingVis }) }).catch(() => {}); pendingVis = null; }
