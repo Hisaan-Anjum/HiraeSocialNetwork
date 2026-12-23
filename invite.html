@@ -300,7 +300,7 @@
 
     // ── The code ──────────────────────────────────────────────────────
     // Last path segment, uppercased. Tolerates a trailing slash and any query.
-    const code = (location.pathname.split('/').filter(Boolean).pop() || '').toUpperCase();
+    const code = (new URLSearchParams(location.search).get('code') || location.pathname.split('/').filter(Boolean).pop() || '').toUpperCase();   // ?code= from a guest's notice
     if (!/^[0-9A-F]{7}$/.test(code)) {
       fail('That invite link doesn’t look right. Ask whoever sent it for a fresh one.');
       return;
