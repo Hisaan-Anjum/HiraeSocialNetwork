@@ -13,7 +13,10 @@ const first = (n) => String(n || '').trim().split(' ')[0];
 const meetUrl = (film, from) => `/meet.html?${film && film.id ? `film=${Number(film.id)}&` : ''}from=${from}`;
 
 // their photo (signed in to see it); else a film they love; else their letter
-const face = (p) => `<span class="ww-pic">${p.art || p.poster ? `<img src="${esc(p.art || p.poster)}" alt="" loading="lazy">` : `<i aria-hidden="true">${esc((p.name || p.i || '?').trim()[0].toUpperCase())}</i>`}</span>`;
+// (a film's picture is never passed off as them: their letter sits on it)
+const letter = (p) => `<i aria-hidden="true">${esc((p.name || p.i || '?').trim()[0].toUpperCase())}</i>`;
+const face = (p) => `<span class="ww-pic">${p.art || p.poster ? `<img src="${esc(p.art || p.poster)}" alt="" loading="lazy">` : ''}${letter(p)}</span>`;
+const now = (p) => (p.online ? '<em class="ww-now">Here now</em>' : '');
 function photos(root, list) {
   root.querySelectorAll('[data-ph]').forEach((el) => { const p = list[Number(el.dataset.ph)]; if (!p || !p.photo || el.dataset.on) return; el.dataset.on = '1';
     window.apiImage(p.photo).then((u) => { const box = el.querySelector('.ww-pic'); if (!u || !box) return; const i = new Image(); i.alt = p.name; i.onload = () => box.replaceChildren(i); i.src = u; }).catch(() => {}); });
@@ -25,8 +28,8 @@ export async function mountWatchWith({ film = null, from = 'film', place }) {
   if (list.length < 2) return null;
   const sec = document.createElement('section'); sec.className = 'ww'; sec.id = 'watch-with'; sec.setAttribute('aria-label', 'People to watch with');
   sec.innerHTML = `<div class="ww-head"><h2>${film ? 'Watch it with someone here' : 'Watch with someone here'}</h2><p>${known ? 'Pick someone. If they say yes too, you can chat.' : 'Real members looking for someone to watch with.'}</p></div>
-    <div class="ww-row">${list.map((p, i) => `<button type="button" class="ww-card" data-ph="${i}" aria-label="${esc(known ? `${p.name}. ${p.why}` : p.line)}">${face(p)}
-      <b>${esc(known ? p.name : p.line)}</b><span>${esc(known || !/^Into /.test(p.line) ? p.why || '' : '')}</span></button>`).join('')}</div>`;
+    <div class="ww-row">${list.map((p, i) => `<button type="button" class="ww-card" data-ph="${i}" aria-label="${esc(known ? `${p.name}. ${p.why}` : p.line)}">${face(p)}${known ? now(p) : ''}
+      <span class="ww-txt"><b>${esc(known ? p.name : p.line)}</b>${known ? `<small>${esc(p.say || (p.genres || []).slice(0, 3).join(' · '))}</small>` : ''}${p.why && (known || !/^Into /.test(p.line)) ? `<span class="ww-tag">${esc(p.why)}</span>` : ''}</span></button>`).join('')}</div>`;
   sec.addEventListener('click', (e) => { const b = e.target.closest('.ww-card'); if (!b) return;
     if (known) openFindSheet({ film, from, cards: list, at: Number(b.dataset.ph) }); else location.href = meetUrl(film, from); });
   place(sec); photos(sec, list); return sec;
@@ -50,21 +53,22 @@ export async function openFindSheet({ film = null, from = 'sheet', cards = null,
     if (!d.cards.length) return nameless(d.people || []); list = d.cards; }
   const left = () => list.filter((p) => !asked.has(p.username)).length;
   const next = () => { for (let n = 0; n < list.length; n++) { i = (i + 1) % list.length; if (!asked.has(list[i].username)) return show(); } none(); };
-  function show() { const p = list[i], n = first(p.name); track('card', from);
-    body.innerHTML = `<div class="ww-one" data-ph="${i}">${face(p)}<div class="ww-who"><h3>${esc(p.name)}${p.online ? '<em>Here now</em>' : ''}</h3>${p.tagline ? `<p>${esc(p.tagline)}</p>` : ''}</div></div>
-      <p class="ww-why">${esc(p.why)}</p><button type="button" class="btn btn-primary ww-go">Ask ${esc(n)} to watch</button>${left() > 1 ? '<button type="button" class="btn btn-ghost ww-next">Someone else</button>' : ''}<p class="ww-msg" role="status"></p>`;
+  function show() { const p = list[i], n = first(p.name), films = (p.films || []).filter((x) => !film || x.title !== film.title).slice(0, 2); track('card', from);
+    body.innerHTML = `<div class="ww-one" data-ph="${i}">${face(p)}${now(p)}<div class="ww-txt"><h3>${esc(p.name)}</h3>${p.say ? `<p>${esc(p.say)}</p>` : ''}<span class="ww-tag">${esc(p.why)}</span></div></div>
+      ${films.length ? `<div class="ww-films">${films.map((x) => `<figure><img src="${esc(x.poster)}" alt="" loading="lazy"><figcaption><small>${x.loves ? 'Loves' : 'Wants to watch'}</small>${esc(x.title)}</figcaption></figure>`).join('')}</div>` : ''}
+      ${[...(p.genres || []), ...(p.more || [])].length ? `<div class="ww-chips">${[...(p.genres || []), ...(p.more || [])].slice(0, 6).map((x) => `<span>${esc(x)}</span>`).join('')}</div>` : ''}<button type="button" class="btn btn-primary ww-go">Ask ${esc(n)} to watch</button>${left() > 1 ? '<button type="button" class="btn btn-ghost ww-next">Someone else</button>' : ''}<p class="ww-msg" role="status"></p>`;
     photos(body, list); }
   function none() { body.innerHTML = '<p class="ww-say"><b>That’s everyone for now</b>New people join every week.</p><a class="btn btn-ghost" href="/social.html#parties">See watch parties</a>'; }
   function nameless(people) {
     if (!people.length) return none();
-    body.innerHTML = `<div class="ww-row ww-still">${people.slice(0, 3).map((p) => `<div class="ww-card">${face(p)}<b>${esc(p.line)}</b></div>`).join('')}</div>
+    body.innerHTML = `<div class="ww-row ww-still">${people.slice(0, 3).map((p) => `<div class="ww-card">${face(p)}<span class="ww-txt"><b>${esc(p.line)}</b></span></div>`).join('')}</div>
       <p class="ww-say">Real members looking for someone to watch with. Add your card and you’ll see who they are.</p><a class="btn btn-primary" href="${meetUrl(film, from)}">See who they are</a>`; }
   body.addEventListener('click', async (e) => {
     if (e.target.closest('.ww-next')) return next();
     const b = e.target.closest('.ww-go'); if (!b) return; const p = list[i], n = esc(first(p.name)); b.disabled = true; track('yes', from);
-    try { const r = await window.apiRequest('/api/discover/interest', { method: 'POST', body: JSON.stringify({ username: p.username }) }); asked.add(p.username); track(r.matched ? 'matched' : 'sent', from);
+    try { const r = await window.apiRequest('/api/discover/interest', { method: 'POST', body: JSON.stringify({ username: p.username, film: film && Number(film.id) || undefined }) }); asked.add(p.username); track(r.matched ? 'matched' : 'sent', from);
       const more = left() ? '<button type="button" class="btn btn-ghost ww-next">Ask someone else too</button>' : '';
-      body.innerHTML = r.matched ? `<p class="ww-say"><b>You and ${n} both said yes</b>Say hi and pick a time.</p><a class="btn btn-primary" href="/social.html#chats${r.conversationId ? `/${encodeURIComponent(r.conversationId)}` : ''}">Say hi to ${n}</a>${more}`
+      body.innerHTML = r.matched ? `<p class="ww-say"><b>You and ${n} both said yes</b>${r.why && r.why.length ? `${esc(r.why.join('. '))}.` : 'Say hi and pick a time.'}</p><a class="btn btn-primary" href="/social.html#chats${r.conversationId ? `/${encodeURIComponent(r.conversationId)}` : ''}">Say hi to ${n}</a>${more}`
         : `<p class="ww-say"><b>${n} will see you want to watch</b>If they say yes too, we tell you both and the chat opens.</p>${more || '<button type="button" class="btn btn-primary ww-done">Done</button>'}`;
       document.querySelectorAll('#watch-with .ww-card').forEach((c) => { if (c.dataset.ph === String(i) && cards) c.classList.add('is-asked'); });
     } catch (x) { b.disabled = false; body.querySelector('.ww-msg').textContent = x.message || 'That didn’t send. Try again.'; } });

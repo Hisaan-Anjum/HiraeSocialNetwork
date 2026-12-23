@@ -253,6 +253,8 @@
   .ph-strip { display: grid; grid-auto-flow: column; grid-auto-columns: min(78vw, 360px); gap: var(--h-3); overflow-x: auto; scroll-snap-type: x mandatory; }
   .ph-strip img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--h-r-lg); scroll-snap-align: start; }
   .c-empty h2 { font-size: var(--h-size-lg); margin: 0; } .c-empty p { margin: 0; color: var(--h-text-3); font-size: var(--h-size-sm); }
+  .c-starters .h-chip { height: auto; min-height: 40px; padding: 9px 16px; line-height: 1.3; } .c-why.is-top { margin-top: 60px; }
+  .c-why { display: flex; flex-direction: column; align-items: center; gap: 3px; width: fit-content; max-width: 100%; margin: 4px auto 10px; padding: 12px 18px; border-radius: 18px; background: rgba(214, 31, 105, .08); font-size: 14.5px; line-height: 1.4; text-align: center; } .c-why b { font-size: 12.5px; color: var(--h-brand, #D61F69); }
   .c-starters { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--h-2); }
   .c-compose { position: sticky; bottom: 0; display: flex; align-items: flex-end; gap: var(--h-2); padding: var(--h-2) 0 calc(var(--h-2) + env(safe-area-inset-bottom)); background: var(--h-bg); border-top: 1px solid var(--h-line); }
   .c-compose textarea { flex: 1; min-height: 44px; max-height: 128px; resize: none; padding: 11px 16px; border-radius: 22px; background: var(--h-surface-2); border: 1px solid var(--h-line-strong); color: var(--h-text); font: var(--h-size-md)/1.35 var(--h-font-body); box-sizing: border-box; }
@@ -746,7 +748,7 @@
       const c = deck[0]; if (!c) return; const likedBefore = likedYou; next();   // optimistic: the next card is already up while this sends
       try {
         const r = await apiRequest('/api/discover/interest', { method: 'POST', body: JSON.stringify({ username: c.username }) });
-        if (r.matched) { refreshBadges(); matchMoment(c, r.conversationId); return; }
+        if (r.matched) { refreshBadges(); matchMoment(c, r.conversationId, r.why); return; }
         announce(`You’d like to watch with ${c.name}. They’ll only know if they feel the same.`);
         let n = 0; try { n = Number(localStorage.getItem('hz_yes_tips') || 0); localStorage.setItem('hz_yes_tips', String(n + 1)); } catch (e) { /* fine */ }
         if (n < 2) toast(`Sent. ${c.name} only finds out if they say yes too.`);   // taught twice, then out of the way
@@ -762,7 +764,7 @@
     // It stays away on a device with the extension: that already notifies, and both would double every alert.
     async function pushBar(text) { if (window.heraePushBar) window.heraePushBar(text); }
     // "It's a match!" — both faces, a heartbeat, confetti; one tap to say hi.
-    function matchMoment(c, conversationId) {
+    function matchMoment(c, conversationId, why = []) {
       try { if (navigator.vibrate) navigator.vibrate([30, 60, 40]); } catch (e) { /* not supported */ }
       const mine = el('span', { class: 'h-avatar', 'aria-hidden': 'true' }, (me || '?')[0].toUpperCase());
       // My face: my main photo, else the first letter of the name on my card (not my username).
@@ -779,7 +781,7 @@
       const o = el('div', { class: 'mt', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'mtTitle' }, fx,
         el('div', { class: 'mt-in' }, el('p', { class: 'mt-kicker' }, 'Watch buddies'), el('h2', { id: 'mtTitle' }, 'It’s a match!'),
           el('div', { class: 'mt-pair' }, mine, el('span', { class: 'mt-heart', 'aria-hidden': 'true' }, svgEl(ICON.heart)), photoAvatar(c.username, c)),
-          el('p', {}, `You and ${c.name} both want to watch together. Say hi and pick a film.`),
+          el('p', {}, why && why.length ? `${why.join('. ')}. Say hi and pick a film.` : `You and ${c.name} both want to watch together. Say hi and pick a film.`),
           el('div', { class: 'mt-actions' }, hi, el('button', { type: 'button', class: 'hb hb-quiet', onclick: close }, 'Keep swiping'))));
       document.body.append(o); document.addEventListener('keydown', onKey); hi.focus();
       announce(`It’s a match with ${c.name}.`);
@@ -1079,13 +1081,14 @@
         catch (e) { toast(e.message || 'Could not ask.'); }
       };
       if (page.canSend && ['friends', 'match'].includes(page.relation)) head.insertBefore(el('button', { type: 'button', class: 'hb hb-primary c-watch', onclick: askWatch }, 'Watch'), head.lastChild);
-      v.append(head, older, thread);
+      const whyBox = page.why && page.why.length ? el('div', { class: 'c-why' }, el('b', {}, 'Why you matched'), ...page.why.map((w) => el('span', {}, w))) : null;
+      v.append(head, older, ...(whyBox && page.messages.length && !page.hasMore ? [(whyBox.classList.add('is-top'), whyBox)] : []), thread);
       if (!page.messages.length) {
         thread.hidden = true;
         v.append(el('div', { class: 'c-empty c-starters' }, avatar({ name: otherName, avatarUrl: page.withAvatar }),
           el('h2', {}, page.relation === 'match' ? `You and ${otherName} matched` : `Say hi to ${otherName}`),
-          el('p', {}, 'Tap one to start, or write your own.'),
-          el('div', { class: 'c-starters' }, ...['Hi! What have you been watching lately?', 'What’s a film you could watch again and again?', 'When are you usually free to watch something?'].map((t) =>
+          ...(whyBox ? [whyBox] : []), el('p', {}, 'Tap one to start, or write your own.'),
+          el('div', { class: 'c-starters' }, ...(page.openers && page.openers.length ? page.openers : ['Hi! What have you been watching lately?', 'What’s a film you could watch again and again?', 'When are you usually free to watch something?']).map((t) =>
             el('button', { type: 'button', class: 'h-chip', onclick: () => { input.value = t; grow(); input.focus(); } }, t)))));
       }
       const input = el('textarea', { rows: '1', maxlength: '2000', placeholder: page.canSend ? 'Message' : 'You can’t message this person any more', disabled: !page.canSend, 'aria-label': 'Message' });
