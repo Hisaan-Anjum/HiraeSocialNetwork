@@ -362,7 +362,6 @@
        18+, photos they control) and no invented numbers: the pool is new and the page never pretends otherwise. -->
   <section class="together" id="buddies">
     <div class="reveal">
-      <figure class="buddy-visual"><img src="img/people-card.jpg" alt="A card in People: the films you both love, a short bio, and buttons to skip or say you would watch together" width="537" height="956" loading="lazy"></figure>
       <p class="moments-eyebrow">New: watch buddies</p>
       <h2 class="section-heading">Nobody to watch with tonight?</h2>
       <p class="section-sub section-sub-center">
@@ -374,7 +373,8 @@
         Nobody can message you unless you both say yes. You choose who sees your photos. It&rsquo;s 18+,
         and you can block or report anyone in one tap. Prefer a crowd? Come to <a href="film-night.html">Friday&rsquo;s free Film Night</a>.
       </p>
-      <p style="text-align:center;margin-top:22px"><a class="btn btn-gold" href="signup.html">Find a watch buddy &rarr;</a></p>
+      <div data-fan="any" data-from="home"></div>
+      <p style="text-align:center;margin-top:6px"><a class="btn btn-gold" href="/signup.html?next=meet.html%3Ffrom%3Dhome">Meet them &rarr;</a></p>
     </div>
   </section>
 
@@ -670,6 +670,7 @@ document.addEventListener('click', function (e) {
   f.className = 'sv-frame'; b.replaceWith(f);
 });
 </script>
+<script src="/fan.js" defer></script>
 <script src="/src-tag.js" defer></script>
 <script src="/android-pop.js" defer></script>
 <script>/* founder 12-22: on Android the app, always; the room is the last resort */ if (/Android/i.test(navigator.userAgent)) document.querySelectorAll('a.hero-room-phone').forEach(function (a) { a.href = '/android?utm_source=home'; a.textContent = 'Get the Android app'; a.removeAttribute('rel'); }), document.querySelectorAll('p.hero-room-phone').forEach(function (p) { p.textContent = 'Free. Netflix, YouTube and more play on both phones at the same second, with your call on top.'; });</script>

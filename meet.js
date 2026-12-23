@@ -18,7 +18,8 @@
     if (r[0] && !r[0].recommendation && r[0].meet) folk = r[0].meet.people || [];
     if (r[0] && r[0].recommendation) { film = r[0].recommendation; if (r[0].meet) { kinds = r[0].meet.genres; word = r[0].meet.word; folk = r[0].meet.people || []; } }
     me = (r[1] && r[1].profile) || {};
-    if (me.adult_confirmed_at && me.gender && (kinds.length || (me.genres || []).length)) save({}).then(people, function () { who(); }); else who();
+    var said = false; try { said = sessionStorage.getItem('herae_meet_adult') === '1'; } catch (e) { /* storage blocked */ }   // the sign-up said it above its button
+    if ((me.adult_confirmed_at || said) && (kinds.length || (me.genres || []).length || filmId)) save(me.adult_confirmed_at ? {} : { confirm_adult: true }).then(people, function () { who(); }); else who();
   });
 
   // the film they came for and its kind join what they've already said
@@ -29,17 +30,13 @@
   }
 
   function who() {
-    track('who'); var g = me.gender || '', pick = kinds.length ? null : [];
-    view((folk.length ? '<div id="fan"></div>' : film && film.posterUrl ? '<img class="film" src="' + esc(film.posterUrl) + '" alt="">' : '') + '<h1' + (folk.length ? ' class="c"' : '') + '>' + (folk.length ? (film ? 'Who’s watching <em>' + esc(film.title) + '</em> with you?' : 'Who’s watching with you?') : 'Someone to watch <em>' + esc(film ? film.title : 'a film') + '</em> with') + '</h1>'
-      + '<p' + (folk.length ? ' class="c"' : '') + '>Real members looking for someone to watch with' + (word ? ', starting with the ones who like ' + esc(word) : '') + '.</p>'
+    track('who'); var pick = kinds.length ? null : [];
+    view((folk.length ? '<div id="fan"></div>' : '') + '<h1 class="c">' + (film ? 'Who’s watching <em>' + esc(film.title) + '</em> with you?' : 'Who’s watching with you?') + '</h1><p class="c">Real members looking for someone to watch with' + (word ? ', starting with the ones who like ' + esc(word) : '') + '.</p>'
       + (pick ? '<div class="lbl">I feel like</div><div class="chips" id="k">' + ALL.map(function (x) { return '<button type="button" aria-pressed="false">' + x + '</button>'; }).join('') + '</div>' : '')
-      + '<div class="lbl">I am</div><div class="chips" id="g">' + [['woman', 'A woman'], ['man', 'A man'], ['nonbinary', 'Non-binary']].map(function (x) { return '<button type="button" data-g="' + x[0] + '" aria-pressed="' + (g === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>'
-      + '<div class="err" role="alert"></div><button class="go" id="n"' + (g && !pick ? '' : ' disabled') + '>I’m 18 or older, show me</button><p class="small">Only other adults who are looking can see you here.</p>');
-    if (folk.length) window.heraeFan($('#fan'), folk, function () { var b = $('#n'); if (!b.disabled) b.click(); else $('#g button').focus(); });
-    var can = function () { $('#n').disabled = !(g && (!pick || pick.length)); };
-    $('#g').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; g = b.dataset.g; this.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); can(); };
-    if (pick) $('#k').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var t = b.textContent, i = pick.indexOf(t); if (i < 0) pick.push(t); else pick.splice(i, 1); b.setAttribute('aria-pressed', i < 0); can(); };
-    $('#n').onclick = function () { this.disabled = true; if (pick) kinds = pick; save({ gender: g, confirm_adult: true }).then(people).catch(function (e) { fail(e); can(); }); };
+      + '<div class="err" role="alert"></div><button class="go" id="n"' + (pick ? ' disabled' : '') + '>I’m 18 or older, show me</button>');
+    if (folk.length) window.heraeFan($('#fan'), folk, function () { var b = $('#n'); if (!b.disabled) b.click(); else $('#k button').focus(); });
+    if (pick) $('#k').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var t = b.textContent, i = pick.indexOf(t); if (i < 0) pick.push(t); else pick.splice(i, 1); b.setAttribute('aria-pressed', i < 0); $('#n').disabled = !pick.length; };
+    $('#n').onclick = function () { var b = this; b.disabled = true; if (pick) kinds = pick; save({ confirm_adult: true }).then(people).catch(function (e) { fail(e); b.disabled = false; }); };
   }
 
   function people() { return api('/api/discover/first').then(function (r) { cards = r.cards || []; ready = r.ready; hasPhoto = r.hasPhoto; line = r.tagline; card(); }).catch(function (e) { if (e && e.code === 'who') who(); else { view('<div class="c"><h1>That didn’t load</h1><p>Check your connection and try again.</p><button class="go" id="a">Try again</button></div>'); $('#a').onclick = people; } }); }
@@ -48,23 +45,26 @@
     var c = cards[0]; if (!c) return nobody();
     track('card'); var titles = (c.favoriteTitles || []).concat(c.watchlist || [], c.genres || []).join(' · ') + ' · ', n = c.photoCount || 0, first = String(c.name).split(' ')[0];
     view('<article class="card' + (c.art ? ' art' : '') + '">' + (c.art ? '<img src="' + esc(c.art) + '" alt="">' : '') + '<div class="reel" aria-hidden="true"' + (c.art ? ' hidden' : '') + '>' + [0, 9, 4, 13].map(function (k) { return '<div>' + esc(titles.repeat(8).slice(k, k + 90)) + '</div>'; }).join('') + '</div>'
-      + '<div class="face" aria-hidden="true">' + esc((c.name || '?').trim()[0].toUpperCase()) + (n && !ready ? '<span>Photo opens with yours</span>' : '') + '</div>'
-      + '<div class="who"><h2>' + esc(c.name) + '</h2>' + (c.tagline ? '<p>' + esc(c.tagline) + '</p>' : '') + '<div class="why">' + (c.why || []).slice(0, 2).map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('') + (c.online ? '<span>Here now</span>' : '') + '</div></div></article>'
+      + '<div class="face" aria-hidden="true">' + esc((c.name || '?').trim()[0].toUpperCase()) + '</div>'
+      + '<div class="who"><h2>' + esc(c.name) + '</h2>' + (c.tagline ? '<p>' + esc(c.tagline) + '</p>' : '') + ((c.favoriteTitles || []).length ? '<p class="lv">Loves ' + esc(c.favoriteTitles.slice(0, 3).join(', ')) + '</p>' : '') + '<div class="why">' + (c.why || []).slice(0, 2).map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('') + (c.online ? '<span>Here now</span>' : '') + '</div></div></article>'
       + '<button class="go" id="y">Watch with ' + esc(first) + '</button><button class="go q" id="s">' + (cards.length > 1 ? 'Someone else' : 'Not this time') + '</button>');
+    if ((c.photos || []).length) window.apiImage(c.photos[0].url).then(function (u) { var a = $('.card'); if (!u || !a) return; var i = new Image(); i.alt = c.name; i.onload = function () { a.classList.add('photo1'); a.insertBefore(i, a.firstChild.nextSibling); }; i.src = u; });
     $('#s').onclick = function () { $('.card').classList.add('out'); api('/api/discover/skip', 'POST', { username: c.username }).catch(function () {}); setTimeout(function () { cards.shift(); card(); }, 230); };
     $('#y').onclick = function () { track('yes'); if (ready) ask(c, this); else intro(c, first); };
   }
 
   function intro(c, first) {
-    track('photo_ask'); var own = line || (film ? 'Up for ' + film.title : 'Up for a film tonight');
-    view('<h1>Let ' + esc(first) + ' see who’s asking</h1><p>One photo and one line. ' + (c.photoCount ? 'Theirs opens too.' : 'People say yes to a face.') + '</p>'
+    track('photo_ask'); var g = me.gender || '', own = line || (film ? 'Up for ' + film.title : 'Up for a film tonight');
+    view('<h1>Let ' + esc(first) + ' see who’s asking</h1><p>One photo and one line. Only adults on Herae who are also looking see your card.</p>'
       + '<label class="photo' + (hasPhoto ? ' has' : '') + '"><span>' + (hasPhoto ? 'Photo added' : 'Add a photo') + '</span><input type="file" accept="image/*" id="f" aria-label="Add a photo"></label>'
+      + (me.gender ? '' : '<div class="lbl">I am</div><div class="chips" id="g">' + [['woman', 'A woman'], ['man', 'A man'], ['nonbinary', 'Non-binary']].map(function (x) { return '<button type="button" data-g="' + x[0] + '" aria-pressed="false">' + x[1] + '</button>'; }).join('') + '</div>')
       + '<label class="lbl" for="l">Your line</label><input class="line" id="l" maxlength="44" value="' + esc(own.slice(0, 44)) + '"><div class="err" role="alert"></div><button class="go" id="a"' + (hasPhoto ? '' : ' disabled') + '>Watch with ' + esc(first) + '</button><button class="go q" id="b">Back</button>');
-    $('#b').onclick = card;
-    $('#f').onchange = function () { var f = this.files[0]; if (!f) return; crop(f).then(function (d) { shot = d; var p = $('.photo'); p.classList.add('has'); var i = p.querySelector('img') || p.appendChild(new Image()); i.alt = 'Your photo'; i.src = d; p.appendChild($('#f')); $('#a').disabled = false; fail({ message: ' ' }); $('.err').textContent = ''; }, function () { fail({ message: 'That picture didn’t open. Try another one.' }); }); };
+    $('#b').onclick = card; var can = function () { $('#a').disabled = !((shot || hasPhoto) && g); }; can();
+    if ($('#g')) $('#g').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; g = b.dataset.g; this.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); can(); };
+    $('#f').onchange = function () { var f = this.files[0]; if (!f) return; crop(f).then(function (d) { shot = d; var p = $('.photo'); p.classList.add('has'); var i = p.querySelector('img') || p.appendChild(new Image()); i.alt = 'Your photo'; i.src = d; p.appendChild($('#f')); $('.err').textContent = ''; can(); }, function () { fail({ message: 'That picture didn’t open. Try another one.' }); }); };
     $('#a').onclick = function () { var b = this, l = $('#l').value.trim(); if (!l) { fail({ message: 'Write one short line first.' }); $('#l').focus(); return; } b.disabled = true;
       (shot ? api('/api/photos/mine', 'POST', { image: shot, width: 1080, height: 1350 }).then(function () { shot = null; hasPhoto = true; }) : Promise.resolve())
-        .then(function () { return api('/api/profile/watch', 'PUT', { tagline: l, discoverable: true }); }).then(function () { ready = true; line = l; return ask(c, b); }).catch(function (e) { b.disabled = false; fail(e); }); };
+        .then(function () { return api('/api/profile/watch', 'PUT', { tagline: l, gender: g, discoverable: true }); }).then(function () { ready = true; line = l; return ask(c, b); }).catch(function (e) { b.disabled = false; fail(e); }); };
   }
   function crop(file) { return new Promise(function (ok, no) { var u = URL.createObjectURL(file), i = new Image(); i.onerror = no; i.onload = function () { var k = Math.max(1080 / i.width, 1350 / i.height), c = document.createElement('canvas'); c.width = 1080; c.height = 1350; var w = i.width * k, h = i.height * k;
     c.getContext('2d').drawImage(i, (1080 - w) / 2, (1350 - h) * .35, w, h); URL.revokeObjectURL(u); var q = .86, d = c.toDataURL('image/jpeg', q); while (d.length > 1.9e6 && q > .4) { q -= .12; d = c.toDataURL('image/jpeg', q); } ok(d); }; i.src = u; }); }

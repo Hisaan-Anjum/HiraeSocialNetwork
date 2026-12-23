@@ -205,7 +205,7 @@ async function loadPublic() {
     const add = j.querySelector('#pubAdd'); if (add) add.addEventListener('click', () => setTimeout(() => { location.href = `${/(^|\.)herae\.app$/.test(location.hostname) ? 'https://app.herae.app' : ''}${up}`; }, 400));
     put(j);
     if (d.meet) { const m = document.createElement('section'), go = `/signup.html?next=${encodeURIComponent(`meet.html?film=${rec.id}&from=film`)}`; m.className = 'pub-sec pub-join-sec'; put(m);   // nobody to watch it with: the real people here who'd like this one (12-23)
-      m.innerHTML = `<div class="pub-meet"><b>Nobody to watch it with?</b><p>${d.meet.n ? `${d.meet.n} people here love ${escapeHtml(d.meet.word)} too. Sign up to see who, and pick one to watch it with.` : 'Real members who are looking for someone to watch with. Sign up to see who.'}</p><div class="pub-fan"></div><a class="btn btn-primary" href="${go}">Meet them</a></div>`;
+      m.innerHTML = `<div class="pub-meet"><b>Nobody to watch it with?</b><p>${d.meet.n ? `${d.meet.n} people here love ${escapeHtml(d.meet.word)} too. Their names and photos open once you’ve signed up.` : 'Real members looking for someone to watch with. Their names and photos open once you’ve signed up.'}</p><div class="pub-fan"></div><a class="btn btn-primary" href="${go}">Meet them</a></div>`;
       const fan = () => window.heraeFan && window.heraeFan(m.querySelector('.pub-fan'), d.meet.people, () => { location.href = go; }); if (!fan()) window.addEventListener('load', fan, { once: true }); } }
   put(mountReelsRow(rec, d.clips, at));
   put(mountGroups(rec, d.groups, { signedIn: false }));
