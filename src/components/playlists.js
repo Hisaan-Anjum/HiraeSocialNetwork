@@ -10,7 +10,9 @@ import { lockScroll } from '../lib/scrollLock.js';
 const lock = icon('lock', 14);
 const globe = icon('globe', 14);
 
-export async function openSaveSheet(post, { over = false } = {}) {
+/** post: a post or a reel; { film: true }: a film, which has no Saved row (that is My watchlist). */
+export async function openSaveSheet(post, { over = false, film = false } = {}) {
+  const key = film ? 'filmId' : 'postId';
   if (!post || !post.id || document.querySelector('.pl-wrap')) return;
   const wrap = document.createElement('div'); wrap.className = `ss2-wrap pl-wrap${over ? ' is-over' : ''}`;
   wrap.innerHTML = `<div class="ss2 pl" role="dialog" aria-label="Save to"><div class="rl-grab" aria-hidden="true"></div>
@@ -27,25 +29,25 @@ export async function openSaveSheet(post, { over = false } = {}) {
   const box = wrap.querySelector('.pl-list'), note = wrap.querySelector('.ss2-note');
   const row = (k, name, on, priv, count) => `<label class="pl-row"><input type="checkbox" data-pl="${k}"${on ? ' checked' : ''}><span class="pl-box" aria-hidden="true">${icon('check', 14)}</span>
       <span class="pl-name">${escapeHtml(name)}</span><span class="pl-meta">${priv === 'public' ? globe : lock}${count != null ? ` ${count}` : ''}</span></label>`;
+  const form = wrap.querySelector('.pl-new'), add = wrap.querySelector('.pl-add');
+  add.onclick = () => { add.hidden = true; form.hidden = false; form.querySelector('input').focus(); };
   let lists = [];
-  const paint = () => { box.innerHTML = row('saved', 'Saved', !!post.saved, 'private') + lists.map((l) => row(l.id, l.name, l.has, l.privacy, l.count)).join(''); };
-  try { lists = (await window.apiRequest(`/api/playlists?post=${post.id}`)).playlists || []; paint(); }
+  const paint = () => { box.innerHTML = (film ? '' : row('saved', 'Saved', !!post.saved, 'private')) + lists.map((l) => row(l.id, l.name, l.has, l.privacy, l.count)).join(''); };
+  try { lists = (await window.apiRequest(`/api/playlists?${film ? 'film' : 'post'}=${post.id}`)).playlists || []; paint(); if (film && !lists.length) add.click(); }
   catch (e) { box.innerHTML = '<p class="ss2-none">Your playlists didn’t load. Try again.</p>'; }
   box.addEventListener('change', async (e) => {
     const c = e.target.closest('[data-pl]'); if (!c) return; const on = c.checked; const k = c.dataset.pl; c.disabled = true;
     try {
       if (k === 'saved') { const r = await window.apiRequest(`/api/posts/${post.id}/save`, { method: 'POST' }); post.saved = !!r.saved; c.checked = post.saved; }
-      else if (on) await window.apiRequest(`/api/playlists/${k}/items`, { method: 'POST', body: JSON.stringify({ postId: post.id }) });
-      else await window.apiRequest(`/api/playlists/${k}/items/${post.id}`, { method: 'DELETE' });
+      else if (on) await window.apiRequest(`/api/playlists/${k}/items`, { method: 'POST', body: JSON.stringify({ [key]: post.id }) });
+      else await window.apiRequest(`/api/playlists/${k}/${film ? 'films' : 'items'}/${post.id}`, { method: 'DELETE' });
       const l = lists.find((x) => String(x.id) === k); if (l) { l.has = on; l.count += on ? 1 : -1; }
       note.textContent = c.checked ? `Saved to ${k === 'saved' ? 'Saved' : l.name}` : `Removed from ${k === 'saved' ? 'Saved' : l.name}`;
     } catch (x) { c.checked = !on; note.textContent = x.message || 'That didn’t save. Try again.'; }
     c.disabled = false;
   });
-  const form = wrap.querySelector('.pl-new'), add = wrap.querySelector('.pl-add');
-  add.onclick = () => { add.hidden = true; form.hidden = false; form.querySelector('input').focus(); };
   form.addEventListener('submit', async (e) => { e.preventDefault(); const name = form.querySelector('input').value.trim(); if (!name) return;
-    try { const r = await window.apiRequest('/api/playlists', { method: 'POST', body: JSON.stringify({ name, privacy: form.querySelector('select').value, postId: post.id }) });
+    try { const r = await window.apiRequest('/api/playlists', { method: 'POST', body: JSON.stringify({ name, privacy: form.querySelector('select').value, [key]: post.id }) });
       lists.unshift(r.playlist); paint(); form.hidden = true; add.hidden = false; form.querySelector('input').value = ''; note.textContent = `Saved to ${r.playlist.name}`; }
     catch (x) { note.textContent = x.message || 'That didn’t work. Try again.'; } });
   wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.closest('.ss2-x')) close(); });

@@ -181,8 +181,8 @@ async function loadPublic() {
   const right = document.querySelector('.topbar-right');
   if (right) right.innerHTML = `<a class="btn btn-ghost" href="/login.html?next=${back}">Log in</a><a class="btn btn-primary" href="/signup.html?next=${encodeURIComponent(`${here}&do=together`)}">Sign up free</a>`;
   const brand = document.querySelector('.brand-link'); if (brand) { brand.setAttribute('href', '/'); const img = brand.querySelector('img'); if (img) img.src = '/herae-logo.svg'; }   // the dark wordmark: the top bar is light
-  const actionsHtml = `<div class="movie-modal-actions"><a class="btn btn-primary" href="${here}&do=add">${icon('heart', 17)} Add to…</a><a class="btn btn-pick" href="/find.html?like=${rec.id}&from=film">${icon('sparkle', 17)} Find one like this</a>
-    ${(rec.watchLinks || []).length ? `<a class="btn btn-ghost" href="#where">${icon('play', 16)} Find it on…</a>` : ''}</div>`;
+  const actionsHtml = `<div class="movie-modal-actions"><a class="btn btn-primary" href="${here}&do=add">${icon('heart', 17)} Add to…</a><a class="btn btn-pick" href="/find.html?like=${rec.id}&from=film">${icon('sparkle', 17)} Similar film</a>
+    ${(rec.watchLinks || []).length ? `<a class="btn btn-ghost" href="#where">${icon('play', 16)} Where it’s on</a>` : ''}</div>`;
   if (touched) contentEl.classList.add('film-in');   // taking over from the server's first page: a fade, not a jump
   contentEl.innerHTML = renderMovieDetail({ ...rec, gallery: rec.gallery || [] }, { similar: [], actionsHtml });
   const add = (html, cls) => { const sec = document.createElement('section'); sec.className = cls || ''; sec.innerHTML = html; contentEl.appendChild(sec); return sec; };
@@ -257,7 +257,7 @@ async function loadPublic() {
     return `<a class="wp-chip${l.available === false ? ' wp-off' : ''}" href="${escapeHtml(l.url)}" target="_blank" rel="noopener nofollow" style="--wp-bg:${b.color};--wp-fg:${b.fg}"><span class="wp-chip-name">${brandMark(l, 20)}${escapeHtml(b.name)}</span>${l.available === true ? '<small>Streams in your country</small>' : l.available === false ? '<small>Not in your country</small>' : ''}</a>`; }).join('')}</div>`, 'pub-sec');
   mountReviewsJump();   // the same "Reviews ↓" as signed in
   // someone arriving starts at the trailer, every time (founder 12-17); they can scroll up to the header
-  const focusOn = trSec || document.getElementById('film-reels') || rv;
+  const focusOn = trSec || document.getElementById('film-reels');   // neither: the header, never an empty review box
   if (focusOn && !touched && !/^#(reviews|film-groups)$/.test(location.hash)) { history.scrollRestoration = 'manual';
     const go = () => { const top = document.querySelector('.topbar, header'); const off = top ? top.getBoundingClientRect().height : 0;
       window.scrollTo({ top: Math.max(0, focusOn.getBoundingClientRect().top + scrollY - off - 8), behavior: 'instant' }); };
@@ -338,11 +338,11 @@ function mountSimilar(id, first, next) {
 
 // The floating "Reviews ↓" button: shown until the reviews are on screen, one tap scrolls to them.
 function mountReviewsJump() {
-  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'reviews-jump'; btn.innerHTML = `${icon('star', 16)} Reviews <span aria-hidden="true">↓</span>`;
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'reviews-jump'; btn.hidden = true; btn.innerHTML = `${icon('star', 16)} Reviews <span aria-hidden="true">↓</span>`;
   btn.addEventListener('click', () => document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   document.body.appendChild(btn);
   const watch = () => { const r = document.getElementById('reviews'); if (!r) return setTimeout(watch, 300);
-    if ('IntersectionObserver' in window) new IntersectionObserver((es) => { btn.hidden = es.some((e) => e.isIntersecting); }).observe(r); };
+    if ('IntersectionObserver' in window) { const on = new Map(), io = new IntersectionObserver((es) => { es.forEach((e) => on.set(e.target, e.isIntersecting)); btn.hidden = [...on.values()].some(Boolean); }, { rootMargin: '-120px 0px 0px' }); io.observe(r); const hero = contentEl.querySelector('.movie-hero'); if (hero) io.observe(hero); } };   // not over the header's own buttons either (12-24)
   watch();
 }
 
@@ -368,9 +368,9 @@ async function load() {
     const actionsHtml = `
       <div class="movie-modal-actions">
         <button class="btn btn-primary" id="movieWatchTogether">${icon('play', 17)} Watch it together</button>
-        <a class="btn btn-pick" href="find.html?like=${rec.id}&from=film">${icon('sparkle', 17)} Find one like this</a>
+        <a class="btn btn-pick" href="find.html?like=${rec.id}&from=film">${icon('sparkle', 17)} Similar film</a>
         <button class="btn btn-ghost" id="movieAddWatchlist">${icon('heart', 17)} Add to…</button>
-        ${(rec.watchLinks || []).length ? `<button class="btn btn-ghost" id="movieFindOn">${icon('play', 16)} Find it on…</button>` : ''}
+        ${(rec.watchLinks || []).length ? `<button class="btn btn-ghost" id="movieFindOn">${icon('play', 16)} Where it’s on</button>` : ''}
         <span class="movie-modal-msg" id="movieActionMsg"></span>
       </div>`;
     contentEl.innerHTML = renderMovieDetail(rec, { similar: [], actionsHtml });   // recommendations and reviews are mounted below

@@ -559,19 +559,20 @@
     window.addEventListener('hashchange', route);
 
     // ── Discover ──
+    let more = false; let coming = null; const dealtTo = new Set();   // nobody comes round twice; the next ones are fetched before these run out (founder 12-24)
     let deck = []; let likedYou = 0; let widen = 0;   // how many in this deck already said yes to me (a count, never who)
     // #discover/<username>: a "new people" email about this person — their card comes first (if they're still in my deck).
     let emailOpenSent = false;
     // kind: which email brought them — like / match (sent the moment it happened) or the daily digest (alerts plan A4).
     function emailOpen(named) {
       if (emailOpenSent || !/[?&](utm_medium|from)=buddies\b/.test(location.search)) return;
-      emailOpenSent = true; trackEvent('buddies_email_open', { named, kind: (location.search.match(/[?&]kind=(like|match|message|hi)\b/) || [])[1] || 'digest' });
+      emailOpenSent = true; trackEvent('buddies_email_open', { named, kind: (location.search.match(/[?&]kind=(like|match|message|hi|alert)\b/) || [])[1] || 'digest' });
     }
     emailOpen(!location.hash.startsWith('#discover'));   // every email counts, whichever tab it opens (12-24: message emails land in Chats)
     async function renderDiscover(first) {
       const v = $('v-discover'); v.innerHTML = ''; v.append(el('div', { class: 'h-skeleton', style: 'height:360px', 'aria-hidden': 'true' }));
       let r; try { r = await apiRequest('/api/discover/deck' + (first ? `?first=${encodeURIComponent(first)}` : '')); } catch (e) { v.innerHTML = ''; v.append(el('p', { class: 'h-empty' }, e.message || 'Could not load.')); return; }
-      deck = r.cards; likedYou = r.likedYou || 0; widen = r.widen || 0; v.innerHTML = '';
+      deck = r.cards; more = !!r.more; dealtTo.clear(); likedYou = r.likedYou || 0; widen = r.widen || 0; v.innerHTML = '';
       // First visit: a tutorial card leads the deck (founder 10-23: "the tutorial card should just be the tutorial") —
       // swiping or tapping it only dismisses it; it is never a person.
       let coached = true; try { coached = !!localStorage.getItem('hz_swipe_coach'); } catch (e) { /* storage blocked: no tutorial */ }
@@ -615,7 +616,15 @@
       }
       showCard();
     }
+    function ahead() {
+      if (!more || coming || deck.length > 4) return coming;
+      deck.forEach((c) => dealtTo.add(c.username));
+      coming = apiRequest(`/api/discover/deck?seen=${[...dealtTo].slice(-200).map(encodeURIComponent).join(',')}`).then((r) => { coming = null; const n = r.cards.filter((c) => !dealtTo.has(c.username)); more = !!r.more && n.length > 0; deck.push(...n); return true; }).catch(() => { coming = null; return false; });
+      return coming;
+    }
     function showCard() {
+      if (deck[0]) dealtTo.add(deck[0].username); const load = ahead();
+      if (!deck[0] && load) { $('v-discover').innerHTML = ''; $('v-discover').append(el('div', { class: 'h-skeleton', style: 'height:360px', 'aria-hidden': 'true' })); load.then((ok) => { if (!ok && !deck.length) more = false; showCard(); }); return; }
       const v = $('v-discover'); v.innerHTML = ''; document.body.classList.remove('on-deck');
       const c = deck[0];
       if (!c) {
@@ -625,7 +634,7 @@
         const widenBtn = widen > 0 ? el('button', { type: 'button', class: 'hb hb-secondary', onclick: async () => {
           try { await apiRequest('/api/profile/watch', { method: 'PUT', body: JSON.stringify({ discovery_scope: 'everyone' }) }); toast('Showing everyone now. Change it any time in your profile.'); renderDiscover(); }
           catch (e) { toast(e.message || 'Could not change it.'); } } }, `Show me ${widen} more ${widen === 1 ? 'person' : 'people'}`) : null;
-        const hero = el('div', { class: 'dz-empty-hero' });
+        const hero = el('div', { class: 'dz-empty-hero' }); apiRequest('/api/discover/alert', { method: 'POST', body: '{}' }).catch(() => {});   // the promise below is kept by people-alerts.js: bell, browser, app and email
         const fine = el('p', { class: 'muted dz-empty-fine' }, 'Our emails sometimes land in Gmail’s Promotions tab. Move one to Primary and you’ll see the rest.');
         const partyLink = el('a', { href: '#parties', class: 'dz-empty-link' }, 'Join a watch party');
         const fallback = () => { hero.textContent = ''; if (!widenBtn) partyLink.hidden = true; hero.append(widenBtn || el('a', { class: 'hb hb-primary dz-empty-cta', href: '#parties' }, 'Find a watch party')); };
@@ -646,8 +655,8 @@
         const partySlot = el('div'); deckParties().then((c) => { if (c) partySlot.append(c); });
         const link = (href, text) => el('a', { href, class: 'dz-empty-link' }, text);
         v.append(el('div', { class: 'h-empty h-stack dz-empty' },
-          el('h2', {}, 'You’re in.'),
-          el('p', { class: 'dz-empty-lede' }, 'We’ll ping you the moment someone who loves your films joins.'),
+          el('h2', {}, 'You’ve met everyone for now'),
+          el('p', { class: 'dz-empty-lede' }, 'We’ll tell you the moment someone who likes what you like joins. One tap opens their card.'),
           hero, partySlot,
           el('div', { class: 'dz-empty-wait' }, el('span', { class: 'muted' }, 'While you wait'),
             el('div', { class: 'dz-empty-links' }, partyLink, link('contacts.html', 'Invite someone you know'), link('watch-profile.html', 'Add films to your profile'))),
@@ -690,7 +699,7 @@
     function cardEl(c, behind) {
       if (c.tutorial) return tutorialCard(behind);
       const why = c.why || [];
-      const badges = why.slice(0, 1).map((w, i) => el('span', { class: `d-badge${i ? '' : ' hot'}` }, svgEl(/^You both love/.test(w) ? ICON.film : ICON.spark), w));
+      const badges = (why.length || !c.wide ? why : ['We looked further: closest to you']).slice(0, 1).map((w, i) => el('span', { class: `d-badge${i ? '' : ' hot'}` }, svgEl(/^You both love/.test(w) ? ICON.film : ICON.spark), w));
       const hidden = (c.photoCount || 0) - (c.photos || []).length;
       const prem = c.premium ? ' premium' : '';   // founder 10-24: premium members' cards look premium
       const card = el('article', behind ? { class: `d-card behind${prem}`, 'aria-hidden': 'true' } : { class: `d-card enter${prem}`, tabindex: '0', 'aria-label': `${c.name}${c.premium ? ', Herae Premium' : ''}. ${why.join('. ')}` },

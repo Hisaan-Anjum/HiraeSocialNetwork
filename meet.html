@@ -26,6 +26,7 @@
   .go:active { transform: scale(.98); } .go:disabled { opacity: .45; box-shadow: none; cursor: default; } .go.q { background: #fff; color: var(--ink); border: 1.5px solid var(--line); box-shadow: none; margin-top: 10px; }
   :focus-visible { outline: 3px solid rgba(214,31,105,.45); outline-offset: 2px; }
   .card { position: relative; border-radius: 28px; overflow: hidden; color: #fff; background: linear-gradient(165deg, #3b1230 0%, #7c1445 52%, #D61F69 100%); aspect-ratio: 4/5; max-height: 56dvh; box-shadow: 0 26px 60px -14px rgba(122,20,69,.5); margin: 0 0 18px; display: flex; flex-direction: column; justify-content: flex-end; }
+  .prev { position: absolute; left: 14px; top: 24px; z-index: 6; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(18, 8, 16, .6); color: #fff; display: grid; place-items: center; cursor: pointer; } .prev svg { width: 22px; height: 22px; } .wide { margin: 0 6px 12px; text-align: center; font-size: 14px; font-weight: 600; line-height: 1.4; color: #a5134c; }
   .card.out { transition: transform .26s, opacity .26s; transform: translateX(-60%) rotate(-8deg); opacity: 0; }
   .card .pa-films { top: 5%; height: 31%; } .card .pa-films img { margin-left: calc(-31cqh / 3); } .card .pa:not(.pa-bare) .pa-face { top: 34%; width: 20cqh; height: 20cqh; margin: -10cqh 0 0 -10cqh; font-size: 10cqh; } .card .pa-bare .pa-face { top: 27%; width: 30cqh; height: 30cqh; margin: -15cqh 0 0 -15cqh; font-size: 14cqh; }
   .who .lv { font-size: 14.5px; margin-top: -6px; }

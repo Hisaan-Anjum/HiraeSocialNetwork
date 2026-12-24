@@ -2,6 +2,7 @@
 //   ❤️ a shared watchlist  → then who (or straight in, when you're already on that person's page)
 //   💬 suggest it in a chat → then which chat; it arrives there as a watch suggestion card
 //   📌 my watchlist        → your own list (the watch profile's watchlist, which also feeds matching)
+//   ▶ a playlist           → your own named lists (founder 12-25), new one in the same sheet
 // Chat's own suggest form never opens this: it already IS a suggestion.
 'use strict';
 
@@ -9,6 +10,7 @@ import { icon } from '../lib/icons.js';
 import { escapeHtml } from '../lib/util.js';
 import { lockScroll } from '../lib/scrollLock.js';
 import { openPickContact } from './pickContact.js';
+import { openSaveSheet } from '../components/playlists.js';
 
 const { apiRequest } = window;
 const MY_LIST_MAX = 100;   // watch-profile.js LIST_FIELDS.watchlist
@@ -41,12 +43,15 @@ export function openAddTo({ movie, sharedWith = null, onShared = null, onDone = 
 
   function menu() {
     body.innerHTML = `
+      <button class="at-opt" data-opt="mine"><span class="at-e" aria-hidden="true">${icon('bookmark', 20)}</span>
+        <span><strong>My watchlist</strong><small>Just for you, and it helps your matches</small></span></button>
+      <button class="at-opt" data-opt="list"><span class="at-e" aria-hidden="true">${icon('film', 20)}</span>
+        <span><strong>A playlist</strong><small>Yours, or make a new one</small></span></button>
       <button class="at-opt" data-opt="shared"><span class="at-e" aria-hidden="true">${icon('heart', 20)}</span>
         <span><strong>Shared watchlist</strong><small>${sharedWith ? `With ${escapeHtml(sharedWith)}` : 'Pick who it’s with'}</small></span></button>
       <button class="at-opt" data-opt="suggest"><span class="at-e" aria-hidden="true">${icon('chat', 20)}</span>
-        <span><strong>Suggest it in a chat</strong><small>Send it as a “watch this?” card</small></span></button>
-      <button class="at-opt" data-opt="mine"><span class="at-e" aria-hidden="true">${icon('bookmark', 20)}</span>
-        <span><strong>My watchlist</strong><small>Just for you — and it helps your matches</small></span></button>`;
+        <span><strong>Suggest it in a chat</strong><small>Send it as a “watch this?” card</small></span></button>`;
+    body.querySelector('[data-opt="list"]').onclick = () => { close(); openSaveSheet(movie, { over: true, film: true }); };
     body.querySelector('[data-opt="shared"]').onclick = shared;
     body.querySelector('[data-opt="suggest"]').onclick = suggest;
     body.querySelector('[data-opt="mine"]').onclick = mine;
@@ -70,7 +75,7 @@ export function openAddTo({ movie, sharedWith = null, onShared = null, onDone = 
     try { chats = ((await apiRequest('/api/chats')).conversations || []).filter((c) => c.canSend); }
     catch (e) { say(escapeHtml(e.message || 'Could not load your chats.')); return; }
     if (!chats.length) {
-      say('No chats yet. Match with someone in <a href="social.html#discover">Discover</a>, or add your person, and suggest it there.');
+      say('No chats yet. Match with someone in <a href="social.html#discover">New people</a>, or add your person, and suggest it there.');
       return;
     }
     body.innerHTML = `<p class="at-hint">Who should get it?</p>${chats.map((c, i) => `

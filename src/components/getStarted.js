@@ -61,9 +61,9 @@ function step(n, done, title, body) {
 const WANTS_LINK = /[?&]do=invite\b/.test(location.search);
 export function getStartedShows() { try { return WANTS_LINK || localStorage.getItem(HIDE_KEY) !== '1'; } catch (e) { return true; } }
 
-export async function mountGetStarted(el) {
+export async function mountGetStarted(el, asked = false) {   // asked: they tapped "Start a night", so it shows even if they hid it once
   if (!el) return;
-  if (!getStartedShows()) return;
+  if (!asked && !getStartedShows()) return;
 
   const [hasExtension, invite] = await Promise.all([
     detectExtension(),

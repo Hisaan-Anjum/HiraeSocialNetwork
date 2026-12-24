@@ -78,7 +78,7 @@ const reportWatch = (w) => { if (!w || !w.id || !window.apiRequest || w.max < 30
 const signedOut = () => !(window.getAuth && window.getAuth());
 const joinHref = (next) => `/signup.html?next=${encodeURIComponent(next)}`;
 /** The film picker from any reel (founder 12-24): a film like this one, or one for tonight when the reel has no film. */
-const findLike = (f) => { const id = Number(f && f.id) || 0; return `<a class="rl-act rl-find" href="/find.html?${id ? `like=${id}&` : 'go=1&'}from=reel" aria-label="${id ? `Find a film like ${escapeHtml(f.title || 'this')}` : 'Find a film'}"><span class="rl-ico">${icon('sparkle', 24)}</span><span class="rl-n">${id ? 'Like this' : 'Find one'}</span></a>`; };
+const findLike = (f) => { const id = Number(f && f.id) || 0; return `<a class="rl-act rl-find" href="/find.html?${id ? `like=${id}&` : ''}from=reel" aria-label="${id ? `Find a film like ${escapeHtml(f.title || 'this')}` : 'Find a film'}"><span class="rl-ico">${icon('sparkle', 24)}</span><span class="rl-n">${id ? 'Like this' : 'Find one'}</span></a>`; };
 
 export function openReels(start = null, key = null, { list: only = null, at: moment = 0, moment: night = null, onClose = null, trailers = null, title = null } = {}) {   // trailers: a film page's trailer scroll [{ id, film }] (12-17)   // night: a video moment to start at (its viewer, tapped again); onClose: what to put back
   let startAt = Number(moment) > 0 ? Number(moment) : 0;   // full screen from a post: its moment

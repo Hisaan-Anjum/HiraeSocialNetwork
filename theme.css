@@ -205,10 +205,7 @@ body, body.h2 { background: radial-gradient(1000px 520px at 80% -10%, rgba(184, 
 .movie-modal-actions { flex-wrap: wrap; }
 @media (max-width: 600px) {
   .movie-hero { padding: 40px 16px 24px !important; }
-  .movie-hero-inner { gap: 16px !important; align-items: flex-end; }
-  .movie-poster { width: 104px !important; }
   .movie-title { font-size: 22px !important; line-height: 1.2; }
-  .movie-modal-actions .btn { flex: 1 1 auto; min-width: 0; }
 }
 /* "Recommended together" flag sits on artwork: a dark glass pill with white text in both themes. */
 .recommendation-card-flag { background: rgba(15, 15, 22, .72) !important; color: #FFFFFF !important; backdrop-filter: blur(6px); }
@@ -233,7 +230,7 @@ main > h2, .ms-block-head h2, .section-title, .chats-title, .h2 h2 { font-family
 /* Surfaces that sit on film or photo stay dark in both themes, so their quiet buttons do too. */
 .ms-player, .hero-card, .movie-hero { --btn-quiet-bg: rgba(255, 255, 255, .1); --btn-quiet-line: rgba(255, 255, 255, .24); --btn-quiet-hover: rgba(255, 255, 255, .16); --btn-quiet-shadow: none; }
 :root:not([data-theme="dark"]) ::selection { background: rgba(180, 35, 90, .2); }
-:root:not([data-theme="dark"]) :focus-visible { outline-color: var(--trust); }
+:root:not([data-theme="dark"]) :focus-visible { outline-color: var(--h-brand, #d61f69); }
 
 /* ── Brand 2026-11-11, light: the app's banners, chips and actions in the warm palette (one colour each, no sheen). ── */
 :root:not([data-theme="dark"]) .an-connect:not(.an-push) { background: #FDECF3 !important; color: var(--ink); border-bottom: 1px solid rgba(214, 31, 105, .12); }

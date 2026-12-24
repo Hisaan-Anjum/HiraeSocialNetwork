@@ -12,11 +12,13 @@ import { lockScroll } from '../lib/scrollLock.js';
 
 const { getRecommendationById } = window;
 
+// Wikidata's "science fiction film, thriller film, …" in people's words, three at most: a header is read in a glance (founder 12-24)
+export function kindWords(genres) { const l = (genres || []).map((g) => String(g).replace(/\s*(film|movie|television series|tv series|series)s?$/i, '').replace(/^science[ -]fiction$/i, 'sci-fi').trim()).filter(Boolean).map((g) => g[0].toUpperCase() + g.slice(1)); return [...new Set(l)].slice(0, 3); }
 export function movieMetaLine(rec) {
   const bits = [];
   if (rec.releaseYear) bits.push(rec.releaseYear);
   if (rec.runtimeMinutes) bits.push(formatDuration(rec.runtimeMinutes));
-  if (rec.genres.length) bits.push(rec.genres.join(', '));
+  const kinds = kindWords(rec.genres); if (kinds.length) bits.push(kinds.join(', '));
   return bits.join(' · ');
 }
 
@@ -68,16 +70,16 @@ export function renderMovieDetail(rec, { similar = [], actionsHtml = '', inModal
     <div class="carousel-item"><img src="${url}" alt="${escapeHtml(rec.title)} gallery image" class="movie-gallery-img" loading="lazy"></div>
   `);
   return `
-    <div class="movie-hero" style="${bg ? `background-image: linear-gradient(180deg, rgba(22, 18, 26,0.1) 0%, rgba(22, 18, 26,0.65) 60%, var(--bg-0) 100%), url('${bg}')` : ''}">
+    <div class="movie-hero" style="${bg ? `background-image: linear-gradient(180deg, rgba(20, 10, 17, .5) 0%, rgba(20, 10, 17, .82) 55%, #140a11 100%), url('${bg}')` : ''}">
       <div class="movie-hero-inner">
         ${rec.posterUrl ? `<img src="${rec.posterUrl}" alt="${escapeHtml(rec.title)} poster" class="movie-poster">` : ''}
         <div class="movie-hero-info">
           ${inModal ? `<div class="movie-title">${escapeHtml(rec.title)}</div>` : `<h1 class="movie-title">${escapeHtml(rec.title)}</h1>`}
           <div class="movie-meta">${escapeHtml(movieMetaLine(rec))}</div>
-          ${rec.rating ? `<div class="movie-rating">${icon('star', 15)} ${rec.rating.toFixed(1)} / 10</div>` : ''}
+          ${rec.rating ? `<div class="movie-rating">${icon('star', 17)}<b>${rec.rating.toFixed(1)}</b><span>/10</span></div>` : ''}
           <div class="region-off" data-region ${rec.availableHere === false ? '' : 'hidden'}>Not available in your region</div>
-          ${actionsHtml}
         </div>
+        ${actionsHtml}
       </div>
     </div>
 

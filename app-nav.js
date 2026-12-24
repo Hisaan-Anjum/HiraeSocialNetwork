@@ -201,7 +201,7 @@
   .an-menu { position: absolute; right: max(16px, calc((100vw - 1120px) / 2)); top: 56px; min-width: 220px; padding: 6px; border-radius: 14px; background: var(--menu-bg, #111827); border: 1px solid var(--menu-line, #334155);
     box-shadow: 0 18px 48px rgba(12, 10, 14, .35); list-style: none; margin: 0; z-index: 60; }
   .an-menu .an-who { padding: 10px 12px 8px; color: var(--menu-ink-2, #94A3B8); font-size: 12.5px; border-bottom: 1px solid var(--menu-line, #1E293B); margin-bottom: 4px; } .an-menu .an-who b { display: block; color: var(--menu-ink, #F8FAFC); font-size: 14px; }
-  .an-menu a, .an-menu button { display: block; width: 100%; text-align: left; padding: 10px 12px; border-radius: 9px; color: var(--menu-ink, #E2E8F0); font: 500 14px var(--font-sans, system-ui); text-decoration: none; background: none; border: 0; cursor: pointer; }
+  .an-menu a, .an-menu button { display: block; box-sizing: border-box; width: 100%; text-align: left; padding: 10px 12px; border-radius: 9px; color: var(--menu-ink, #E2E8F0); font: 500 14px var(--font-sans, system-ui); text-decoration: none; background: none; border: 0; cursor: pointer; }
   .an-menu a:hover, .an-menu button:hover, .an-menu a:focus-visible, .an-menu button:focus-visible { background: var(--menu-hover, #1E293B); outline: none; }
   .an-badge { position: absolute; top: 4px; right: 4px; min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px; background: var(--xec4899, #D61F69); color: #fff; font: 700 11px/17px var(--font-sans, system-ui); text-align: center; }
   .an-bell .an-badge { top: 3px; right: 1px; min-width: 16px; height: 16px; padding: 0 4px; font: 600 10px/16px var(--font-sans, system-ui); box-shadow: 0 0 0 2px var(--page-bg, #0B0B0F); }
@@ -336,6 +336,7 @@
       if (menu) return close();
       menu = document.createElement('ul'); menu.className = 'an-menu'; menu.setAttribute('role', 'menu');
       menu.innerHTML = `<li class="an-who" role="none"><b></b>Signed in</li>
+        <li role="none"><a role="menuitem" href="memories.html?do=night"><b>Start a night</b></a></li>
         <li role="none"><a role="menuitem" href="user.html?u=${encodeURIComponent(me)}">Your page</a></li>
         <li role="none"><a role="menuitem" href="watch-profile.html">Watch profile &amp; privacy</a></li>
         <li role="none"><a role="menuitem" href="billing.html">Plan &amp; billing</a></li>
@@ -607,7 +608,7 @@
     // The film they came for opens (12-02: 3 sign-ups in 14 d opened a film, were sent to profile step 1 instead — one 3 times
     // in 2 minutes — and none got past it or had a night); the next step stays in the bar on the film's page.
     // So does the post, group or person they signed up from (12-23: a like from a public post ended on profile step 1).
-    const filmPage = ['movie.html', 'post.html', 'groups.html', 'pages.html', 'user.html'].includes(page) || /[?&]do=invite\b/.test(location.search);   // or the invite steps the desktop notice promised (12-22)
+    const filmPage = ['movie.html', 'post.html', 'groups.html', 'pages.html', 'user.html'].includes(page) || /[?&]do=(invite|night)\b/.test(location.search);   // or the invite steps the desktop notice promised (12-22)
     // Already chose (sign-up, the install guide, this site's choice screen — founder 10-24: never ask twice): "meet
     // someone new" goes straight to the profile steps, or Discover's one-tap switch for a saved profile; no choice screen.
     const onDiscover = page === 'social.html';

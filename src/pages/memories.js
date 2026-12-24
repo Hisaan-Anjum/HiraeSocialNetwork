@@ -165,16 +165,16 @@ async function loadMyPanel() {
     if (!el.dataset.avView) { el.dataset.avView = '1'; wireAvatarViewer(el); }
     celebrate(p);   // a level reached or a badge earned since the last visit
     mountAvatarControls(document.getElementById('feedAvatarWrap'), p.avatarUrl, () => {});
-    mountTonight(el).catch(() => {});
+    // the night first, above the film picker: it is what Herae is for (founder 12-24)
+    const steps = () => mountGetStarted(document.getElementById('getStarted'), true);
+    mountTonight(document.getElementById('nightSpot') || el, steps).catch(() => null).then((who) => { if (p.counts.sessions === 0 && (who !== 'alone' || /[?&]do=invite\b/.test(location.search))) mountGetStarted(document.getElementById('getStarted')); });
     // "Paste a movie link → watch together" (watchLink.js) for anyone with a partner connected.
     mountWatchLink(el.querySelector('header') || el.firstElementChild, { inviteBox: !(p.counts.sessions === 0 && getStartedShows()) }).catch(() => {});
     // Binge-moat B5: a milestone night ("Night 10 with Sam 💜 — …") or "A year ago tonight", once each, in the app only.
     mountHighlights(el.querySelector('header') || el.firstElementChild);
-    // A brand-new account has nothing to remember yet; tell it how to get there.
-    if (p.counts.sessions === 0) mountGetStarted(document.getElementById('getStarted'));
     // New accounts: one tap on where they heard about Herae (signup can't see the link that brought them).
-    // Below the first-night steps, never above them: the invite is the thing that matters on day one.
-    mountFoundVia((p.counts.sessions === 0 && document.getElementById('getStarted')) || el.querySelector('header') || el.firstElementChild, p.joinedAt);
+    // Below their header: the night comes first on day one.
+    mountFoundVia(el.querySelector('header') || el.firstElementChild, p.joinedAt);
     // ?plan=1 — from the "movie night #2?" email (server/src/night-plans.js): plan with the person they last watched with.
     if (new URLSearchParams(location.search).get('plan') === '1' && window.getSessionsMine) {
       window.getSessionsMine().then((r) => {
@@ -217,8 +217,8 @@ async function mountHighlights(after) {
 (function mountPick() {
   const el = document.getElementById('pickHome'); if (!el) return;
   const MOODS = [['comedy', 'Something funny'], ['horror', 'Scary'], ['romance', 'Romantic'], ['thriller', 'Tense'], ['action', 'Action'], ['scifi', 'Sci-fi'], ['drama', 'Drama'], ['animation', 'Animated']];
-  el.innerHTML = `<div class="pick-home-in"><h2>What are we watching tonight?</h2><p>One tap, one film that fits you, and where it’s on.</p><a class="pick-home-go" href="find.html?go=1&from=home">${icon('sparkle', 20)} Pick a film for me</a></div>
-    <a class="pick-home-fan" href="find.html?go=1&from=home" tabindex="-1" aria-hidden="true"></a>
+  el.innerHTML = `<div class="pick-home-in"><h2>What are we watching tonight?</h2><p>By vibe, something like a film you love, or let us pick.</p><a class="pick-home-go" href="find.html?from=home">${icon('sparkle', 20)} Find tonight’s film</a></div>
+    <a class="pick-home-fan" href="find.html?from=home" tabindex="-1" aria-hidden="true"></a>
     <div class="pick-home-moods">${MOODS.map(([k, t]) => `<a href="find.html?genre=${k}&from=home">${t}</a>`).join('')}<a href="find.html?tab=films&from=home">Films I love</a></div>`;
   fetch('/api/public/finder/start').then((r) => (r.ok ? r.json() : null)).then((d) => { const fan = el.querySelector('.pick-home-fan'); if (d && d.films && d.films.length > 2) fan.innerHTML = d.films.slice(0, 3).map((x) => `<img src="${escapeHtml(x.poster)}" alt="">`).join(''); }).catch(() => { /* the words are enough */ });
 }());
