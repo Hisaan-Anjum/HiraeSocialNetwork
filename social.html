@@ -196,10 +196,12 @@
     background: linear-gradient(#16121A, #16121A) padding-box, linear-gradient(135deg, var(--x6366f1, #D61F69), var(--xa78bfa, #D61F69) 52%, var(--xec4899, #D61F69)) border-box; border: 3px solid transparent; }
   .mx-h { font: 700 13px var(--h-font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--h-text-3); margin: 14px 0 10px; }
   /* chat — a messenger: compact header, bubbles, one slim composer row */
-  .c-view { display: flex; flex-direction: column; min-height: calc(100dvh - 140px); }
+  .c-view { display: flex; flex-direction: column; min-height: calc(100dvh - 140px - var(--push-h, 0px)); }
   .c-head { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: var(--h-3); padding: var(--h-2) 0; background: var(--h-bg); border-bottom: 1px solid var(--h-line); }
   .c-head .c-back { width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 50%; font-size: 20px; }
-  .c-nw { white-space: nowrap; padding: 0 10px; }
+  .c-nw { white-space: nowrap; }
+  /* when to watch: Now across, the two evenings under it, all three plainly buttons (founder 12-25: nothing ugly) */
+  #dlgActions:has(.c-nw) { display: flex; flex-wrap: wrap; gap: 10px; } #dlgActions:has(.c-nw) .hb { flex: 1 1 calc(50% - 5px); padding: 0 8px; } #dlgActions .c-nw { background: var(--h-bg); border: 1px solid var(--h-line); color: var(--h-text); } #dlgActions:has(.c-nw) .hb-primary { order: -1; flex-basis: 100%; }
   .c-head .c-watch { margin-left: auto; min-height: 40px; padding: 0 18px; }
   .c-head .h-avatar { width: 40px; height: 40px; font-size: 16px; }
   .c-who { flex: 1; min-width: 0; } .c-who b { display: block; font-size: var(--h-size-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -273,7 +275,7 @@
   .c-ico:disabled { opacity: .45; cursor: default; }
   .c-ico svg { width: 20px; height: 20px; }
   /* inside a conversation on a phone the bottom tabs give their space to the chat */
-  @media (max-width: 640px) { body.in-thread .s-tabs { display: none; } body.in-thread .c-view { min-height: calc(100dvh - 72px); } }
+  @media (max-width: 640px) { body.in-thread .s-tabs { display: none; } body.in-thread .c-view { min-height: calc(100dvh - 72px - var(--push-h, 0px)); } }
   @media (min-width: 641px) { body.in-thread .s-tabs { position: static; } }   /* laptop: in a chat the tabs scroll away; stuck, the chat's own header sat over them (founder 12-17) */
   .row-main { flex: 1; min-width: 0; }
   .row-main strong { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1171,7 +1173,7 @@
         // its known streaming links first, then the usual services' search pages. Editing the title brings the box back.
         let picked = null;
         const where = el('fieldset', { style: 'border:0;padding:0;margin:0' }); where.hidden = true;
-        const linkBox = el('div', { class: 'h-stack' });
+        const linkBox = el('details', { class: 'sg-more' });
         const setPick = (m) => {
           picked = m || null; where.innerHTML = ''; where.hidden = !picked; linkBox.hidden = !!picked;
           if (!picked) return;
@@ -1186,7 +1188,7 @@
         heraeTypeahead(t, (q) => apiRequest(`/api/recommendations?q=${encodeURIComponent(q)}&limit=8`).then((r) => (r.recommendations || []).map((m) => [m.title, m.releaseYear ? String(m.releaseYear) : '', m])), { onPick: (m) => setPick(m) });
         const browse = el('button', { type: 'button', class: 'hb hb-quiet', onclick: async () => { const m = await heraeCatalogPick({ withUser: other, withName: otherName, title: `Pick something to watch with ${otherName}` }); if (m) { t.value = m.title; setPick(m); } } }, ic('film', 16), ' Browse the catalogue');
         const tl = el('div', { class: 'h-row', style: 'justify-content:flex-start' }, browse);
-        const u = el('input', { class: 'hi', id: 'sgUrl', inputmode: 'url', placeholder: 'Link (optional) — or pick Netflix, Prime… when you start' });
+        const u = el('input', { class: 'hi', id: 'sgUrl', inputmode: 'url', placeholder: 'Paste a link', 'aria-label': 'Link', style: 'margin-top:10px' });
         const nowR = el('input', { type: 'radio', name: 'sgWhen', value: 'now', checked: true });
         const laterR = el('input', { type: 'radio', name: 'sgWhen', value: 'later' });
         const local = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -1195,7 +1197,7 @@
         let fixed = null;
         if (pre && pre.title) { t.value = pre.title; t.hidden = true; tl.hidden = true; setPick(pre); fixed = el('div', { class: 'sg-film' }, ic('film', 16), ` ${pre.title}${pre.releaseYear ? ` (${pre.releaseYear})` : ''}`); }
         const ok = await dialog(`Suggest a watch to ${otherName}`, [el('div', { class: 'h-stack' },
-          el('label', { class: 'h-label', for: 'sgTitle' }, 'What'), t, fixed, tl, where, (linkBox.append(el('label', { class: 'h-label', for: 'sgUrl' }, 'Link (optional)'), u), linkBox),
+          el('label', { class: 'h-label', for: 'sgTitle' }, 'What'), t, fixed, tl, where, (linkBox.append(el('summary', { style: 'cursor:pointer;color:var(--h-text-2);font-size:14px' }, 'I have a link'), u), linkBox),
           el('fieldset', { style: 'border:0;padding:0' }, el('legend', { class: 'h-label' }, 'When'),
             el('label', { class: 'h-row' }, nowR, ' Now'), el('label', { class: 'h-row' }, laterR, ' At a time'), dt),
           el('p', { class: 'h-help' }, `Nothing starts until ${otherName} accepts.`))], [['Cancel', 'hb-quiet', false], ['Send suggestion', 'hb-primary', true]]);

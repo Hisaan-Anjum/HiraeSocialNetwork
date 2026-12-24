@@ -33,7 +33,7 @@ import { timeline, toMs } from '../lib/timeline.js';
 import { loadCommunity, renderTodayCard, celebrate } from '../components/community.js';
 import { coverInner, wireCover } from '../components/cover.js';
 import { wireAvatarViewer } from '../components/avatarViewer.js';
-import { openReels, mountReelsShelf } from '../components/reels.js';
+import { openReels, reelAt, mountReelsShelf } from '../components/reels.js';
 
 const {
   requireAuth, logout, getFeed, getSessionsMine, getRecommendations, getFeaturedRecommendation,
@@ -88,7 +88,7 @@ if (auth) {
   // #reel-<id> (a reel sent in a chat, founder 12-15): Reels, starting at that post
   const reelsHash = () => { const m = /^#reel(?:s|-(\d{1,10}))$/.exec(location.hash); if (!m) return; history.replaceState(history.state, '', location.pathname + location.search);
     if (!m[1]) { setTimeout(() => openReels(), 300); return; }
-    window.apiRequest(`/api/posts/${m[1]}`).then((r) => openReels(r.post || r)).catch(() => openReels()); };
+    reelAt(m[1]); };
   addEventListener('hashchange', reelsHash); reelsHash();
   window.heraeOpenReels = () => openReels();
   mountReelsShelf(document.getElementById('reelsShelf'));   // Reels live in the feed, as on Facebook and Instagram   // the header button, on this page: straight in, no extra Back step

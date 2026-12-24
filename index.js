@@ -28,40 +28,11 @@ if ('IntersectionObserver' in window) {
 // No IntersectionObserver support: .reveal stays at its default (fully
 // visible, see landing.css) since body never gets 'reveal-ready'.
 
-// ── The sentence somebody has to send their partner ───────────────────
-// Every two-sided product carries a cost the founder never feels: the user
-// has to advocate on your behalf, to somebody whose enthusiasm they cannot
-// control. They are not deciding whether to try Herae — they are deciding
-// whether to spend social capital asking someone else to install something.
-//
-// Writing that sentence for them, in the register they would actually use,
-// is the cheapest conversion work on the page. Falls back to selecting the
-// text when the clipboard is unavailable (insecure origin, denied
-// permission), because a button that silently does nothing is worse than no
-// button at all.
-document.querySelectorAll('[data-copy]').forEach((btn) => {
-  btn.addEventListener('click', async () => {
-    const src = document.querySelector(btn.dataset.copy);
-    if (!src) return;
-    const text = src.textContent.trim();
-    const said = (msg) => {
-      const before = btn.textContent;
-      btn.textContent = msg;
-      setTimeout(() => { btn.textContent = before; }, 2200);
-    };
-    try {
-      await navigator.clipboard.writeText(text);
-      said('Copied — go on then');
-    } catch (e) {
-      const range = document.createRange();
-      range.selectNodeContents(src);
-      const sel = window.getSelection();
-      sel.removeAllRanges();
-      sel.addRange(range);
-      said('Selected — press Ctrl+C');
-    }
-  });
-});
+// ── Five films from the picker, fanned out: what "pick a film for me" looks like
+{
+  const el = document.getElementById('posters');
+  if (el) fetch('/api/public/finder/start').then((r) => r.json()).then((r) => { r.films.slice(0, 5).forEach((f) => { const i = new Image(); i.alt = ''; i.loading = 'lazy'; i.src = f.poster; el.append(i); }); }).catch(() => el.remove());
+}
 
 // ── On a phone: send yourself the link for the laptop ─────────────────
 // Almost everyone arriving from Instagram or TikTok is on a phone, and Herae
@@ -83,13 +54,6 @@ document.querySelectorAll('[data-copy]').forEach((btn) => {
   // founder 12-14 (Play testers emergency): on Android the app is the way in now, not a laptop handoff
   const droid = /Android/i.test(ua);
   const box = () => {
-    if (droid) {
-      const el = document.createElement('div'); el.className = 'handoff';
-      el.innerHTML = '<p class="handoff-title">On Android? Get the Herae app.</p>'
-        + '<p class="handoff-sub">The film plays on both phones at the same second, with your call and chat over it. It’s free in early access: be one of the first testers.</p>'
-        + '<a class="btn btn-gold" href="/android?utm_source=landing_' + encodeURIComponent(src) + '">Get the Android app</a>';
-      return el;
-    }
     const el = document.createElement('div');
     el.className = 'handoff';
     el.innerHTML =
@@ -127,7 +91,7 @@ document.querySelectorAll('[data-copy]').forEach((btn) => {
     if (a.closest('.hero-topbar')) return;
     a.style.display = 'none';
     const holder = a.parentElement;
-    if (!done.has(holder)) { done.add(holder); holder.before(box()); }
+    if (!droid && !done.size) { done.add(holder); holder.before(box()); }   // once, and never on Android: the button above it already says it (founder 12-25)
   });
   const top = document.querySelector('.hero-topbar a[href*="chromewebstore.google.com"]');
   if (top && droid) { top.textContent = 'Get the app'; top.removeAttribute('target'); top.href = '/android?utm_source=landing_top'; }

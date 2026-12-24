@@ -21,7 +21,7 @@
   // Defined before the sign-in check: shared post pages have overlays too.
   if (!window.heraeBackClose) {
     // Every entry is pushed as the overlay opens (inside the tap, so Chrome never marks it skippable) and none from popstate.
-    const open = []; let entries = 0, skip = 0;
+    const open = []; let entries = history.state && history.state.heraeOverlay && /^#reel-\d/.test(location.hash) ? 1 : 0, skip = 0;   // loaded again on a reel's own entry (Back from its film): the reel that opens takes that entry
     const reconcile = () => { const extra = entries - open.length; if (extra > 0) { entries -= extra; skip += 1; history.go(-extra); } };
     addEventListener('popstate', () => {
       if (skip) { skip -= 1; return; }   // our own go() from a close by other means
@@ -43,6 +43,7 @@
     try {
       navigation.addEventListener('navigate', (e) => {
         if (!entries || e.navigationType !== 'push' || !e.cancelable || e.formData || e.downloadRequest) return;
+        if (!e.destination.sameDocument && /^#reel-\d/.test(location.hash)) return;   // from a reel to its film: Back is that same reel (founder 12-25)
         if (e.destination.sameDocument && entries <= open.length) return;   // a #hash change inside an open sheet
         e.preventDefault(); entries -= 1;
         const left = open.splice(entries);   // sheets left open lose their entry; close them once we're gone (bfcache)

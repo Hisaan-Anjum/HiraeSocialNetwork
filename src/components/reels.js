@@ -80,6 +80,10 @@ const joinHref = (next) => `/signup.html?next=${encodeURIComponent(next)}`;
 /** The film picker from any reel (founder 12-24): a film like this one, or one for tonight when the reel has no film. */
 const findLike = (f) => { const id = Number(f && f.id) || 0; return `<a class="rl-act rl-find" href="/find.html?${id ? `like=${id}&` : ''}from=reel" aria-label="${id ? `Find a film like ${escapeHtml(f.title || 'this')}` : 'Find a film'}"><span class="rl-ico">${icon('sparkle', 24)}</span><span class="rl-n">${id ? 'Like this' : 'Find one'}</span></a>`; };
 
+/** Reels starting at this post: a reel sent in a chat, or Back from its film. */
+export const reelAt = (id) => window.apiRequest(`/api/posts/${id}`).then((r) => openReels(r.post || r)).catch(() => openReels());
+// any other page with reels on it (a film, a profile, a group) that had to load again: the same reel opens. Home does its own
+if (!/memories\.html$/.test(location.pathname)) { const m = /^#reel-(\d{1,10})$/.exec(location.hash); if (m && history.state && history.state.heraeOverlay) { history.replaceState(history.state, '', location.pathname + location.search); setTimeout(() => reelAt(m[1]), 400); } }
 export function openReels(start = null, key = null, { list: only = null, at: moment = 0, moment: night = null, onClose = null, trailers = null, title = null } = {}) {   // trailers: a film page's trailer scroll [{ id, film }] (12-17)   // night: a video moment to start at (its viewer, tapped again); onClose: what to put back
   let startAt = Number(moment) > 0 ? Number(moment) : 0;   // full screen from a post: its moment
   if (document.querySelector('.rl')) return;   // already open: a second call must not touch Reels' own videos (12-17: it paused the reel on screen)

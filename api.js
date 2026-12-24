@@ -84,6 +84,7 @@ function setAuth(auth) {
 
 function clearAuth() {
   localStorage.removeItem(AUTH_KEY);
+  try { Object.keys(sessionStorage).filter((k) => k.startsWith('herae_stay_')).forEach((k) => sessionStorage.removeItem(k)); } catch (e) { /* storage blocked */ }   // the lists kept for Back are this account's
   setAuthHintCookie(false);
   broadcastAuthChange(null);
 }
@@ -353,7 +354,44 @@ let hwHash = '';
 hardwareId().then((h) => { if (!/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) hwHash = h; });
 const deviceIds = () => [deviceId(), hwHash && 'h:' + hwHash].filter(Boolean);
 
+// ── Back means back to the same post, at the same height (founder 12-25: "going back means going back to that exact point or post or reel, everywhere") ──
+// Browsers keep a left page whole when they can; when they can't (low memory, the app, an open connection) it loads again: a feed in a new order, from the top.
+// So every page writes down, as it is left, the lists it was showing and what stood where; coming Back to it replays those lists and puts that spot back on screen.
+const heraeStay = (() => {
+  const LIST = /^\/api\/(?!me\b|notif|chat|conversations|subscription|sessions|presence|analytics|admin|contacts|finder\/tonight)/, MAX = 1.8e6;
+  const NAME = ['data-post-id', 'data-moment-id', 'data-session-id', 'data-slug', 'data-id'], CARD = NAME.map((n) => `[${n}]`).join();
+  const key = () => 'herae_stay_' + ((window.navigation && navigation.currentEntry && navigation.currentEntry.key) || location.pathname + location.search);
+  const seen = []; let size = 0, replay = null, done = false;
+  const note = (path, data) => { if (!LIST.test(path)) return; const s = JSON.stringify(data); if (size + s.length > MAX) return; size += s.length; seen.push([path, s]); };
+  try {
+    const nav = performance.getEntriesByType('navigation')[0];
+    if (nav && nav.type === 'back_forward') { const was = JSON.parse(sessionStorage.getItem(key()) || 'null'); if (was && Date.now() - was.at < 30 * 60e3) replay = was; }
+  } catch (e) { /* storage blocked: a plain load */ }
+  addEventListener('pagehide', () => {
+    try {
+      let at = null; for (const e of document.querySelectorAll(CARD)) { const r = e.getBoundingClientRect(); if (r.height > 60 && r.bottom > 90 && r.top < innerHeight) { const n = NAME.find((x) => e.hasAttribute(x)); at = { q: `[${n}="${CSS.escape(e.getAttribute(n))}"]`, top: Math.round(r.top) }; break; } }
+      const put = () => sessionStorage.setItem(key(), JSON.stringify({ at: Date.now(), y: Math.round(scrollY), spot: at, res: seen }));
+      try { put(); } catch (e) { Object.keys(sessionStorage).filter((k) => k.startsWith('herae_stay_')).forEach((k) => sessionStorage.removeItem(k)); put(); }   // full: only this page's place
+    } catch (e) { /* no place kept: Back starts at the top, as before */ }
+  });
+  if (replay && replay.y > 40) {
+    try { history.scrollRestoration = 'manual'; } catch (e) { /* old browser */ }
+    const stop = () => { done = true; }; ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((t) => addEventListener(t, stop, { once: true, passive: true }));
+    const t0 = Date.now(); let still = 0;
+    const tick = () => {
+      if (done || Date.now() - t0 > 9000 || still > 12) return;
+      const e = replay.spot && document.querySelector(replay.spot.q), end = document.documentElement.scrollHeight - innerHeight;
+      if (e && e.getBoundingClientRect().height > 60) { const off = Math.round(e.getBoundingClientRect().top - replay.spot.top); if (Math.abs(off) > 3) { scrollBy({ top: off, behavior: 'instant' }); still = 0; } else still += 1; }
+      else if (end > 0) { scrollTo({ top: Math.min(end, replay.y), behavior: 'instant' }); if (!replay.spot && end >= replay.y) still += 1; }   // the list isn't that long yet: its end brings the next page
+      setTimeout(tick, 90);
+    };
+    addEventListener('DOMContentLoaded', tick); if (document.readyState !== 'loading') tick();
+  }
+  return { note, take(path) { if (!replay) return null; const i = replay.res.findIndex((r) => r[0] === path); return i < 0 ? null : JSON.parse(replay.res.splice(i, 1)[0][1]); } };
+})();
+
 async function apiRequest(path, options = {}) {
+  const reading = !options.method || options.method === 'GET', kept = reading && heraeStay.take(path); if (kept) { heraeStay.note(path, kept); return kept; }   // Back to this page: the same lists
   const auth = getAuth();
   // signed out (a public page): a post's comments are read from the public, read-only list (founder 12-17)
   if (!auth?.token && (!options.method || options.method === 'GET') && /^\/api\/posts\/\d+\/comments(\/\d+\/replies)?(\?|$)/.test(path)) path = path.replace('/api/posts/', '/api/public/posts/');
@@ -410,6 +448,7 @@ async function apiRequest(path, options = {}) {
     throw new Error('Session expired — please log in again.');
   }
   if (!resp.ok) throw new Error(data.error || 'Something went wrong.');
+  if (reading) heraeStay.note(path, data);
   return data;
 }
 
@@ -1147,7 +1186,11 @@ document.addEventListener('playing', function (e) {
 (function () {
   var next = { oardefault: 'hqdefault', maxresdefault: 'hqdefault', hqdefault: 'mqdefault' };
   var fix = function (e) {
-    var i = e.target; if (!i || i.tagName !== 'IMG' || !/^https:\/\/i\.ytimg\.com\/vi\//.test(i.currentSrc || i.src)) return;
+    var i = e.target; if (!i || i.tagName !== 'IMG') return;
+    if (!/^https:\/\/i\.ytimg\.com\/vi\//.test(i.currentSrc || i.src)) {   // any other picture that won't load: the card's own colour, never the browser's torn corner (founder 12-25)
+      if (e.type === 'error') { i.style.visibility = 'hidden'; i.dataset.gone = 1; } else if (i.dataset.gone) { i.style.visibility = ''; delete i.dataset.gone; }
+      return;
+    }
     if (e.type === 'load' && i.naturalWidth > 120) return;
     var m = (i.currentSrc || i.src).match(/\/(oardefault|maxresdefault|hqdefault|mqdefault)\.jpg/);
     if (m && next[m[1]]) i.src = i.src.replace(m[1] + '.jpg', next[m[1]] + '.jpg'); else i.style.visibility = 'hidden';
