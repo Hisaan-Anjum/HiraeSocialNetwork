@@ -48,8 +48,9 @@
   function card() {
     var c = cards[0]; if (!c) return nobody();
     track('card'); var titles = (c.favoriteTitles || []).concat(c.watchlist || [], c.genres || []).join(' · ') + ' · ', n = c.photoCount || 0, first = String(c.name).split(' ')[0];
-    view('<article class="card' + (c.art ? ' art' : '') + '">' + (c.art ? '<img src="' + esc(c.art) + '" alt="">' : '') + '<div class="reel" aria-hidden="true"' + (c.art ? ' hidden' : '') + '>' + [0, 9, 4, 13].map(function (k) { return '<div>' + esc(titles.repeat(8).slice(k, k + 90)) + '</div>'; }).join('') + '</div>'
-      + '<div class="face" aria-hidden="true">' + esc((c.name || '?').trim()[0].toUpperCase()) + '</div>'
+    var f = c.films || [], hue = String(c.username).split('').reduce(function (a, x) { return (a * 31 + x.charCodeAt(0)) % 360; }, 7);   // person.css .pa, the colour as in watchWith.js
+    view('<article class="card"><div class="pa' + (f.length ? '' : ' pa-bare') + '" style="--hue:' + hue + '" aria-hidden="true">' + (f.length ? '<img class="pa-bg" src="' + esc(f[0].poster) + '" alt="">' : '') + '<span class="pa-words">' + esc(titles.repeat(30).slice(0, 420)) + '</span>'
+      + (f.length ? '<span class="pa-films" data-n="' + f.length + '">' + f.map(function (x) { return '<img src="' + esc(x.poster) + '" alt="">'; }).join('') + '</span>' : '') + '<i class="pa-face">' + esc((c.name || '?').trim()[0].toUpperCase()) + '</i></div>'
       + '<div class="who"><h2>' + esc(c.name) + '</h2>' + (c.tagline ? '<p>' + esc(c.tagline) + '</p>' : '') + ((c.favoriteTitles || []).length ? '<p class="lv">Loves ' + esc(c.favoriteTitles.slice(0, 3).join(', ')) + '</p>' : '') + '<div class="why">' + (c.why || []).slice(0, 2).map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('') + (c.online ? '<span>Here now</span>' : '') + '</div></div></article>'
       + '<button class="go" id="y">Watch with ' + esc(first) + '</button><button class="go q" id="s">' + (cards.length > 1 ? 'Someone else' : 'Not this time') + '</button>');
     if ((c.photos || []).length) window.apiImage(c.photos[0].url).then(function (u) { var a = $('.card'); if (!u || !a) return; var i = new Image(); i.alt = c.name; i.onload = function () { a.classList.add('photo1'); a.insertBefore(i, a.firstChild.nextSibling); }; i.src = u; });
@@ -76,7 +77,7 @@
   function ask(c, b) { if (b) b.disabled = true;
     return api('/api/discover/interest', 'POST', { username: c.username, film: Number(filmId) || undefined }).then(function (r) { cards.shift(); if (r.matched) matched(c, r.conversationId, r.why); else sent(c); }).catch(function (e) { if (b) b.disabled = false; if ($('.err')) fail(e); else { cards.shift(); card(); } }); }
   // both faces, theirs opening the moment yours is in: real photos only, a letter for whoever has none
-  function faces(c) { var L = function (n) { return '<i>' + esc((n || '?').trim()[0].toUpperCase()) + '</i>'; }; return '<div class="two"><b id="mine">' + L(me.display_name || auth.username) + '</b><b id="theirs">' + (c.art ? '<img src="' + esc(c.art) + '" alt="">' : '') + L(c.name) + '</b>' + HEART + '</div>'; }
+  function faces(c) { var L = function (n) { return '<i>' + esc((n || '?').trim()[0].toUpperCase()) + '</i>'; }; return '<div class="two"><b id="mine">' + L(me.display_name || auth.username) + '</b><b id="theirs">' + L(c.name) + '</b>' + HEART + '</div>'; }
   function open2(c) { var put = function (el, r) { var p = r && r.photos && r.photos[0]; return p && window.apiImage(p.url).then(function (u) { var box = $(el); if (!u || !box) return; var i = new Image(); i.alt = ''; i.onload = function () { box.appendChild(i); }; i.src = u; }); };
     api('/api/photos/mine').then(function (r) { return put('#mine', r); }).catch(function () {}); setTimeout(function () { api('/api/photos/of/' + encodeURIComponent(c.username)).then(function (r) { return put('#theirs', r); }).catch(function () {}); }, 350); }
   function chat(id) { return 'social.html#chats' + (id ? '/' + encodeURIComponent(id) : ''); }

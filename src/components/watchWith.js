@@ -31,10 +31,10 @@ export async function mountWatchWith({ film = null, from = 'film', place }) {
   if (list.length < 2) return null;
   const sec = document.createElement('section'); sec.className = 'ww'; sec.id = 'watch-with'; sec.setAttribute('aria-label', 'People to watch with');
   sec.innerHTML = `<div class="ww-head"><h2>${film ? 'Watch it with someone here' : 'Watch with someone here'}</h2><p>${known ? 'Pick someone. If they say yes too, you can chat.' : 'Real members looking for someone to watch with.'}</p></div>
-    <div class="ww-row">${list.map((p, i) => `<button type="button" class="ww-card" data-ph="${i}" aria-label="${esc(known ? `${p.name}. ${p.why}` : p.line)}">${face(p, i)}${known ? now(p) : ''}
-      <span class="ww-txt"><b>${esc(known ? p.name : p.line)}</b>${known ? `<small>${esc(p.say || (p.genres || []).slice(0, 3).join(' · '))}</small>` : '<small>Looking for someone to watch with</small>'}${p.why && (known || !/^Into /.test(p.line)) ? `<span class="ww-tag">${esc(p.why)}</span>` : ''}</span></button>`).join('')}</div>`;
+    <div class="ww-row">${list.map((p, i) => `<button type="button" class="ww-card${known ? '' : ' ww-anon'}" data-ph="${i}" aria-label="${esc(known ? `${p.name}. ${p.why}` : p.line)}">${face(p, i)}${known ? now(p) : ''}
+      <span class="ww-txt"><b>${esc(p.name || p.line)}</b>${known ? `<small>${esc(p.say || (p.genres || []).slice(0, 3).join(' · '))}</small>` : `<small>${esc(p.name ? p.say || p.line : 'Looking for someone to watch with')}</small>`}${p.why && (known || !/^Into /.test(p.line)) ? `<span class="ww-tag">${esc(p.why)}</span>` : ''}</span></button>`).join('')}</div>`;
   sec.addEventListener('click', (e) => { const b = e.target.closest('.ww-card'); if (!b) return;
-    if (known) openFindSheet({ film, from, cards: list, at: Number(b.dataset.ph) }); else location.href = meetUrl(film, from); });
+    if (known) openFindSheet({ film, from, cards: list, at: Number(b.dataset.ph) }); else openFindSheet({ film, from }); });
   place(sec); photos(sec, list); return sec;
 }
 
@@ -65,7 +65,7 @@ export async function openFindSheet({ film = null, from = 'sheet', cards = null,
   // One tap and they see who these people are (as on meet.html): the names were promised to adults who are looking too
   function nameless(people) {
     if (!people.length) return none();
-    body.innerHTML = `<div class="ww-row ww-still">${people.slice(0, 3).map((p, k) => `<div class="ww-card">${face(p, k)}<span class="ww-txt"><b>${esc(p.line)}</b></span></div>`).join('')}</div>
+    body.innerHTML = `<div class="ww-row ww-still">${people.slice(0, 3).map((p, k) => `<div class="ww-card">${face(p, k)}<span class="ww-txt"><b>${esc(p.name || p.line)}</b></span></div>`).join('')}</div>
       <p class="ww-say">Real members, looking for someone to watch with too.</p><button type="button" class="btn btn-primary ww-adult">I’m 18 or older, show me who</button><p class="ww-msg" role="status"></p>`; }
   body.addEventListener('click', async (e) => {
     if (e.target.closest('.ww-next')) return next();
