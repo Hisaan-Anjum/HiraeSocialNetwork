@@ -76,7 +76,8 @@
   var busy = function () { try { if (document.body.classList.contains('on-deck')) return true;   // choosing people: it covered the whole card (12-24)
     if (/^#(parties|chats)\/.*/.test(location.hash) || /[?&](in|do|party|plan|gate|meet|start)=/.test(location.search)) return true;
     return Date.now() - Number(localStorage.getItem('herae_signup_at') || 0) < 20 * 60e3; } catch (e) { return false; } };
-  var go = function () { if (busy()) return; api('/api/ask/next').then(function (r) { if (r && r.q && (!me || r.q === me) && !(r.q === 'tester' && (/^\/android/.test(location.pathname) || /iPhone|iPad/.test(navigator.userAgent)))) show(r.q, r); }).catch(function () {}); };
+  var go = function () { if (busy() || /\/find\.html$/.test(location.pathname)) return;   // nothing over tonight's film (12-24)
+    api('/api/ask/next').then(function (r) { if (r && r.q && (!me || r.q === me) && !(r.q === 'tester' && (/^\/android/.test(location.pathname) || /iPhone|iPad/.test(navigator.userAgent)))) show(r.q, r); }).catch(function () {}); };
   var wait = me ? 8000 : 1500;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(go, wait); }); else setTimeout(go, wait);
 })();
