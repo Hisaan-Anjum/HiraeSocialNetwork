@@ -3,6 +3,7 @@
   'use strict';
   var auth = window.requireAuth(); if (!auth) return;
   var qs = new URLSearchParams(location.search), filmId = /^\d{1,9}$/.test(qs.get('film') || '') ? qs.get('film') : '';
+  var back = qs.get('back') || ''; if (!/^\/(?!\/)[^\s<>"\\]*$/.test(back)) back = '';   // a page of this site, never another address
   var root = document.getElementById('v'), film = null, kinds = [], word = '', folk = [], cards = [], me = null, ready = false, hasPhoto = false, line = '', shot = null;
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var $ = function (q) { return root.querySelector(q); };
@@ -12,6 +13,7 @@
   function fail(e) { var x = $('.err'); if (x) x.textContent = (e && e.message) || 'That didn’t work. Try again.'; }
   var HEART = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-10-9.3C.3 8.200 2 4.500 5.600 4.100c2.300-.2 4.300 1 6.400 3.300 2.100-2.300 4.100-3.500 6.400-3.300 3.600.4 5.300 4.100 3.600 7.600C19.500 16.400 12 21 12 21z"/></svg>';
   try { sessionStorage.setItem('herae_gated', '1'); } catch (e) { /* storage blocked */ }   // seen: Home doesn't send them back here
+  var was = ''; if (back) { try { var bu = new URL(back, location.origin); ['do', 'who', 'wf'].forEach(function (k) { bu.searchParams.delete(k); }); was = bu.pathname + bu.search; document.getElementById('later').href = was; } catch (e) { back = ''; } }   // not now: the page they came from, as it was
   document.getElementById('later').addEventListener('click', function () { try { localStorage.setItem('herae_setup_skipped', String(Date.now())); } catch (e) { /* fine */ } });
   var ALL = ['Drama', 'Comedy', 'Romance', 'Thriller', 'Horror', 'Sci-fi', 'Fantasy', 'Action', 'Anime', 'Crime'];
   view('<div class="spin" role="status" aria-label="Loading"></div>');
@@ -41,19 +43,18 @@
     $('#n').onclick = function () { var b = this; b.disabled = true; if (pick) kinds = pick; save({ confirm_adult: true }).then(people).catch(function (e) { fail(e); b.disabled = false; }); };
   }
 
-  function people() { return api('/api/discover/first').then(function (r) { cards = r.cards || []; ready = r.ready; hasPhoto = r.hasPhoto; line = r.tagline;
+  function people() { var y0 = qs.get('yes'); return api('/api/discover/first' + (y0 ? '?first=' + encodeURIComponent(y0) : '')).then(function (r) { cards = r.cards || []; ready = r.ready; hasPhoto = r.hasPhoto; line = r.tagline;
     var y = qs.get('yes'), at = y ? cards.findIndex(function (c) { return c.username === y; }) : -1; qs.delete('yes');   // chosen in the sheet on a film or post (watchWith.js)
     if (at >= 0) { var c = cards.splice(at, 1)[0]; cards.unshift(c); if (!ready) { track('yes'); return intro(c, String(c.name).split(' ')[0]); } } card(); }).catch(function (e) { if (e && e.code === 'who') who(); else { view('<div class="c"><h1>That didn’t load</h1><p>Check your connection and try again.</p><button class="go" id="a">Try again</button></div>'); $('#a').onclick = people; } }); }
 
   function card() {
     var c = cards[0]; if (!c) return nobody();
-    track('card'); var titles = (c.favoriteTitles || []).concat(c.watchlist || [], c.genres || []).join(' · ') + ' · ', n = c.photoCount || 0, first = String(c.name).split(' ')[0];
-    var f = c.films || [], hue = String(c.username).split('').reduce(function (a, x) { return (a * 31 + x.charCodeAt(0)) % 360; }, 7);   // person.css .pa, the colour as in watchWith.js
-    view('<article class="card"><div class="pa' + (f.length ? '' : ' pa-bare') + '" style="--hue:' + hue + '" aria-hidden="true">' + (f.length ? '<img class="pa-bg" src="' + esc(f[0].poster) + '" alt="">' : '') + '<span class="pa-words">' + esc(titles.repeat(30).slice(0, 420)) + '</span>'
-      + (f.length ? '<span class="pa-films" data-n="' + f.length + '">' + f.map(function (x) { return '<img src="' + esc(x.poster) + '" alt="">'; }).join('') + '</span>' : '') + '<i class="pa-face">' + esc((c.name || '?').trim()[0].toUpperCase()) + '</i></div>'
-      + '<div class="who"><h2>' + esc(c.name) + '</h2>' + (c.tagline ? '<p>' + esc(c.tagline) + '</p>' : '') + ((c.favoriteTitles || []).length ? '<p class="lv">Loves ' + esc(c.favoriteTitles.slice(0, 3).join(', ')) + '</p>' : '') + '<div class="why">' + (c.why || []).slice(0, 2).map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('') + (c.online ? '<span>Here now</span>' : '') + '</div></div></article>'
+    track('card'); var first = String(c.name).split(' ')[0];
+    view('<article class="card"><div class="art"></div>'
+      + '<div class="who"><h2>' + esc(c.name) + '</h2>' + '<p>' + esc(c.about || 'Looking for a watch buddy') + '</p>' + '<div class="why">' + (c.why || []).slice(0, 2).map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('') + (c.online ? '<span>Here now</span>' : '') + (c.genres || []).slice(0, 3).map(function (g) { return '<span class="g">' + esc(g) + '</span>'; }).join('') + '</div></div></article>'
       + '<button class="go" id="y">Watch with ' + esc(first) + '</button><button class="go q" id="s">' + (cards.length > 1 ? 'Someone else' : 'Not this time') + '</button>');
-    if ((c.photos || []).length) window.apiImage(c.photos[0].url).then(function (u) { var a = $('.card'); if (!u || !a) return; var i = new Image(); i.alt = c.name; i.onload = function () { a.classList.add('photo1'); a.insertBefore(i, a.firstChild.nextSibling); }; i.src = u; });
+    var step = window.heraePerson.stage($('.card .art'), c, { photos: (c.photos || []).map(function (p) { return p.url; }) });
+    $('.card').onclick = function (e) { var r = this.getBoundingClientRect(); step(e.clientX < r.left + r.width / 2 ? -1 : 1); };
     $('#s').onclick = function () { $('.card').classList.add('out'); api('/api/discover/skip', 'POST', { username: c.username }).catch(function () {}); setTimeout(function () { cards.shift(); card(); }, 230); };
     $('#y').onclick = function () { track('yes'); if (ready) ask(c, this); else intro(c, first); };
   }
@@ -69,7 +70,7 @@
     $('#f').onchange = function () { var f = this.files[0]; if (!f) return; crop(f).then(function (d) { shot = d; var p = $('.photo'); p.classList.add('has'); var i = p.querySelector('img') || p.appendChild(new Image()); i.alt = 'Your photo'; i.src = d; p.appendChild($('#f')); $('.err').textContent = ''; can(); }, function () { fail({ message: 'That picture didn’t open. Try another one.' }); }); };
     $('#a').onclick = function () { var b = this, l = $('#l').value.trim(); if (!l) { fail({ message: 'Write one short line first.' }); $('#l').focus(); return; } b.disabled = true;
       (shot ? api('/api/photos/mine', 'POST', { image: shot, width: 1080, height: 1350 }).then(function () { shot = null; hasPhoto = true; }) : Promise.resolve())
-        .then(function () { return api('/api/profile/watch', 'PUT', { tagline: l, gender: g, public_card: $('#pc').checked, discoverable: true }); }).then(function () { ready = true; line = l; return ask(c, b); }).catch(function (e) { b.disabled = false; fail(e); }); };
+        .then(function () { return api('/api/profile/watch', 'PUT', { tagline: l, gender: g, public_card: $('#pc').checked, discoverable: true }); }).then(function () { ready = true; line = l; if (back && c.username) { track('back'); location.replace(back); return; } return ask(c, b); }).catch(function (e) { b.disabled = false; fail(e); }); };
   }
   function crop(file) { return new Promise(function (ok, no) { var u = URL.createObjectURL(file), i = new Image(); i.onerror = no; i.onload = function () { var k = Math.max(1080 / i.width, 1350 / i.height), c = document.createElement('canvas'); c.width = 1080; c.height = 1350; var w = i.width * k, h = i.height * k;
     c.getContext('2d').drawImage(i, (1080 - w) / 2, (1350 - h) * .35, w, h); URL.revokeObjectURL(u); var q = .86, d = c.toDataURL('image/jpeg', q); while (d.length > 1.9e6 && q > .4) { q -= .12; d = c.toDataURL('image/jpeg', q); } ok(d); }; i.src = u; }); }

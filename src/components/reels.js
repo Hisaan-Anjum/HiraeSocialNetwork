@@ -112,9 +112,10 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
       ${vids.length > 1 ? `<span class="rl-count">1/${vids.length}</span><div class="rl-dots" aria-hidden="true">${vids.map((_, k) => `<i${k ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
       <div class="rl-shade" aria-hidden="true"></div>`;
     if (u.people) {   // the people here who want someone to watch with, as one swipe of the feed (12-23)
-      d.classList.add('rl-people'); const to = `meet.html?${u.film ? `film=${Number(u.film.id)}&` : ''}from=reel`, go = signedOut() ? `/signup.html?next=${encodeURIComponent(to)}` : to;
-      d.innerHTML = `<div class="rl-ppl"><b>${u.film ? `Nobody to watch ${escapeHtml(u.film.title)} with?` : 'Nobody to watch with?'}</b><p>Real members looking for someone to watch with.${signedOut() ? ' Their names and photos open once you’ve signed up.' : ''}</p><div class="rl-fan"></div><a class="btn btn-primary" href="${escapeHtml(go)}">Meet them</a></div>`;
-      window.heraeFan(d.querySelector('.rl-fan'), u.people, () => { location.href = go; }); return d;
+      d.classList.add('rl-people'); const go = signedOut() ? `/signup.html?next=${encodeURIComponent(u.film ? `movie.html?id=${Number(u.film.id)}&do=find` : 'meet.html?from=reel')}` : '';
+      const find = async (p) => { if (go) { location.href = go + (p && p.name && u.film ? encodeURIComponent(`&who=${encodeURIComponent(p.name)}`) : ''); return; } (await import('./watchWith.js')).openFindSheet({ film: u.film ? { id: u.film.id, title: u.film.title } : null, from: 'reel', over: true, who: (p && p.name) || '' }); };
+      d.innerHTML = `<div class="rl-ppl"><b>${u.film ? `Nobody to watch ${escapeHtml(u.film.title)} with?` : 'Nobody to watch with?'}</b><p>Real members looking for someone to watch with.${signedOut() ? ' Their names and photos open once you’ve signed up.' : ''}</p><div class="rl-fan"></div><button type="button" class="btn btn-primary rl-meet">Meet them</button></div>`;
+      d.querySelector('.rl-meet').onclick = () => find(); window.heraeFan(d.querySelector('.rl-fan'), u.people, find); return d;
     }
     if (u.trailer) {   // a film's trailer (the film page's trailer scroll, founder 12-17): the film, and the way to watch it together
       const f = u.trailer.film;

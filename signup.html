@@ -71,9 +71,9 @@
         // what they came for fills their profile once they're in (api.js seedProfile)
         var pid = (/post\.html\?(?:[^#]*&)?id=(\d{1,9})/.exec(n) || [])[1], fid = !pid && (/(?:meet|movie)\.html\?(?:[^#]*&)?(?:film|id)=(\d{1,9})/.exec(n) || [])[1] || (!pid && (/(?:^|; )herae_lf=(\d{1,9})/.exec(document.cookie) || [])[1]);
         try { if (pid || fid) localStorage.setItem('herae_seed', JSON.stringify(pid ? { post: pid } : { film: fid })); } catch (e) { /* storage blocked */ }
-        var m = /^\/?(meet|movie)\.html/.exec(n), id = (/[?&](?:film|id)=(\d{1,9})/.exec(n) || [])[1]; if (!m || (m[1] === 'movie' && !id)) return;
+        var m = /^\/?(meet|movie)\.html/.exec(n), id = (/[?&](?:film|id)=(\d{1,9})/.exec(n) || [])[1]; var find = /[?&]do=find\b/.test(n); if (!id) id = (/[?&]wf=(\d{1,9})/.exec(n) || [])[1]; if (find && /^\/?post\.html/.test(n)) { m = [n, 'meet']; id = (/[?&]wf=(\d{1,9})/.exec(n) || [])[1]; } if (!m || (m[1] === 'movie' && !id)) return;
         fetch(id ? '/api/public/film/' + id : '/api/public/lookers').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
-          if (!d) return; var box = document.getElementById('came'), t = document.querySelector('.login-title'), f = d.recommendation, meet = m[1] === 'meet';
+          if (!d) return; var box = document.getElementById('came'), t = document.querySelector('.login-title'), f = d.recommendation, meet = m[1] === 'meet' || find;
           if (meet) { if (!d.meet || !window.heraeFan(box, d.meet.people, function () { document.getElementById('username').focus(); })) return; t.textContent = 'See who they are'; document.getElementById('modePick').hidden = true; document.querySelector('.login-sub').textContent = 'Free, under a minute. By signing up here you confirm you’re 18 or older.'; try { sessionStorage.setItem('herae_meet_adult', '1'); } catch (e) { /* asked on the next page then */ } }
           else if (f && f.posterUrl) { var i = new Image(); i.alt = ''; i.src = f.posterUrl; box.className = 'came-film'; box.appendChild(i); t.textContent = 'Watch ' + f.title + ' together'; } else return;
           box.hidden = false; document.querySelector('.login-logo').hidden = true;

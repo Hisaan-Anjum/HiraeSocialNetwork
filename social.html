@@ -66,9 +66,12 @@
   .dz { max-width: 430px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; padding-top: 4px; height: clamp(480px, calc(100dvh - 300px - var(--push-h, 0px) - var(--plan-h, 0px)), 790px); }   /* 300: header + tabs + the desktop dock (app-nav.js); + the bars above the header */
   .dz-stack { position: relative; flex: 1 1 auto; min-height: 0; }
   .dz-actions, .dz-tease { flex: none; }
-  @media (max-width: 640px) { .dz { gap: 0; padding-top: 0; height: max(400px, calc(100dvh - 56px - 57px - 64px - 20px - var(--push-h, 0px) - var(--plan-h, 0px))); }
-    /* the card is the page (founder 12-24: "really short"): the buttons sit on its lower edge, the intro line waits under it */
-    .dz .dz-tease { margin-bottom: 10px; } .dz-actions { position: relative; z-index: 5; margin-top: -35px; } .dz .d-info { padding-bottom: 52px; } .dz .d-card { box-shadow: 0 14px 22px -16px rgba(12, 10, 14, .6); } body.on-deck .s-lead { display: none; } .dz-lead { margin: 22px 8px 0; font-size: 14px; line-height: 1.45; text-align: center; color: var(--h-text-2); } }
+  /* the card is the page (founder 12-24: "perfect and long", as in the app): it starts right under the tabs and the buttons sit on its lower edge */
+  body.on-deck .h-page { padding-top: 8px; } .mt-heart svg { fill: currentColor; }
+  .dz { gap: 0; padding-top: 0; } .dz .dz-tease { margin-bottom: 10px; } .dz-actions { position: relative; z-index: 5; margin-top: -35px; } .dz .d-info { padding-bottom: 52px; } .dz .d-card { box-shadow: 0 14px 22px -16px rgba(12, 10, 14, .6); }
+  @media (max-width: 640px) { .dz { height: max(400px, calc(100dvh - 56px - 57px - 64px - 20px - var(--push-h, 0px) - var(--plan-h, 0px))); }
+    /* the intro line waits under it */
+    body.on-deck .s-lead { display: none; } .dz-lead { margin: 22px 8px 0; font-size: 14px; line-height: 1.45; text-align: center; color: var(--h-text-2); } }
   @media (min-width: 641px) { .dz-lead { display: none; } }
   .d-card { position: absolute; inset: 0; border-radius: 26px; overflow: hidden; background: #0B1022; color: #fff;
     box-shadow: 0 24px 60px -12px rgba(12, 10, 14, .7), 0 0 0 1px rgba(255, 255, 255, .07);
@@ -80,10 +83,7 @@
   .d-card.enter { animation: dIn .34s cubic-bezier(.2, .8, .2, 1); }
   @keyframes dIn { from { transform: scale(.94) translateY(16px); opacity: .5; } }
   .d-media { position: absolute; inset: 0; cursor: pointer; }
-  .d-media img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; -webkit-user-drag: none; }
-  .d-bars { position: absolute; left: 12px; right: 12px; top: 10px; display: flex; gap: 4px; z-index: 2; }
-  .d-bars i { flex: 1; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, .35); }
-  .d-bars i.on { background: #fff; box-shadow: 0 0 6px rgba(255, 255, 255, .5); }
+  .d-media img { pointer-events: none; -webkit-user-drag: none; }
   /* no visible photo: an aurora in the brand colours, their initial, and their films set like a poster */
   .d-art { position: absolute; inset: 0; overflow: hidden;
     background: radial-gradient(110% 70% at 0% 0%, rgba(var(--accent-rgb), .95), transparent 62%),
@@ -108,6 +108,7 @@
     font: 700 12.5px/1.2 var(--h-font-body); letter-spacing: .005em; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     background: rgba(30, 41, 59, .72); border: 1px solid rgba(255, 255, 255, .16); }
   .d-badge.hot { background: linear-gradient(135deg, var(--x6366f1, #D61F69), var(--xa78bfa, #D61F69) 55%, var(--xec4899, #D61F69)); border-color: transparent; box-shadow: 0 6px 18px -4px rgba(var(--accent-rgb), .55); }
+  .d-info .d-badge { white-space: normal; border-radius: 15px; }   /* a long reason takes a second line, never a cut */
   .d-badge svg { width: 14px; height: 14px; flex: none; }
   .d-name { display: flex; align-items: flex-end; gap: 12px; }
   /* Premium members (founder 10-24): a gold ring around the card and a gold pill beside the name, with a slow shine. */
@@ -128,7 +129,7 @@
   .d-loves { margin: 6px 0 0; font: 500 14.5px/1.35 var(--h-font-body); color: rgba(255, 255, 255, .9); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .d-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; max-height: 28px; overflow: hidden; } .d-chips span { padding: 5px 11px; border-radius: 999px; font: 600 12.5px/1.4 var(--h-font-body); background: rgba(255, 255, 255, .16); color: #fff; }
   .pa-deck { position: absolute; inset: 0; }
-  @media (max-width: 640px) and (max-height: 690px) { .d-chips { display: none; } .d-loves { -webkit-line-clamp: 1; } .pa-deck .pa-films { top: 5%; height: 30%; } .pa-deck .pa-films img { margin-left: -10cqh; } .pa-deck:not(.pa-bare) .pa-face { top: 31%; width: 18cqh; height: 18cqh; margin: -9cqh 0 0 -9cqh; font-size: 9cqh; } }
+  @media (max-width: 640px) and (max-height: 690px) { .d-chips { display: none; } .d-loves { -webkit-line-clamp: 1; }  }
   .d-stamp { position: absolute; top: 46px; z-index: 4; padding: 6px 14px 5px; border: 4px solid currentColor; border-radius: 14px;
     font: 900 32px/1 var(--h-font-display); letter-spacing: .06em; text-transform: uppercase; opacity: 0; pointer-events: none; background: rgba(12, 10, 14, .18); }
   .d-stamp.yes { left: 22px; color: #4ADE80; transform: rotate(-14deg); }
@@ -374,6 +375,7 @@
   <script src="config.js"></script>
   <script src="api.js"></script>
   <script src="film-pick.js"></script>
+  <script src="person.js"></script>
 <script src="app-nav.js"></script>
   <script>
   // Chat stickers: the server's fixed set (chats.js STICKERS), drawn big. Emoji: a row to add into the text.
@@ -668,9 +670,9 @@
     addEventListener('resize', fitDeck); new MutationObserver(fitDeck).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });   // --push-h / --plan-h change
     let viaKeys = false;
     const ICON = {
-      undo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
+      undo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>',
       no: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
-      heart: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.4-4.5-9.6-9.1C.9 8.4 3 4.4 6.9 4.4c2.1 0 3.7 1.1 5.1 2.9 1.4-1.8 3-2.9 5.1-2.9 3.9 0 6 4 4.5 7.5C19.4 16.5 12 21 12 21z"/></svg>',
+      heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7.4-4.5-9.6-9.1C.9 8.4 3 4.4 6.9 4.4c2.1 0 3.7 1.1 5.1 2.9 1.4-1.8 3-2.9 5.1-2.9 3.9 0 6 4 4.5 7.5C19.4 16.5 12 21 12 21z"/></svg>',
       up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>',
       film: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4"/></svg>',
       spark: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.2 6.3 6.3 2.2-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-2.2z"/></svg>',
@@ -686,14 +688,14 @@
       const hidden = (c.photoCount || 0) - (c.photos || []).length;
       const prem = c.premium ? ' premium' : '';   // founder 10-24: premium members' cards look premium
       const card = el('article', behind ? { class: `d-card behind${prem}`, 'aria-hidden': 'true' } : { class: `d-card enter${prem}`, tabindex: '0', 'aria-label': `${c.name}${c.premium ? ', Herae Premium' : ''}. ${why.join('. ')}` },
-        cardMedia(c), el('div', { class: 'd-shade' }),
+        cardMedia(c, behind), el('div', { class: 'd-shade' }),
         say(c) ? el('div', { class: 'd-tag' }, say(c)) : null,
         behind ? null : el('div', { class: 'd-more' }, moreMenu([['Report', async () => { if (await reportPerson(c.username, 'profile')) next(); }, true], ['Block', async () => { if (await blockPerson(c.username)) next(); }, true]])),
         el('div', { class: 'd-info' },
           badges.length ? el('div', { class: 'd-badges' }, ...badges) : null,
           el('div', { class: 'd-name' }, el('h2', {}, c.name), c.online ? el('span', { class: 'd-online' }, 'Online now') : null, c.premium ? el('span', { class: 'd-premium', title: 'Herae Premium member' }, ic('sparkle', 13), ' Premium') : null,
             behind ? null : el('button', { type: 'button', class: 'd-infob', 'aria-label': `More about ${c.name}`, onclick: () => details(c) }, svgEl(ICON.up))),
-          (c.favoriteTitles || []).length ? el('p', { class: 'd-loves' }, `Loves ${c.favoriteTitles.slice(0, 3).join(', ')}`) : null,
+          (c.favoriteTitles || []).length ? el('p', { class: 'd-loves' }, `Loves ${c.favoriteTitles.slice(0, 3).join(', ')}`) : say(c) ? null : el('p', { class: 'd-loves' }, c.about || 'Looking for a watch buddy'),
           (c.genres || []).length ? el('div', { class: 'd-chips' }, ...c.genres.slice(0, 4).map((g) => el('span', {}, g))) : null));
       return card;
     }
@@ -710,24 +712,8 @@
     const doneTutorial = () => { try { localStorage.setItem('hz_swipe_coach', '1'); } catch (e) { /* fine */ } };
     // Their own words; the line we make from their films isn't said twice (the films are on the card).
     const say = (c) => (/^(Loves|Into) /.test(c.tagline || '') ? '' : c.tagline || '');
-    // Photos the viewer may see, tap left/right half to move; otherwise their picture or initial in front of the films they love (style: person.css .pa).
-    function cardMedia(c) {
-      if (!c.photos || !c.photos.length) {
-        const w = [...(c.favoriteTitles || []), ...(c.watchlist || []), ...(c.genres || [])], wall = `${(w.length ? w : ['Herae']).join(' · ')} · `.repeat(30).slice(0, 420);
-        const f = c.films || [], hue = [...String(c.username || '')].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 360, 7);   // the same colour as in watchWith.js
-        return el('div', { class: `pa pa-deck${f.length ? '' : ' pa-bare'}`, style: `--hue:${hue}`, 'aria-hidden': 'true' },
-          f.length ? el('img', { class: 'pa-bg', src: f[0].poster, alt: '' }) : null, el('span', { class: 'pa-words' }, wall), f.length ? el('span', { class: 'pa-films', 'data-n': String(f.length) }, ...f.map((x) => el('img', { src: x.poster, alt: '' }))) : null,
-          el('i', { class: 'pa-face' }, c.avatarUrl ? el('img', { src: window.mediaUrl ? window.mediaUrl(c.avatarUrl) : c.avatarUrl, alt: '' }) : (c.name || '?').trim()[0].toUpperCase()));
-      }
-      let i = 0; const img = el('img', { alt: `${c.name}, photo 1 of ${c.photos.length}` });
-      const bars = c.photos.length > 1 ? el('div', { class: 'd-bars', 'aria-hidden': 'true' }, ...c.photos.map(() => el('i'))) : null;
-      const box = el('div', { class: 'd-media' }, img, bars);
-      const show = async () => { img.alt = `${c.name}, photo ${i + 1} of ${c.photos.length}`; if (bars) [...bars.children].forEach((b, k) => b.classList.toggle('on', k === i));
-        const src = c.photos[i].src || (c.photos[i].src = await apiImage(c.photos[i].url)); if (src) img.src = src; };
-      box.photoStep = (dir) => { const n = Math.max(0, Math.min(c.photos.length - 1, i + dir)); if (n !== i) { i = n; show(); } };
-      show(); c.photos.slice(1).forEach((p) => { if (!p.src) apiImage(p.url).then((src) => { p.src = src; }); });   // preload the rest
-      return box;
-    }
+    // Their films, then their photos; a tap on either half goes round them (person.js).
+    function cardMedia(c, behind) { const box = el('div', { class: 'd-media' }); box.photoStep = heraePerson.stage(box, c, { photos: (c.photos || []).map((p) => p.url), still: behind, cls: 'pa-deck' }); return box; }
     // Everything on their profile, for the ˄ button.
     function details(c) {
       if (c.tutorial) { dialog('How it works', [el('p', {}, 'Each card is someone who loves films like you do. Swipe right (or tap the heart) if you’d watch with them, left (or tap the cross) to skip. If you both say yes, it’s a match and you can chat and pick a film. Nobody can message you before that.')], [['Got it', 'hb-primary', true]]); return; }

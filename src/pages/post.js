@@ -150,7 +150,7 @@ async function publicPost(d) {
   document.querySelector('.topbar-right').innerHTML = `<a class="btn btn-ghost" href="/login.html?next=${next}">Log in</a><a class="btn btn-primary" href="/signup.html?next=${next}">Sign up free</a>`;
   const film = post.film && post.film.id ? post.film : null;
   box.innerHTML = `<h1 class="pp-h1">${escapeHtml(document.title.replace(/ — Herae$/, ''))}</h1>${renderPostCard(post)}
-    <section class="hbox pp-people" data-fan-box hidden><h2>${film ? `Nobody to watch ${escapeHtml(film.title)} with?` : 'Nobody to watch with?'}</h2><p data-fan-text>Real members looking for someone to watch with. Their names and photos open once you’ve signed up.</p><div ${film ? `data-fan-film="${Number(film.id)}"` : 'data-fan="any"'} data-from="post"></div><a class="btn btn-primary" data-fan-go href="/signup.html?next=meet.html%3Ffrom%3Dpost">Meet them</a></section>
+    <section class="hbox pp-people" data-fan-box hidden><h2>${film ? `Nobody to watch ${escapeHtml(film.title)} with?` : 'Nobody to watch with?'}</h2><p data-fan-text>Real members looking for someone to watch with. Their names and photos open once you’ve signed up.</p><div ${film ? `data-fan-film="${Number(film.id)}"` : 'data-fan="any"'} data-from="post" data-fan-next="post.html?type=post&amp;id=${Number(post.id)}&amp;do=find${film ? `&amp;wf=${Number(film.id)}` : ''}"></div><a class="btn btn-primary" data-fan-go href="/signup.html?next=${encodeURIComponent(`post.html?type=post&id=${post.id}&do=find${film ? `&wf=${film.id}` : ''}`)}">Meet them</a></section>
     ${reelStrip(d.more)}
     <a class="btn btn-primary pp-join" href="/signup.html?next=${next}">Sign up free</a>`;
   const gate = (e) => { const card = e.target.closest('.post-card'); if (!card) return;

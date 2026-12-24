@@ -152,3 +152,6 @@ export async function openSendSheet(post, { over = false, note: privacy = '', wa
     else if (opt.dataset.ss === 'apps') { try { await navigator.share({ url }); close(); } catch (x) { /* closed */ } }
   });
 }
+
+// back from sign-up or from their card, to finish asking someone (watchWith.js resume)
+if (/[?&]do=(find|ask)\b/.test(location.search)) import('./watchWith.js').then((m) => m.resume()).catch(() => {});

@@ -27,10 +27,10 @@
   :focus-visible { outline: 3px solid rgba(214,31,105,.45); outline-offset: 2px; }
   .card { position: relative; border-radius: 28px; overflow: hidden; color: #fff; background: linear-gradient(165deg, #3b1230 0%, #7c1445 52%, #D61F69 100%); aspect-ratio: 4/5; max-height: 56dvh; box-shadow: 0 26px 60px -14px rgba(122,20,69,.5); margin: 0 0 18px; display: flex; flex-direction: column; justify-content: flex-end; }
   .card.out { transition: transform .26s, opacity .26s; transform: translateX(-60%) rotate(-8deg); opacity: 0; }
-  .card > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .card .pa { position: absolute; inset: 0; } .card .pa-films { top: 5%; height: 31%; } .card .pa-films img { margin-left: calc(-31cqh / 3); } .card .pa:not(.pa-bare) .pa-face { top: 34%; width: 20cqh; height: 20cqh; margin: -10cqh 0 0 -10cqh; font-size: 10cqh; } .card .pa-bare .pa-face { top: 27%; width: 30cqh; height: 30cqh; margin: -15cqh 0 0 -15cqh; font-size: 14cqh; }
-  .card.photo1 .pa { display: none; } .who .lv { font-size: 14.5px; margin-top: -6px; }
+  .card .pa-films { top: 5%; height: 31%; } .card .pa-films img { margin-left: calc(-31cqh / 3); } .card .pa:not(.pa-bare) .pa-face { top: 34%; width: 20cqh; height: 20cqh; margin: -10cqh 0 0 -10cqh; font-size: 10cqh; } .card .pa-bare .pa-face { top: 27%; width: 30cqh; height: 30cqh; margin: -15cqh 0 0 -15cqh; font-size: 14cqh; }
+  .who .lv { font-size: 14.5px; margin-top: -6px; }
   .who { position: relative; padding: 60px 22px 22px; background: linear-gradient(transparent, rgba(26,6,18,.82) 42%); } .who h2 { margin: 0 0 4px; font: 800 28px/1.1 "Bricolage Grotesque", Inter, sans-serif; color: #fff; overflow-wrap: anywhere; } .who p { color: rgba(255,255,255,.92); margin: 0 0 12px; }
-  .why { display: flex; flex-wrap: wrap; gap: 8px; } .why span { font-size: 13.5px; font-weight: 600; padding: 8px 12px; border-radius: 999px; background: rgba(255,255,255,.2); }
+  .why { display: flex; flex-wrap: wrap; gap: 8px; } .why span { font-size: 13.5px; font-weight: 600; padding: 8px 12px; border-radius: 999px; background: rgba(255,255,255,.2); } .why span:not(.g) { background: var(--mg); }
   .photo { position: relative; width: 168px; aspect-ratio: 4/5; margin: 0 auto 20px; border-radius: 24px; border: 2px dashed rgba(214,31,105,.45); background: rgba(214,31,105,.05); display: grid; place-items: center; overflow: hidden; cursor: pointer; color: var(--mg); font-weight: 700; font-size: 15px; text-align: center; }
   .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .photo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; } .photo.has { border-style: solid; border-color: transparent; box-shadow: 0 18px 40px rgba(26,16,32,.2); }
   .line { width: 100%; min-height: 54px; border-radius: 16px; border: 1.5px solid var(--line); padding: 0 16px; font-family: inherit; font-weight: 500; font-size: 16px; line-height: 1.3; color: var(--ink); background: #fff; margin: 0 0 18px; }
@@ -48,6 +48,7 @@
 <script src="config.js"></script>
 <script src="api.js"></script>
 <script src="fan.js"></script>
+<script src="person.js"></script>
 <script src="meet.js"></script>
 </body>
 </html>
