@@ -665,6 +665,7 @@
     if (/^(no_profile|discovery_off|browse)$/.test(step) && page === 'social.html' && /^(#discover.*)?$/.test(location.hash)) return;   // New people shows the people themselves
     if (page === 'social.html' && /^#chats\/./.test(location.hash)) return;   // in a conversation the conversation is the next step (12-24: "a match is waiting" sat over that very match)
     if (page === 'find.html') return;   // one decision on that page: the film
+    if (page === 'watch-profile.html' && /[?&]gate=1/.test(location.search)) return;   // the first question stands alone (12-25: this bar and an empty profile card pushed it off a phone's screen)
     if (step === 'connected' && page === 'memories.html') return;   // home says it itself, bigger (tonight.js)
     if (!MSG || (step === 'connected' && st.planned)) return;   // a planned night: the bell reminds them
     const [text, cta, href] = MSG; const key = `hz-connect-${step}`;

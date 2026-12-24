@@ -145,7 +145,6 @@ body.h2 { background: var(--page-glow), var(--page-bg); background-attachment: f
 :root:not([data-theme="dark"]) .dz-btn:not(.yes) { background: #FFFFFF; border-color: rgba(22, 18, 26, .08); box-shadow: 0 12px 26px -12px rgba(22, 18, 26, .4); }
 :root:not([data-theme="dark"]) .dz-btn.undo { color: #B45309; } :root:not([data-theme="dark"]) .dz-btn.info { color: #2563EB; } :root:not([data-theme="dark"]) .dz-btn.no { color: #E11D48; }
 :root:not([data-theme="dark"]) .dz-tease { color: var(--h-text); }
-:root:not([data-theme="dark"]) .wp-fork-go { color: var(--x4f46e5, #B8185A); }
 :root:not([data-theme="dark"]) .wp-vq-next { color: #BE185D; }
 /* Glass + spacing for the header cards (mock-up ratios): frosted, fine light edge, generous padding, rounder corners. */
 .profile-header .profile-header-inner, .wp-me, .watch-link { backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);

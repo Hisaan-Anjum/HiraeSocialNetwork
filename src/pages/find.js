@@ -6,8 +6,8 @@ import { attachPlayers } from '../components/videoPlayer.js';
 import { openAddTo } from '../watchlist/addTo.js';
 
 (function () {
-  // just signed up for the picker (founder 12-24): their card first (two small steps, or skip), then straight to their first film
-  try { if (window.getAuth && window.getAuth() && !localStorage.getItem('herae_card_step') && Date.now() - Number(localStorage.getItem('herae_signup_at') || 0) < 20 * 6e4) {
+  // just signed up for the picker (founder 12-24): their card first (two small steps, or skip), then straight to their first film; not from the first question, where they asked for a film
+  try { if (window.getAuth && window.getAuth() && !/[?&]from=gate/.test(location.search) && !localStorage.getItem('herae_card_step') && Date.now() - Number(localStorage.getItem('herae_signup_at') || 0) < 20 * 6e4) {
     localStorage.setItem('herae_card_step', '1'); location.replace('/meet.html?card=1&from=finder&back=' + encodeURIComponent('/find.html' + (location.search ? location.search + '&' : '?') + 'first=1')); return; } } catch (e) { /* storage blocked: straight to the films */ }
   var root = document.getElementById('v'), qs = new URLSearchParams(location.search), auth = window.getAuth && window.getAuth(), KEY = 'herae_finder';
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }, $ = function (q) { return root.querySelector(q); };

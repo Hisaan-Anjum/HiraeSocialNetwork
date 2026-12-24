@@ -244,10 +244,10 @@ main > h2, .ms-block-head h2, .section-title, .chats-title, .h2 h2 { font-family
   background: var(--ink-strong) !important; color: #FFFFFF !important; box-shadow: none !important; border-color: transparent !important; }
 :root:not([data-theme="dark"]) .at-av, :root:not([data-theme="dark"]) .wp-me-av { background: var(--tint) !important; color: var(--ink-strong) !important; }
 :root:not([data-theme="dark"]) .review-meet, :root:not([data-theme="dark"]) .ms-featured, :root:not([data-theme="dark"]) .ms-type-btn,
-:root:not([data-theme="dark"]) .fn-box, :root:not([data-theme="dark"]) .h2 .wp-golive, :root:not([data-theme="dark"]) .wp-fork-tile.meet {
+:root:not([data-theme="dark"]) .fn-box, :root:not([data-theme="dark"]) .h2 .wp-golive {
   background: var(--tint) !important; border-color: rgba(214, 31, 105, .2) !important; color: var(--ink) !important; box-shadow: none !important; }
 :root:not([data-theme="dark"]) .fn-hosted { background: #FFF1EA !important; }
-:root:not([data-theme="dark"]) .wp-fork-tile.meet .wp-fork-go, :root:not([data-theme="dark"]) .mt-actions .hb-primary { background: var(--brand) !important; }
+:root:not([data-theme="dark"]) .mt-actions .hb-primary { background: var(--brand) !important; }
 :root:not([data-theme="dark"]) .h2 .wp-golive input:checked { background: var(--brand) !important; }
 :root:not([data-theme="dark"]) .aim-progress-fill, :root:not([data-theme="dark"]) .ms-chooser-track span { background: var(--brand) !important; }
 :root:not([data-theme="dark"]) .c-msg.mine, :root:not([data-theme="dark"]) .c-view .c-msg.mine { background: var(--brand) !important; color: #FFFFFF !important; }
