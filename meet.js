@@ -35,6 +35,7 @@
 
   function who() {
     track('who'); var pick = kinds.length ? null : [];
+    if (qs.get('from') === 'people') folk = [];   // they just saw these cards on New people
     view((folk.length ? '<div id="fan"></div>' : '') + '<h1 class="c">' + (film ? 'Who’s watching <em>' + esc(film.title) + '</em> with you?' : 'Who’s watching with you?') + '</h1><p class="c">Real members looking for someone to watch with' + (word ? ', starting with the ones who like ' + esc(word) : '') + '.</p>'
       + (pick ? '<div class="lbl">I feel like</div><div class="chips" id="k">' + ALL.map(function (x) { return '<button type="button" aria-pressed="false">' + x + '</button>'; }).join('') + '</div>' : '')
       + '<div class="err" role="alert"></div><button class="go" id="n"' + (pick ? ' disabled' : '') + '>I’m 18 or older, show me</button>');

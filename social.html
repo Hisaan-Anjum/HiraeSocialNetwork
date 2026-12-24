@@ -67,7 +67,7 @@
   .dz-stack { position: relative; flex: 1 1 auto; min-height: 0; }
   .dz-actions, .dz-tease { flex: none; }
   /* the card is the page (founder 12-24: "perfect and long", as in the app): it starts right under the tabs and the buttons sit on its lower edge */
-  body.on-deck .h-page { padding-top: 8px; } .mt-heart svg { fill: currentColor; }
+  body.on-deck .h-page { padding-top: 8px; } body.new-here .s-lead { display: none; } .mt-heart svg { fill: currentColor; }
   .dz { gap: 0; padding-top: 0; } .dz .dz-tease { margin-bottom: 10px; } .dz-actions { position: relative; z-index: 5; margin-top: -35px; } .dz .d-info { padding-bottom: 52px; } .dz .d-card { box-shadow: 0 14px 22px -16px rgba(12, 10, 14, .6); }
   @media (max-width: 640px) { .dz { height: max(400px, calc(100dvh - 56px - 57px - 64px - 20px - var(--push-h, 0px) - var(--plan-h, 0px))); }
     /* the intro line waits under it */
@@ -376,6 +376,7 @@
   <script src="api.js"></script>
   <script src="film-pick.js"></script>
   <script src="person.js"></script>
+  <script src="fan.js"></script>
 <script src="app-nav.js"></script>
   <script>
   // Chat stickers: the server's fixed set (chats.js STICKERS), drawn big. Emoji: a row to add into the text.
@@ -545,7 +546,7 @@
       const [tab, ...args] = (location.hash.slice(1) || 'discover').split('/');
       const name = views[tab] ? tab : 'discover';
       for (const t of Object.keys(views)) { $(`v-${t}`).hidden = t !== name; $(`t-${t}`).setAttribute('aria-selected', String(t === name)); $(`t-${t}`).tabIndex = t === name ? 0 : -1; }
-      document.body.classList.remove('on-deck'); document.body.classList.toggle('in-thread', name === 'chats' && !!args[0]);
+      document.body.classList.remove('on-deck', 'new-here'); document.body.classList.toggle('in-thread', name === 'chats' && !!args[0]);
       // Founder 12-06: no doubt which page is for meeting someone new and which holds the friends you have.
       const lead = { discover: 'Meet someone new who loves the films you love. People you already know are in <a href="contacts.html">My friends</a>.',
         matches: 'You liked each other. Say hi and plan a night.', parties: 'Watch with a group: join a party or start your own.' }[name] || '';
@@ -585,6 +586,11 @@
         const drafted = d && (d.favorite_titles.length || d.genres.length || d.watchlist.length);
         // A2: proof that people are here, from 3 up (real counts, never names).
         const here = cs && cs.waiting >= 3 ? el('p', { class: 'muted', style: 'margin:0' }, `${cs.waiting} people who love films were meeting people on Herae this month${cs.online > 0 ? `, ${cs.online} online now` : ''}.`) : null;
+        // Newcomers see people before anything is asked of them (founder 12-24, as on a film page): real cards, then one tap to who they are (meet.html:
+        // 18+, a person, and only once they want one, a photo and a line). A finished profile keeps its one-tap switch.
+        if (!ready) { const w = await apiRequest('/api/discover/watch-with?ask=1').catch(() => null), folk = (w && w.cards.length ? w.cards.map((p) => ({ ...p, i: p.name[0], poster: (p.films[0] || {}).poster, line: p.films[0] ? `${p.films[0].loves ? 'Loves' : 'Wants to watch'} ${p.films[0].title}` : p.say, photo: null, tags: p.genres })) : w && w.people) || [];
+          if (folk.length > 1 && window.heraeFan) { const fan = el('div', {}), see = () => { location.href = 'meet.html?from=people&back=' + encodeURIComponent('/social.html'); };
+            v.append(el('div', { class: 'h-stack', style: 'text-align:center;padding-top:8px' }, el('h2', { style: 'margin:0' }, 'Someone to watch with'), el('p', { class: 'muted', style: 'margin:0' }, 'Real members, looking for a watch buddy. You only talk if you both say yes.'), fan)); document.body.classList.add('new-here'); window.heraeFan(fan, folk, see); return; } }
         const go = el('button', { type: 'button', class: 'hb hb-primary' }, 'Start meeting people');
         const age = el('p', { class: 'muted', style: 'font-size:13px;margin:0' }, 'By turning it on, you confirm you’re 18 or older.');
         go.onclick = async () => {
