@@ -146,11 +146,12 @@
   const ownPage = () => new URLSearchParams(location.search).get('u') === ((window.getAuth && window.getAuth()) || {}).username;
   const at = (p, h) => page === p && (!h || hash === h || (h === 'discover' && !hash));
   const TOP = [['Home', 'memories.html', 'home', () => /^(memories|movie|post|review|session|search)\.html$/.test(page)],
+    ['Find a film', 'find.html?from=menu', 'sparkle', () => page === 'find.html'],   // founder 12-24: a main feature
     ['New people', 'social.html#discover', 'newpeople', () => page === 'social.html' && hash !== 'friends'],   // founder 12-06: no doubt which is which
     ['My friends', 'contacts.html', 'friends', () => page === 'contacts.html' || at('social.html', 'friends') || (page === 'user.html' && !ownPage())],
     ['Groups', 'groups.html', 'users', () => page === 'groups.html']];   // Watch parties live under People
-  const BOTTOM = [['Home', 'memories.html', 'home', TOP[0][3]], ['New people', 'social.html#discover', 'newpeople', () => at('social.html', 'discover') || at('social.html', 'matches') || at('social.html', 'parties')],
-    ['Chats', 'social.html#chats', 'chats', () => at('social.html', 'chats')], ['My friends', 'contacts.html', 'friends', TOP[2][3]],
+  const BOTTOM = [['Home', 'memories.html', 'home', TOP[0][3]], ['Find a film', 'find.html?from=menu', 'sparkle', () => page === 'find.html'], ['New people', 'social.html#discover', 'newpeople', () => at('social.html', 'discover') || at('social.html', 'matches') || at('social.html', 'parties')],
+    ['Chats', 'social.html#chats', 'chats', () => at('social.html', 'chats')], ['My friends', 'contacts.html', 'friends', TOP[3][3]],
     ['Groups', 'groups.html', 'users', () => page === 'groups.html'],   // the dock on a computer; on a phone it's a tab on People and in the menu
     ['Pages', 'pages.html', 'star', () => page === 'pages.html'],
     ['Profile', 'watch-profile.html', 'me', () => /^(watch-profile|billing|upgrade|refer)\.html$/.test(page) || (page === 'user.html' && ownPage())]];
@@ -256,7 +257,8 @@
   .an-lock small { display: block; margin-top: 14px; font-size: 13px; line-height: 1.45; color: #94A3B8; }
   .an-lock small:empty { display: none; }
   .an-bottom { display: none; }
-  @media (max-width: 760px) { .an-bottom a[data-key="users"], .an-bottom a[data-key="star"] { display: none !important; } }   /* Groups and Pages: tabs on People and the menu on a phone */
+  .an-bottom a[data-key="sparkle"] svg { color: #fff !important; background: linear-gradient(130deg, #D61F69, #8E1450); border-radius: 9px; padding: 3px; box-sizing: content-box; margin: -3px 0; }   /* the one coloured tab */
+  @media (max-width: 760px) { .an-bottom a[data-key="sparkle"], .an-bottom a[data-key="users"], .an-bottom a[data-key="star"] { display: none !important; } }   /* The film picker has its card on Home (founder 12-24); Groups and Pages: tabs on People and the menu on a phone */
   /* Desktop (founder 10-23): the same five destinations as the phone, as a floating dock — one way around the app on
      every screen, Chats and Me included (the top tabs only had Home / Watch buddies / Friends). */
   @media (min-width: 761px) {

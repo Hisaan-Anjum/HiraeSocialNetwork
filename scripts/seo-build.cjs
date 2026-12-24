@@ -21,6 +21,7 @@ const BASE = 'https://herae.app';
 // Pages that should be found in search. Everything else in dist/ gets noindex. Order = sitemap order.
 const PUBLIC = [
   ['index.html', null],
+  ['find.html', 'Guides'],
   ['watch-movies-together-long-distance.html', 'Guides'],
   ['watch-any-website-together.html', 'Guides'],
   ['find-someone-to-watch-movies-with.html', 'Guides'],

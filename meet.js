@@ -4,7 +4,7 @@
   var auth = window.requireAuth(); if (!auth) return;
   var qs = new URLSearchParams(location.search), filmId = /^\d{1,9}$/.test(qs.get('film') || '') ? qs.get('film') : '';
   var back = qs.get('back') || ''; if (!/^\/(?!\/)[^\s<>"\\]*$/.test(back)) back = '';   // a page of this site, never another address
-  var root = document.getElementById('v'), film = null, kinds = [], word = '', folk = [], cards = [], me = null, ready = false, hasPhoto = false, line = '', shot = null;
+  var root = document.getElementById('v'), film = null, kinds = [], word = '', folk = [], first1 = qs.get('card') === '1', cards = [], me = null, ready = false, hasPhoto = false, line = '', shot = null;
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var $ = function (q) { return root.querySelector(q); };
   var track = function (step, more) { try { window.trackEvent && window.trackEvent('meet_step', Object.assign({ step: step, from: String(qs.get('from') || '').replace(/[^a-z_-]/g, '').slice(0, 20) }, more || {})); } catch (e) { /* best effort */ } };
@@ -14,6 +14,7 @@
   var HEART = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-10-9.3C.3 8.200 2 4.500 5.600 4.100c2.300-.2 4.300 1 6.400 3.300 2.100-2.300 4.100-3.500 6.400-3.300 3.600.4 5.300 4.100 3.600 7.600C19.500 16.400 12 21 12 21z"/></svg>';
   try { sessionStorage.setItem('herae_gated', '1'); } catch (e) { /* storage blocked */ }   // seen: Home doesn't send them back here
   var was = ''; if (back) { try { var bu = new URL(back, location.origin); ['do', 'who', 'wf'].forEach(function (k) { bu.searchParams.delete(k); }); was = bu.pathname + bu.search; document.getElementById('later').href = was; } catch (e) { back = ''; } }   // not now: the page they came from, as it was
+  if (first1) document.getElementById('later').textContent = 'Skip, find my film';
   document.getElementById('later').addEventListener('click', function () { try { localStorage.setItem('herae_setup_skipped', String(Date.now())); } catch (e) { /* fine */ } });
   var ALL = ['Drama', 'Comedy', 'Romance', 'Thriller', 'Horror', 'Sci-fi', 'Fantasy', 'Action', 'Anime', 'Crime'];
   view('<div class="spin" role="status" aria-label="Loading"></div>');
@@ -23,7 +24,7 @@
     if (r[0] && r[0].recommendation) { film = r[0].recommendation; if (r[0].meet) { kinds = r[0].meet.genres; word = r[0].meet.word; folk = r[0].meet.people || []; } }
     me = (r[1] && r[1].profile) || {};
     var said = false; try { said = sessionStorage.getItem('herae_meet_adult') === '1'; } catch (e) { /* storage blocked */ }   // the sign-up said it above its button
-    if ((me.adult_confirmed_at || said) && (kinds.length || (me.genres || []).length || filmId)) save(me.adult_confirmed_at ? {} : { confirm_adult: true }).then(people, function () { who(); }); else who();
+    if ((me.adult_confirmed_at || said) && (kinds.length || (me.genres || []).length || filmId)) save(me.adult_confirmed_at ? {} : { confirm_adult: true }).then(first1 ? join : people, function () { who(); }); else who();
   });
 
   // the film they came for and its kind join what they've already said
@@ -35,13 +36,13 @@
 
   function who() {
     track('who'); var pick = kinds.length ? null : [];
-    if (qs.get('from') === 'people') folk = [];   // they just saw these cards on New people
-    view((folk.length ? '<div id="fan"></div>' : '') + '<h1 class="c">' + (film ? 'Who’s watching <em>' + esc(film.title) + '</em> with you?' : 'Who’s watching with you?') + '</h1><p class="c">Real members looking for someone to watch with' + (word ? ', starting with the ones who like ' + esc(word) : '') + '.</p>'
-      + (pick ? '<div class="lbl">I feel like</div><div class="chips" id="k">' + ALL.map(function (x) { return '<button type="button" aria-pressed="false">' + x + '</button>'; }).join('') + '</div>' : '')
-      + '<div class="err" role="alert"></div><button class="go" id="n"' + (pick ? ' disabled' : '') + '>I’m 18 or older, show me</button>');
+    if (qs.get('from') === 'people' || first1) folk = [];   // they just saw these cards on New people
+    view((folk.length ? '<div id="fan"></div>' : '') + '<h1 class="c">' + (first1 ? 'What do you like to watch?' : film ? 'Who’s watching <em>' + esc(film.title) + '</em> with you?' : 'Who’s watching with you?') + '</h1><p class="c">' + (first1 ? 'Your picks start from these, and people who like the same can find you.' : 'Real members looking for someone to watch with' + (word ? ', starting with the ones who like ' + esc(word) : '') + '.') + '</p>'
+      + (pick ? '<div class="lbl">' + (first1 ? 'Tap a few' : 'I feel like') + '</div><div class="chips" id="k">' + ALL.map(function (x) { return '<button type="button" aria-pressed="false">' + x + '</button>'; }).join('') + '</div>' : '')
+      + '<div class="err" role="alert"></div><button class="go" id="n"' + (pick ? ' disabled' : '') + '>I’m 18 or older, ' + (first1 ? 'next' : 'show me') + '</button>');
     if (folk.length) window.heraeFan($('#fan'), folk, function () { var b = $('#n'); if (!b.disabled) b.click(); else $('#k button').focus(); });
     if (pick) $('#k').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var t = b.textContent, i = pick.indexOf(t); if (i < 0) pick.push(t); else pick.splice(i, 1); b.setAttribute('aria-pressed', i < 0); $('#n').disabled = !pick.length; };
-    $('#n').onclick = function () { var b = this; b.disabled = true; if (pick) kinds = pick; save({ confirm_adult: true }).then(people).catch(function (e) { fail(e); b.disabled = false; }); };
+    $('#n').onclick = function () { var b = this; b.disabled = true; if (pick) kinds = pick; save({ confirm_adult: true }).then(first1 ? join : people).catch(function (e) { fail(e); b.disabled = false; }); };
   }
 
   function people() { var y0 = qs.get('yes'); return api('/api/discover/first' + (y0 ? '?first=' + encodeURIComponent(y0) : '')).then(function (r) { cards = r.cards || []; ready = r.ready; hasPhoto = r.hasPhoto; line = r.tagline;
@@ -62,16 +63,16 @@
 
   function intro(c, first) {
     track('photo_ask'); var g = me.gender || '', own = line || (film ? 'Up for ' + film.title : 'Up for a film tonight');
-    view('<h1>Let ' + esc(first) + ' see who’s asking</h1><p>One photo and one line. Only adults on Herae who are also looking see your card.</p>'
+    view((first1 ? '<h1>Your card</h1><p>One photo and one line, so someone who loves the same films can say yes to watching with you. Only adults on Herae who are also looking see it.</p>' : '<h1>Let ' + esc(first) + ' see who’s asking</h1><p>One photo and one line. Only adults on Herae who are also looking see your card.</p>')
       + '<label class="photo' + (hasPhoto ? ' has' : '') + '"><span>' + (hasPhoto ? 'Photo added' : 'Add a photo') + '</span><input type="file" accept="image/*" id="f" aria-label="Add a photo"></label>'
       + (me.gender ? '' : '<div class="lbl">I am</div><div class="chips" id="g">' + [['woman', 'A woman'], ['man', 'A man'], ['nonbinary', 'Non-binary']].map(function (x) { return '<button type="button" data-g="' + x[0] + '" aria-pressed="false">' + x[1] + '</button>'; }).join('') + '</div>')
-      + '<label class="lbl" for="l">Your line</label><input class="line" id="l" maxlength="44" value="' + esc(own.slice(0, 44)) + '"><label class="pub"><input type="checkbox" id="pc"' + (me.public_card ? ' checked' : '') + '><span>Also show my card to people who haven’t joined yet. More people see you. Turn it off any time.</span></label><div class="err" role="alert"></div><button class="go" id="a"' + (hasPhoto ? '' : ' disabled') + '>Watch with ' + esc(first) + '</button><button class="go q" id="b">Back</button>');
+      + '<label class="lbl" for="l">Your line</label><input class="line" id="l" maxlength="44" value="' + esc(own.slice(0, 44)) + '"><label class="pub"><input type="checkbox" id="pc"' + (me.public_card ? ' checked' : '') + '><span>Also show my card to people who haven’t joined yet. More people see you. Turn it off any time.</span></label><div class="err" role="alert"></div><button class="go" id="a"' + (hasPhoto ? '' : ' disabled') + '>' + (first1 ? 'Save, and find my film' : 'Watch with ' + esc(first)) + '</button><button class="go q" id="b">Back</button>');
     $('#b').onclick = card; var can = function () { $('#a').disabled = !((shot || hasPhoto) && g); }; can();
     if ($('#g')) $('#g').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; g = b.dataset.g; this.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); can(); };
     $('#f').onchange = function () { var f = this.files[0]; if (!f) return; crop(f).then(function (d) { shot = d; var p = $('.photo'); p.classList.add('has'); var i = p.querySelector('img') || p.appendChild(new Image()); i.alt = 'Your photo'; i.src = d; p.appendChild($('#f')); $('.err').textContent = ''; can(); }, function () { fail({ message: 'That picture didn’t open. Try another one.' }); }); };
     $('#a').onclick = function () { var b = this, l = $('#l').value.trim(); if (!l) { fail({ message: 'Write one short line first.' }); $('#l').focus(); return; } b.disabled = true;
       (shot ? api('/api/photos/mine', 'POST', { image: shot, width: 1080, height: 1350 }).then(function () { shot = null; hasPhoto = true; }) : Promise.resolve())
-        .then(function () { return api('/api/profile/watch', 'PUT', { tagline: l, gender: g, public_card: $('#pc').checked, discoverable: true }); }).then(function () { ready = true; line = l; if (back && c.username) { track('back'); location.replace(back); return; } return ask(c, b); }).catch(function (e) { b.disabled = false; fail(e); }); };
+        .then(function () { return api('/api/profile/watch', 'PUT', { tagline: l, gender: g, public_card: $('#pc').checked, discoverable: true }); }).then(function () { ready = true; line = l; if (back && (c.username || first1)) { track('back'); location.replace(back); return; } return ask(c, b); }).catch(function (e) { b.disabled = false; fail(e); }); };
   }
   function crop(file) { return new Promise(function (ok, no) { var u = URL.createObjectURL(file), i = new Image(); i.onerror = no; i.onload = function () { var k = Math.max(1080 / i.width, 1350 / i.height), c = document.createElement('canvas'); c.width = 1080; c.height = 1350; var w = i.width * k, h = i.height * k;
     c.getContext('2d').drawImage(i, (1080 - w) / 2, (1350 - h) * .35, w, h); URL.revokeObjectURL(u); var q = .86, d = c.toDataURL('image/jpeg', q); while (d.length > 1.9e6 && q > .4) { q -= .12; d = c.toDataURL('image/jpeg', q); } ok(d); }; i.src = u; }); }
@@ -94,6 +95,6 @@
     view('<div class="c"><h1>That’s everyone for now</h1><p>' + (ready ? 'You’re in, so the next person who likes ' + esc(word || 'your films') + ' sees you.' : 'New people join every week. Add your card and the next one sees you.') + '</p><a class="go" href="' + (film ? 'movie.html?id=' + filmId + '&do=together' : 'memories.html?do=invite') + '">Watch with someone you know</a>'
       + (ready ? '<a class="go q" href="social.html#parties">Join a watch party</a>' : '<button class="go q" id="i">Add my card</button>') + '</div>'); if ($('#i')) $('#i').onclick = function () { join(); }; }
   // nobody to ask yet: the card alone, so the next person has someone
-  function join() { intro({ name: 'the next person', username: '', photoCount: 0 }, 'the next person'); $('#b').onclick = nobody; }
+  function join() { intro({ name: 'the next person', username: '', photoCount: 0 }, 'the next person'); $('#b').onclick = first1 ? function () { who(); } : nobody; }
   var ask0 = ask; ask = function (c, b) { return c.username ? ask0(c, b) : Promise.resolve().then(nobody); };
 })();

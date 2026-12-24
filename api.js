@@ -35,6 +35,7 @@ const SERVER_URL_KEY = 'moments_server_url';
   if (location.hostname !== 'herae.app') return;
   const p = location.pathname;
   if (p === '/' || p === '/index.html') return;   // the marketing landing lives here
+  if (p === '/find.html' && !/(?:^|; )herae_auth_hint=1/.test(document.cookie)) return;   // the film picker, for a visitor: one load, not two (12-24: 3.9 s to the first film). find.js carries their taps across
   location.replace(`https://app.herae.app${p}${location.search}${location.hash}`);
 }());
 

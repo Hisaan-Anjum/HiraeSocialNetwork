@@ -77,6 +77,9 @@ const reportWatch = (w) => { if (!w || !w.id || !window.apiRequest || w.max < 30
 // someone signed out (the public film page): Reels read only, comments included (founder 12-17); acting goes through sign-up and back
 const signedOut = () => !(window.getAuth && window.getAuth());
 const joinHref = (next) => `/signup.html?next=${encodeURIComponent(next)}`;
+/** The film picker from any reel (founder 12-24): a film like this one, or one for tonight when the reel has no film. */
+const findLike = (f) => { const id = Number(f && f.id) || 0; return `<a class="rl-act rl-find" href="/find.html?${id ? `like=${id}&` : 'go=1&'}from=reel" aria-label="${id ? `Find a film like ${escapeHtml(f.title || 'this')}` : 'Find a film'}"><span class="rl-ico">${icon('sparkle', 24)}</span><span class="rl-n">${id ? 'Like this' : 'Find one'}</span></a>`; };
+
 export function openReels(start = null, key = null, { list: only = null, at: moment = 0, moment: night = null, onClose = null, trailers = null, title = null } = {}) {   // trailers: a film page's trailer scroll [{ id, film }] (12-17)   // night: a video moment to start at (its viewer, tapped again); onClose: what to put back
   let startAt = Number(moment) > 0 ? Number(moment) : 0;   // full screen from a post: its moment
   if (document.querySelector('.rl')) return;   // already open: a second call must not touch Reels' own videos (12-17: it paused the reel on screen)
@@ -122,7 +125,7 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
       d.innerHTML = `${track}<div class="rl-info"><span class="rl-moment">${icon('film', 14)} ${escapeHtml(u.trailer.label || 'Trailer')}</span>
         <p class="rl-text"><b>${escapeHtml(f.title)}</b>${f.year ? ` (${f.year})` : ''}</p>${u.trailer.caption ? `<p class="rl-text">${escapeHtml(u.trailer.caption.replace(/https?:\/\/\S+/g, '').trim())}</p>` : ''}
         <a class="rl-film" href="movie.html?id=${Number(f.id)}">${f.posterUrl ? `<img class="rl-film-img" src="${escapeHtml(f.posterUrl)}" alt="">` : `<span class="rl-film-ph">${icon('play', 16)}</span>`}<span class="rl-film-t"><b>Watch it together</b></span>${icon('chevronRight', 16)}</a></div>
-        ${u.post ? `<div class="rl-rail"><button type="button" class="rl-act rl-cmt" aria-label="Comments"><span class="rl-ico">${icon('chat', 25)}</span><span class="rl-n">${count(u.post.commentCount || 0)}</span></button></div>` : ''}`;   // its post's comments (founder 12-17)
+        <div class="rl-rail">${findLike(f)}${u.post ? `<button type="button" class="rl-act rl-cmt" aria-label="Comments"><span class="rl-ico">${icon('chat', 25)}</span><span class="rl-n">${count(u.post.commentCount || 0)}</span></button>` : ''}</div>`;   // its post's comments (founder 12-17)
       return d;
     }
     if (!u.post) {   // a moment of a night: whose, which film, and the way to the night
@@ -141,6 +144,7 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
       </div>
       <div class="rl-rail">
         ${p.film && p.film.id ? `<button type="button" class="rl-act rl-watch" aria-label="Watch ${escapeHtml(p.film.title || 'it')} with someone"><span class="rl-ico">${icon('users', 24)}</span><span class="rl-n">Watch</span></button>` : ''}
+        ${findLike(p.film)}
         <button type="button" class="rl-act rl-like${mine ? ' is-on' : ''}" aria-pressed="${mine}" aria-label="Like"><span class="rl-ico">${icon('heart', 26)}</span><span class="rl-n">${count(likes)}</span></button>
         <button type="button" class="rl-act rl-cmt" aria-label="Comments"><span class="rl-ico">${icon('chat', 25)}</span><span class="rl-n">${count(p.commentCount || 0)}</span></button>
         <button type="button" class="rl-act rl-send" aria-label="Send or share"><span class="rl-ico">${icon('send', 24)}</span><span class="rl-n">Send</span></button>

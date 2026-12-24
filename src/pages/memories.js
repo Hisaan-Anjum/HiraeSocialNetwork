@@ -213,11 +213,20 @@ async function mountHighlights(after) {
   after.insertAdjacentElement('afterend', div);
 }
 
+// The film picker (founder 12-24: "make it more prominent, it's a main feature"): one tap picks, or a mood first. Drawn at once; the posters follow.
+(function mountPick() {
+  const el = document.getElementById('pickHome'); if (!el) return;
+  const MOODS = [['comedy', 'Something funny'], ['horror', 'Scary'], ['romance', 'Romantic'], ['thriller', 'Tense'], ['action', 'Action'], ['scifi', 'Sci-fi'], ['drama', 'Drama'], ['animation', 'Animated']];
+  el.innerHTML = `<div class="pick-home-in"><h2>What are we watching tonight?</h2><p>One tap, one film that fits you, and where it’s on.</p><a class="pick-home-go" href="find.html?go=1&from=home">${icon('sparkle', 20)} Pick a film for me</a></div>
+    <a class="pick-home-fan" href="find.html?go=1&from=home" tabindex="-1" aria-hidden="true"></a>
+    <div class="pick-home-moods">${MOODS.map(([k, t]) => `<a href="find.html?genre=${k}&from=home">${t}</a>`).join('')}<a href="find.html?tab=films&from=home">Films I love</a></div>`;
+  fetch('/api/public/finder/start').then((r) => (r.ok ? r.json() : null)).then((d) => { const fan = el.querySelector('.pick-home-fan'); if (d && d.films && d.films.length > 2) fan.innerHTML = d.films.slice(0, 3).map((x) => `<img src="${escapeHtml(x.poster)}" alt="">`).join(''); }).catch(() => { /* the words are enough */ });
+}());
+
 async function loadHero() {
   try {
     const { recommendation, personalised } = await getFeaturedRecommendation();
-    // under today's film, never instead of it (founder 12-24: "integrate it perfectly… not overriding any feature")
-    heroEl.innerHTML = `${renderFeaturedHero(recommendation, personalised)}<a class="hero-pick" href="find.html?from=home">${icon('sparkle', 18)}<span><b>Not feeling this one?</b>Pick tonight’s film</span>${icon('chevronRight', 18)}</a>`;
+    heroEl.innerHTML = renderFeaturedHero(recommendation, personalised);
   } catch (e) {
     heroEl.innerHTML = '';
   }

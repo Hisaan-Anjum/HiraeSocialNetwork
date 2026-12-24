@@ -565,17 +565,17 @@
     // kind: which email brought them — like / match (sent the moment it happened) or the daily digest (alerts plan A4).
     function emailOpen(named) {
       if (emailOpenSent || !/[?&](utm_medium|from)=buddies\b/.test(location.search)) return;
-      emailOpenSent = true; trackEvent('buddies_email_open', { named, kind: (location.search.match(/[?&]kind=(like|match)\b/) || [])[1] || 'digest' });
+      emailOpenSent = true; trackEvent('buddies_email_open', { named, kind: (location.search.match(/[?&]kind=(like|match|message|hi)\b/) || [])[1] || 'digest' });
     }
+    emailOpen(!location.hash.startsWith('#discover'));   // every email counts, whichever tab it opens (12-24: message emails land in Chats)
     async function renderDiscover(first) {
-      emailOpen(!!first);
       const v = $('v-discover'); v.innerHTML = ''; v.append(el('div', { class: 'h-skeleton', style: 'height:360px', 'aria-hidden': 'true' }));
       let r; try { r = await apiRequest('/api/discover/deck' + (first ? `?first=${encodeURIComponent(first)}` : '')); } catch (e) { v.innerHTML = ''; v.append(el('p', { class: 'h-empty' }, e.message || 'Could not load.')); return; }
       deck = r.cards; likedYou = r.likedYou || 0; widen = r.widen || 0; v.innerHTML = '';
       // First visit: a tutorial card leads the deck (founder 10-23: "the tutorial card should just be the tutorial") —
       // swiping or tapping it only dismisses it; it is never a person.
       let coached = true; try { coached = !!localStorage.getItem('hz_swipe_coach'); } catch (e) { /* storage blocked: no tutorial */ }
-      if (!coached && deck.length && !first) deck.unshift({ tutorial: true, username: '__tutorial', name: 'How it works' });   // an emailed card comes first
+      if (!coached && deck.length && !first && !likedYou) deck.unshift({ tutorial: true, username: '__tutorial', name: 'How it works' });   // an emailed card comes first, and so does someone who already said yes (12-24)
       if (r.reason === 'not_discoverable') {
         // One tap to go live, right here (founder 10-23: a finished profile must never be sent back to "set up").
         const [prof, cs] = await Promise.all([apiRequest('/api/profile/watch').then((x) => x.profile).catch(() => null), apiRequest('/api/profile/watch/connect-state').catch(() => null)]);

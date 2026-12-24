@@ -181,7 +181,7 @@ async function loadPublic() {
   const right = document.querySelector('.topbar-right');
   if (right) right.innerHTML = `<a class="btn btn-ghost" href="/login.html?next=${back}">Log in</a><a class="btn btn-primary" href="/signup.html?next=${encodeURIComponent(`${here}&do=together`)}">Sign up free</a>`;
   const brand = document.querySelector('.brand-link'); if (brand) { brand.setAttribute('href', '/'); const img = brand.querySelector('img'); if (img) img.src = '/herae-logo.svg'; }   // the dark wordmark: the top bar is light
-  const actionsHtml = `<div class="movie-modal-actions"><a class="btn btn-primary" href="${here}&do=add">${icon('heart', 17)} Add to…</a>
+  const actionsHtml = `<div class="movie-modal-actions"><a class="btn btn-primary" href="${here}&do=add">${icon('heart', 17)} Add to…</a><a class="btn btn-pick" href="/find.html?like=${rec.id}&from=film">${icon('sparkle', 17)} Find one like this</a>
     ${(rec.watchLinks || []).length ? `<a class="btn btn-ghost" href="#where">${icon('play', 16)} Find it on…</a>` : ''}</div>`;
   if (touched) contentEl.classList.add('film-in');   // taking over from the server's first page: a fade, not a jump
   contentEl.innerHTML = renderMovieDetail({ ...rec, gallery: rec.gallery || [] }, { similar: [], actionsHtml });
@@ -368,6 +368,7 @@ async function load() {
     const actionsHtml = `
       <div class="movie-modal-actions">
         <button class="btn btn-primary" id="movieWatchTogether">${icon('play', 17)} Watch it together</button>
+        <a class="btn btn-pick" href="find.html?like=${rec.id}&from=film">${icon('sparkle', 17)} Find one like this</a>
         <button class="btn btn-ghost" id="movieAddWatchlist">${icon('heart', 17)} Add to…</button>
         ${(rec.watchLinks || []).length ? `<button class="btn btn-ghost" id="movieFindOn">${icon('play', 16)} Find it on…</button>` : ''}
         <span class="movie-modal-msg" id="movieActionMsg"></span>

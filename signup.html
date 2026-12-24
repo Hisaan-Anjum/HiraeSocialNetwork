@@ -204,10 +204,11 @@
 
     // Already signed in? Redeem anything pending before leaving.
     if (typeof getAuth === 'function' && getAuth()) {
+      var back = sessionStorage.getItem('moments_return_to') || 'memories.html'; sessionStorage.removeItem('moments_return_to');
       window.redeemPendingInvite().then(function (r) {
         window.location.href = r && r.username && !r.self
           ? 'user.html?u=' + encodeURIComponent(r.username)
-          : 'memories.html';
+          : back;
       });
       return;
     }
