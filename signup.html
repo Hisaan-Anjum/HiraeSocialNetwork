@@ -39,6 +39,7 @@
   .mode-opt b { display: block; font-size: 14px; color: var(--ink); }
   .mode-opt small { display: block; font-size: 12px; line-height: 1.5; color: var(--ink-faint); margin-top: 3px; }
   .came-film { text-align: center; margin: 2px 0 14px; } .came-film img { width: 118px; aspect-ratio: 2/3; object-fit: cover; border-radius: 16px; box-shadow: 0 18px 40px -8px rgba(26,6,18,.5); transform: rotate(-3deg); }
+  .came-three { display: flex; justify-content: center; margin: 6px 0 30px; } .came-three img { width: 92px; aspect-ratio: 2/3; object-fit: cover; border-radius: 14px; box-shadow: 0 16px 34px -10px rgba(26,6,18,.5); } .came-three img:nth-child(1) { transform: rotate(-8deg) translate(16px, 6px); } .came-three img:nth-child(2) { position: relative; z-index: 1; width: 104px; } .came-three img:nth-child(3) { transform: rotate(8deg) translate(-16px, 6px); }
   #came { order: -1; } .login-logo[hidden], #modePick[hidden] { display: none; }
 </style>
 
@@ -71,6 +72,10 @@
         // what they came for fills their profile once they're in (api.js seedProfile)
         var pid = (/post\.html\?(?:[^#]*&)?id=(\d{1,9})/.exec(n) || [])[1], fid = !pid && (/(?:meet|movie)\.html\?(?:[^#]*&)?(?:film|id)=(\d{1,9})/.exec(n) || [])[1] || (!pid && (/(?:^|; )herae_lf=(\d{1,9})/.exec(document.cookie) || [])[1]);
         try { if (pid || fid) localStorage.setItem('herae_seed', JSON.stringify(pid ? { post: pid } : { film: fid })); } catch (e) { /* storage blocked */ }
+        // to the film picker (what we tell people about, 12-24): what they get, and nothing else to decide first
+        if (/^\/?find\.html/.test(n)) { document.querySelector('.login-title').textContent = 'Find tonight’s film'; document.querySelector('.login-sub').textContent = 'Free, under a minute. Then tap 3 films you love and one is picked for you.';
+          document.addEventListener('DOMContentLoaded', function () { document.getElementById('modePick').hidden = true; document.querySelector('input[name="mode"][value="private"]').checked = true; });
+          fetch('/api/public/finder/start').then(function (r) { return r.json(); }).then(function (d) { var b = document.getElementById('came'); if (!d.films || d.films.length < 3) return; b.className = 'came-three'; d.films.slice(0, 3).forEach(function (f) { var i = new Image(); i.alt = ''; i.src = f.poster; b.appendChild(i); }); b.hidden = false; document.querySelector('.login-logo').hidden = true; }).catch(function () { /* the plain form */ }); return; }
         var m = /^\/?(meet|movie)\.html/.exec(n), id = (/[?&](?:film|id)=(\d{1,9})/.exec(n) || [])[1]; var find = /[?&]do=find\b/.test(n); if (!id) id = (/[?&]wf=(\d{1,9})/.exec(n) || [])[1]; if (find && /^\/?post\.html/.test(n)) { m = [n, 'meet']; id = (/[?&]wf=(\d{1,9})/.exec(n) || [])[1]; } if (!m || (m[1] === 'movie' && !id)) return;
         fetch(id ? '/api/public/film/' + id : '/api/public/lookers').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
           if (!d) return; var box = document.getElementById('came'), t = document.querySelector('.login-title'), f = d.recommendation, meet = m[1] === 'meet' || find;

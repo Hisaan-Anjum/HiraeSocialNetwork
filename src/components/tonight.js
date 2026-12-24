@@ -16,7 +16,7 @@ export async function mountTonight(before) {
     const t = el.querySelector('.tonight-txt b'); t.textContent = ''; t.append(on ? '' : 'Watch with ', pick, on ? ' is here now' : ' tonight?');
     el.querySelector('.tonight-txt > span').textContent = isPartner && st.planned ? 'Your next night is planned. Or start early.' : 'Open your room. We tell them you’re waiting, and it plays for you both.';
     const q = encodeURIComponent(who);
-    el.querySelector('.tonight-acts').innerHTML = `<a class="btn btn-primary" href="room.html?with=${q}">Watch now</a>${(isPartner && st.planned) || isGuestName(who) ? '' : `<a class="btn btn-ghost" href="memories.html?plan=1&with=${q}&via=bar">Pick a time</a>`}`;
+    el.querySelector('.tonight-acts').innerHTML = `<a class="btn btn-primary" href="room.html?with=${q}">Watch now</a>${(isPartner && st.planned) || isGuestName(who) ? '' : `<a class="btn btn-ghost" href="memories.html?plan=1&with=${q}&via=bar">Pick a time</a>`}${isGuestName(who) ? '' : `<a class="btn btn-ghost" href="find.html?from=tonight&with=${q}">Pick a film for us</a>`}`;
     el.querySelectorAll('.tonight-acts a').forEach((a) => { a.onclick = () => note('open'); });
   }
   paint(); before.before(el); note('shown');

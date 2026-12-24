@@ -613,7 +613,7 @@
     const ownProfile = page === 'user.html' && new URLSearchParams(location.search).get('u') === (getAuth() || {}).username;
     // Paying, the app and help are never behind the question (12-13: a Russian test account opening pricing.html from the
     // paywall landed on the choice screen instead of the ruble price)
-    const neverGated = ['pricing.html', 'upgrade.html', 'billing.html', 'android.html', 'help.html'].includes(page);
+    const neverGated = ['find.html', 'pricing.html', 'upgrade.html', 'billing.html', 'android.html', 'help.html'].includes(page);
     // Once per visit (12-21): 5 of 11 new installs who never invited left within 2 min, bounced back to profile step 1 from
     // every page they opened (one 6 times in 42 s). After the first time they may look around; the bar keeps the next step.
     let gatedOnce = false; try { gatedOnce = sessionStorage.getItem('herae_gated') === '1'; } catch (e) { /* storage blocked */ }
@@ -659,6 +659,7 @@
       founding: ['Founding price until 31 October: a whole year of Herae for both of you for $29 (less in some countries), and it stays that price while you keep it.', 'See the offer', 'upgrade.html?utm_source=app&utm_medium=founding_bar'],
     }[step];
     if (/^(no_profile|discovery_off|browse)$/.test(step) && page === 'social.html' && /^(#discover.*)?$/.test(location.hash)) return;   // New people shows the people themselves
+    if (page === 'find.html') return;   // one decision on that page: the film
     if (step === 'connected' && page === 'memories.html') return;   // home says it itself, bigger (tonight.js)
     if (!MSG || (step === 'connected' && st.planned)) return;   // a planned night: the bell reminds them
     const [text, cta, href] = MSG; const key = `hz-connect-${step}`;

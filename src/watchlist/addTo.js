@@ -11,7 +11,7 @@ import { lockScroll } from '../lib/scrollLock.js';
 import { openPickContact } from './pickContact.js';
 
 const { apiRequest } = window;
-const MY_LIST_MAX = 20;   // watch-profile.js LIST_FIELDS.watchlist
+const MY_LIST_MAX = 100;   // watch-profile.js LIST_FIELDS.watchlist
 // "See it" opens your Herae page at My watchlist (founder 10-24).
 const myListHref = () => `user.html?u=${encodeURIComponent(((window.getAuth && window.getAuth()) || {}).username || '')}#my-watchlist`;
 

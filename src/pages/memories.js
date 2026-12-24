@@ -216,7 +216,8 @@ async function mountHighlights(after) {
 async function loadHero() {
   try {
     const { recommendation, personalised } = await getFeaturedRecommendation();
-    heroEl.innerHTML = renderFeaturedHero(recommendation, personalised);
+    // under today's film, never instead of it (founder 12-24: "integrate it perfectly… not overriding any feature")
+    heroEl.innerHTML = `${renderFeaturedHero(recommendation, personalised)}<a class="hero-pick" href="find.html?from=home">${icon('sparkle', 18)}<span><b>Not feeling this one?</b>Pick tonight’s film</span>${icon('chevronRight', 18)}</a>`;
   } catch (e) {
     heroEl.innerHTML = '';
   }
