@@ -32,3 +32,4 @@
 @media (max-width: 380px) { .fd-two { grid-template-columns: 1fr 1.6fr; gap: 8px; } .fd-two .fd-go { font-size: 15.5px; padding: 0 6px; } .fd-ans button { font-size: 13.5px; } }
 @media (min-width: 700px) { .fd-card { max-height: 640px; } }
 @media (prefers-reduced-motion: reduce) { .fd * { animation: none !important; transition: none !important; } }
+.fd-on + p { margin-top: 9px; }

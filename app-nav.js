@@ -661,6 +661,7 @@
       founding: ['Founding price until 31 October: a whole year of Herae for both of you for $29 (less in some countries), and it stays that price while you keep it.', 'See the offer', 'upgrade.html?utm_source=app&utm_medium=founding_bar'],
     }[step];
     if (/^(no_profile|discovery_off|browse)$/.test(step) && page === 'social.html' && /^(#discover.*)?$/.test(location.hash)) return;   // New people shows the people themselves
+    if (page === 'social.html' && /^#chats\/./.test(location.hash)) return;   // in a conversation the conversation is the next step (12-24: "a match is waiting" sat over that very match)
     if (page === 'find.html') return;   // one decision on that page: the film
     if (step === 'connected' && page === 'memories.html') return;   // home says it itself, bigger (tonight.js)
     if (!MSG || (step === 'connected' && st.planned)) return;   // a planned night: the bell reminds them
