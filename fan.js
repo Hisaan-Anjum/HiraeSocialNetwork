@@ -33,7 +33,7 @@
   // Members who chose to be shown here: their whole cards in a row. Until someone has: a hand of three, the best fit on top (founder 12-23);
   // a tap brings a card from behind to the front, a tap on the front one goes on.
   window.heraeFan = function (el, people, onPick) {
-    var c = choose(people, innerWidth >= 760), row = c.row, list = c.list;
+    var c = choose(people, innerWidth >= 760), row = c.row && !el.hasAttribute('data-hand'), list = c.list;   // data-hand: always the hand of cards, where a row has no room (landing page)
     if (!el || !list.length) return false; style(); el.className = (el.className + (row ? ' hfan' : ' hfan hdeck')).trim(); el.innerHTML = list.map(function (p, k) { return face(p, k * .1); }).join('');
     if (row) [].forEach.call(el.children, function (x, k) { x.addEventListener('click', function () { if (onPick) onPick(list[k]); }); }); else deck(el, onPick);
     return true;
