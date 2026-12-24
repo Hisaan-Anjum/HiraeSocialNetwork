@@ -66,7 +66,10 @@
   .dz { max-width: 430px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; padding-top: 4px; height: clamp(480px, calc(100dvh - 300px - var(--push-h, 0px) - var(--plan-h, 0px)), 790px); }   /* 300: header + tabs + the desktop dock (app-nav.js); + the bars above the header */
   .dz-stack { position: relative; flex: 1 1 auto; min-height: 0; }
   .dz-actions, .dz-tease { flex: none; }
-  @media (max-width: 640px) { .dz { gap: 14px; height: max(400px, calc(100dvh - 56px - 57px - 64px - 44px - var(--push-h, 0px) - var(--plan-h, 0px))); } }
+  @media (max-width: 640px) { .dz { gap: 0; padding-top: 0; height: max(400px, calc(100dvh - 56px - 57px - 64px - 20px - var(--push-h, 0px) - var(--plan-h, 0px))); }
+    /* the card is the page (founder 12-24: "really short"): the buttons sit on its lower edge, the intro line waits under it */
+    .dz .dz-tease { margin-bottom: 10px; } .dz-actions { position: relative; z-index: 5; margin-top: -35px; } .dz .d-info { padding-bottom: 52px; } .dz .d-card { box-shadow: 0 14px 22px -16px rgba(12, 10, 14, .6); } body.on-deck .s-lead { display: none; } .dz-lead { margin: 22px 8px 0; font-size: 14px; line-height: 1.45; text-align: center; color: var(--h-text-2); } }
+  @media (min-width: 641px) { .dz-lead { display: none; } }
   .d-card { position: absolute; inset: 0; border-radius: 26px; overflow: hidden; background: #0B1022; color: #fff;
     box-shadow: 0 24px 60px -12px rgba(12, 10, 14, .7), 0 0 0 1px rgba(255, 255, 255, .07);
     touch-action: pan-y; user-select: none; -webkit-user-select: none; outline: none;
@@ -122,6 +125,10 @@
     color: #fff; display: grid; place-items: center; cursor: pointer; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
   .d-infob svg { width: 18px; height: 18px; }
   .d-infob:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .d-loves { margin: 6px 0 0; font: 500 14.5px/1.35 var(--h-font-body); color: rgba(255, 255, 255, .9); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .d-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; max-height: 28px; overflow: hidden; } .d-chips span { padding: 5px 11px; border-radius: 999px; font: 600 12.5px/1.4 var(--h-font-body); background: rgba(255, 255, 255, .16); color: #fff; }
+  .pa-deck { position: absolute; inset: 0; }
+  @media (max-width: 640px) and (max-height: 690px) { .d-chips { display: none; } .d-loves { -webkit-line-clamp: 1; } .pa-deck .pa-films { top: 5%; height: 30%; } .pa-deck .pa-films img { margin-left: -10cqh; } .pa-deck:not(.pa-bare) .pa-face { top: 31%; width: 18cqh; height: 18cqh; margin: -9cqh 0 0 -9cqh; font-size: 9cqh; } }
   .d-stamp { position: absolute; top: 46px; z-index: 4; padding: 6px 14px 5px; border: 4px solid currentColor; border-radius: 14px;
     font: 900 32px/1 var(--h-font-display); letter-spacing: .06em; text-transform: uppercase; opacity: 0; pointer-events: none; background: rgba(12, 10, 14, .18); }
   .d-stamp.yes { left: 22px; color: #4ADE80; transform: rotate(-14deg); }
@@ -535,7 +542,7 @@
       const [tab, ...args] = (location.hash.slice(1) || 'discover').split('/');
       const name = views[tab] ? tab : 'discover';
       for (const t of Object.keys(views)) { $(`v-${t}`).hidden = t !== name; $(`t-${t}`).setAttribute('aria-selected', String(t === name)); $(`t-${t}`).tabIndex = t === name ? 0 : -1; }
-      document.body.classList.toggle('in-thread', name === 'chats' && !!args[0]);
+      document.body.classList.remove('on-deck'); document.body.classList.toggle('in-thread', name === 'chats' && !!args[0]);
       // Founder 12-06: no doubt which page is for meeting someone new and which holds the friends you have.
       const lead = { discover: 'Meet someone new who loves the films you love. People you already know are in <a href="contacts.html">My friends</a>.',
         matches: 'You liked each other. Say hi and plan a night.', parties: 'Watch with a group: join a party or start your own.' }[name] || '';
@@ -600,7 +607,7 @@
       showCard();
     }
     function showCard() {
-      const v = $('v-discover'); v.innerHTML = '';
+      const v = $('v-discover'); v.innerHTML = ''; document.body.classList.remove('on-deck');
       const c = deck[0];
       if (!c) {
         // Cold start (founder 10-22: never a dead end; 10-28: "very long — make the notifications button the thing you
@@ -646,7 +653,8 @@
         iconBtn('undo', 'Undo last skip', ICON.undo, undo), iconBtn('no lg', 'Skip', ICON.no, () => decide(-1)),
         iconBtn('yes lg', 'Watch together?', ICON.heart, () => decide(1)), iconBtn('info', `More about ${c.name}`, ICON.up, () => details(c)));
       const tease = likedYou > 0 ? el('p', { class: 'dz-tease', role: 'status' }, ic('eye', 16), ` ${likedYou === 1 ? 'Someone' : `${likedYou} people`} here already ${likedYou === 1 ? 'wants' : 'want'} to watch with you`) : null;
-      v.append(el('div', { class: 'dz' }, tease, stack, actions)); fitDeck();
+      const lead = el('p', { class: 'dz-lead' }, 'Meet someone new who loves the films you love. People you already know are in ', el('a', { href: 'contacts.html' }, 'My friends'), '.');
+      document.body.classList.add('on-deck'); v.append(el('div', { class: 'dz' }, tease, stack, actions), lead); fitDeck();
       dragify(card); if (viaKeys) card.focus({ preventScroll: true });   // keyboard users keep their place; a tap never draws a focus ring
     }
     // The deck fills exactly the space between its top and the bottom bar, whatever bars sit above the header (12-10: with
@@ -654,7 +662,7 @@
     function fitDeck() {
       const dz = document.querySelector('.dz'); if (!dz) return;
       const bar = document.querySelector('.an-bottom'); const bottom = bar && getComputedStyle(bar).display !== 'none' ? bar.getBoundingClientRect().top : innerHeight;
-      dz.style.height = `${Math.round(Math.max(380, Math.min(790, bottom - (dz.getBoundingClientRect().top + scrollY) - 14)))}px`;
+      dz.style.height = `${Math.round(Math.max(340, Math.min(790, bottom - (dz.getBoundingClientRect().top + scrollY) - (innerWidth <= 640 ? 10 : 14))))}px`;
     }
     addEventListener('resize', fitDeck); new MutationObserver(fitDeck).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });   // --push-h / --plan-h change
     let viaKeys = false;
@@ -678,12 +686,14 @@
       const prem = c.premium ? ' premium' : '';   // founder 10-24: premium members' cards look premium
       const card = el('article', behind ? { class: `d-card behind${prem}`, 'aria-hidden': 'true' } : { class: `d-card enter${prem}`, tabindex: '0', 'aria-label': `${c.name}${c.premium ? ', Herae Premium' : ''}. ${why.join('. ')}` },
         cardMedia(c), el('div', { class: 'd-shade' }),
-        c.tagline ? el('div', { class: 'd-tag' }, c.tagline) : null,
+        say(c) ? el('div', { class: 'd-tag' }, say(c)) : null,
         behind ? null : el('div', { class: 'd-more' }, moreMenu([['Report', async () => { if (await reportPerson(c.username, 'profile')) next(); }, true], ['Block', async () => { if (await blockPerson(c.username)) next(); }, true]])),
         el('div', { class: 'd-info' },
           badges.length ? el('div', { class: 'd-badges' }, ...badges) : null,
           el('div', { class: 'd-name' }, el('h2', {}, c.name), c.online ? el('span', { class: 'd-online' }, 'Online now') : null, c.premium ? el('span', { class: 'd-premium', title: 'Herae Premium member' }, ic('sparkle', 13), ' Premium') : null,
-            behind ? null : el('button', { type: 'button', class: 'd-infob', 'aria-label': `More about ${c.name}`, onclick: () => details(c) }, svgEl(ICON.up)))));
+            behind ? null : el('button', { type: 'button', class: 'd-infob', 'aria-label': `More about ${c.name}`, onclick: () => details(c) }, svgEl(ICON.up))),
+          (c.favoriteTitles || []).length ? el('p', { class: 'd-loves' }, `Loves ${c.favoriteTitles.slice(0, 3).join(', ')}`) : null,
+          (c.genres || []).length ? el('div', { class: 'd-chips' }, ...c.genres.slice(0, 4).map((g) => el('span', {}, g))) : null));
       return card;
     }
     function tutorialCard(behind) {
@@ -697,12 +707,16 @@
           el('p', { class: 'd-tut-go' }, 'Swipe this card either way to start')));
     }
     const doneTutorial = () => { try { localStorage.setItem('hz_swipe_coach', '1'); } catch (e) { /* fine */ } };
-    // Photos the viewer may see, tap left/right half to move; otherwise their initial over their films, poster-style.
+    // Their own words; the line we make from their films isn't said twice (the films are on the card).
+    const say = (c) => (/^(Loves|Into) /.test(c.tagline || '') ? '' : c.tagline || '');
+    // Photos the viewer may see, tap left/right half to move; otherwise their picture or initial in front of the films they love (style: person.css .pa).
     function cardMedia(c) {
       if (!c.photos || !c.photos.length) {
-        const words = [...(c.favoriteTitles || []), ...(c.watchlist || []), ...(c.genres || [])]; const line = words.length ? words.join(' · ') + ' · ' : 'Herae · ';
-        return el('div', { class: 'd-art', 'aria-hidden': 'true' }, el('div', { class: 'd-reel' }, ...[0, 1, 2, 3, 4].map((k) => el('span', {}, line.repeat(4).slice(k * 7)))),
-          el('div', { class: 'd-initial' }, (c.name || '?').trim()[0].toUpperCase()));
+        const w = [...(c.favoriteTitles || []), ...(c.watchlist || []), ...(c.genres || [])], wall = `${(w.length ? w : ['Herae']).join(' · ')} · `.repeat(30).slice(0, 420);
+        const f = c.films || [], hue = [...String(c.username || '')].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 360, 7);   // the same colour as in watchWith.js
+        return el('div', { class: `pa pa-deck${f.length ? '' : ' pa-bare'}`, style: `--hue:${hue}`, 'aria-hidden': 'true' },
+          f.length ? el('img', { class: 'pa-bg', src: f[0].poster, alt: '' }) : null, el('span', { class: 'pa-words' }, wall), f.length ? el('span', { class: 'pa-films', 'data-n': String(f.length) }, ...f.map((x) => el('img', { src: x.poster, alt: '' }))) : null,
+          el('i', { class: 'pa-face' }, c.avatarUrl ? el('img', { src: window.mediaUrl ? window.mediaUrl(c.avatarUrl) : c.avatarUrl, alt: '' }) : (c.name || '?').trim()[0].toUpperCase()));
       }
       let i = 0; const img = el('img', { alt: `${c.name}, photo 1 of ${c.photos.length}` });
       const bars = c.photos.length > 1 ? el('div', { class: 'd-bars', 'aria-hidden': 'true' }, ...c.photos.map(() => el('i'))) : null;

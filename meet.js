@@ -41,7 +41,9 @@
     $('#n').onclick = function () { var b = this; b.disabled = true; if (pick) kinds = pick; save({ confirm_adult: true }).then(people).catch(function (e) { fail(e); b.disabled = false; }); };
   }
 
-  function people() { return api('/api/discover/first').then(function (r) { cards = r.cards || []; ready = r.ready; hasPhoto = r.hasPhoto; line = r.tagline; card(); }).catch(function (e) { if (e && e.code === 'who') who(); else { view('<div class="c"><h1>That didn’t load</h1><p>Check your connection and try again.</p><button class="go" id="a">Try again</button></div>'); $('#a').onclick = people; } }); }
+  function people() { return api('/api/discover/first').then(function (r) { cards = r.cards || []; ready = r.ready; hasPhoto = r.hasPhoto; line = r.tagline;
+    var y = qs.get('yes'), at = y ? cards.findIndex(function (c) { return c.username === y; }) : -1; qs.delete('yes');   // chosen in the sheet on a film or post (watchWith.js)
+    if (at >= 0) { var c = cards.splice(at, 1)[0]; cards.unshift(c); if (!ready) { track('yes'); return intro(c, String(c.name).split(' ')[0]); } } card(); }).catch(function (e) { if (e && e.code === 'who') who(); else { view('<div class="c"><h1>That didn’t load</h1><p>Check your connection and try again.</p><button class="go" id="a">Try again</button></div>'); $('#a').onclick = people; } }); }
 
   function card() {
     var c = cards[0]; if (!c) return nobody();

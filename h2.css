@@ -1,5 +1,6 @@
 @import url("brand-tokens.css");
 @import url("theme.css");
+@import url("person.css");
 /* h2.css — Herae 2.0 components on the Connected H brand (brand/tokens/herae-tokens.css is the source of truth;
    these --h-* names map onto it so the 2.0 pages didn't need rewriting). Rebrand 2026-10-22: the earlier warm
    amber/ink direction is replaced by midnight navy + indigo, pink for the human "watch together" moments, DM Sans. */
