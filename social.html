@@ -177,7 +177,8 @@
   .d-meta dt:first-child { margin-top: 0; } .d-meta dd { margin: 4px 0 0; font-size: 15px; line-height: 1.45; }
   .d-page { display: inline-block; margin-top: 16px; font-weight: 700; }
   .d-tut-in { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 28px 24px; color: #fff; }
-  .d-tut-in h2 { margin: 0; font: 800 30px/1.1 var(--h-font-display); letter-spacing: -.02em; }
+  .d-tut-in h2 { flex: none; margin: 0; font: 800 30px/1.1 var(--h-font-display); letter-spacing: -.02em; white-space: normal; } .d-tut-in > .d-badge { align-self: flex-start; }
+  @media (max-width: 640px) { .d-tut-in { gap: 10px; padding: 18px 20px 50px; } } @media (max-width: 640px) and (max-height: 690px) { .d-tut-in h2 { font-size: 24px; } .d-tut-row i { display: none; } .d-tut-row span { padding: 10px 12px; } } @media (max-width: 640px) and (max-height: 610px) { .d-tut-in > .d-badge { display: none; } }
   .d-tut-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .d-tut-row span { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 16px; background: rgba(22, 18, 26,.55); border: 1px solid rgba(255,255,255,.14); }
   .d-tut-row i { font-style: normal; font-size: 26px; } .d-tut-row b { font-size: 15px; } .d-tut-row small { font-size: 12.5px; color: rgba(255,255,255,.75); }

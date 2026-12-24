@@ -65,8 +65,8 @@ export async function openFindSheet({ film = null, from = 'sheet', cards = null,
   // One tap and they see who these people are (as on meet.html): the names were promised to adults who are looking too
   function nameless(people) {
     if (!people.length) return none();
-    body.innerHTML = `<div class="ww-row ww-still">${people.slice(0, 3).map((p, k) => `<div class="ww-card">${face(p, k)}<span class="ww-txt"><b>${esc(p.name || p.line)}</b></span></div>`).join('')}</div>
-      <p class="ww-say">Real members, looking for someone to watch with too.</p><button type="button" class="btn btn-primary ww-adult">I’m 18 or older, show me who</button><p class="ww-msg" role="status"></p>`; }
+    body.innerHTML = `<div class="ww-row ww-still">${people.slice(0, 3).map((p, k) => `<div class="ww-card" data-ph="${k}">${face(p, k)}<span class="ww-txt"><b>${esc(p.name || p.line)}</b></span></div>`).join('')}</div>
+      <p class="ww-say">Real members, looking for someone to watch with too.</p><button type="button" class="btn btn-primary ww-adult">I’m 18 or older, show me who</button><p class="ww-msg" role="status"></p>`; photos(body, people); }
   body.addEventListener('click', async (e) => {
     if (e.target.closest('.ww-next')) return next();
     const yes18 = e.target.closest('.ww-adult');
