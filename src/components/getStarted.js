@@ -77,17 +77,17 @@ export async function mountGetStarted(el, asked = false) {   // asked: they tapp
   const invited = !!(invite && invite.invitedCount > 0);
 
   const installBody = window.HERAE_APP
-    ? `<p class="gs-text">You're in the Herae app: everything runs right here on your phone.</p>`
+    ? ''
     : hasExtension
-    ? `<p class="gs-text">Herae is installed in this browser.</p>`
+    ? ''
     : onPhone
       ? android   // the app always; an iPhone the laptop first, the room last (founder 12-22; room.js gate() is the same order)
-      ? `<p class="gs-text">Netflix, YouTube and the apps you already use, on both phones at the same second, with your call over it. Free.</p>
+      ? `<p class="gs-text">Free. Works with Netflix, YouTube and more.</p>
        <a class="btn btn-gold gs-cta" href="/android?utm_source=get_started">Get the app</a>`
-      : `<p class="gs-text">Herae runs in Chrome on a laptop, with Netflix, YouTube and more. The iPhone app is coming soon.</p>
+      : `<p class="gs-text">Works with Netflix, YouTube and more. The iPhone app is coming soon.</p>
        <a class="btn btn-gold gs-cta" href="${STORE_URL}" target="_blank" rel="noopener" data-handoff-email="${escapeHtml((invite && invite.email) || '')}">Send it to my laptop</a>
        <p class="gs-text"><a href="room.html">I only have this iPhone</a></p>`
-      : `<p class="gs-text">It takes about a minute and works beside whatever you're watching.</p>
+      : `<p class="gs-text">Free. Works with Netflix, YouTube and more.</p>
        <a class="btn btn-gold gs-cta" href="${STORE_URL}" target="_blank" rel="noopener">Add to Chrome — free</a>
        <p class="gs-text">Can't add it on this computer? <a href="room.html">Watch YouTube together here</a>.</p>`;
 
@@ -96,7 +96,7 @@ export async function mountGetStarted(el, asked = false) {   // asked: they tapp
   if (invite && !hasExtension && !window.HERAE_APP) invite.url += '?room=1';
   const shareText = invite ? `Watch something with me? It plays on both our screens at the same time and we can talk while it's on: ${invite.url}` : '';
   const inviteBody = invite
-    ? `<p class="gs-text">Send this link the way you normally talk. They don't need an account.</p>
+    ? `<p class="gs-text">They don’t need an account.</p>
        <div class="gs-share">
          <a class="btn btn-gold gs-share-btn" href="https://wa.me/?text=${encodeURIComponent(shareText)}" target="_blank" rel="noopener">${icon('chat', 16)} WhatsApp</a>
          <a class="btn btn-ghost gs-share-btn gs-sec" href="mailto:?subject=${encodeURIComponent('Movie night?')}&body=${encodeURIComponent(shareText)}">${icon('mail', 16)} Email</a>
@@ -104,7 +104,7 @@ export async function mountGetStarted(el, asked = false) {   // asked: they tapp
        </div>
        <div class="gs-link-row">
          <code class="gs-link">${escapeHtml(invite.url)}</code>
-         <button type="button" class="btn btn-ghost gs-copy">${icon('copy', 15)} Copy</button>
+         <button type="button" class="btn btn-ghost gs-copy">${icon('copy', 15)} Copy link</button>
        </div>
        <form class="gs-email" novalidate>
          <label class="gs-email-label" for="gsEmail">Or let Herae email them the setup</label>
@@ -116,13 +116,13 @@ export async function mountGetStarted(el, asked = false) {   // asked: they tapp
        </form>`
     : `<p class="gs-text">Open Herae from your Chrome toolbar and use <b>Invite</b> to get a link to send them.</p>`;
 
-  const watchBody = `<p class="gs-text">Open a film on Netflix, YouTube or wherever you watch and press play. It stays in step for both of you, with your call right there.</p>
+  const watchBody = `<p class="gs-text">Open any film. It stays in step for you both, with your call right there.</p>
        <div class="gs-plan-anchor"></div>`;
 
   el.innerHTML = `
     <section class="gs-card" aria-labelledby="gsHeading">
       <div class="gs-head">
-        <h2 id="gsHeading">Your first night together, in three steps</h2>
+        <h2 id="gsHeading">Your first night, in three steps</h2>
         <button type="button" class="gs-hide" title="Hide this">Hide</button>
       </div>
       <ol class="gs-steps">
@@ -140,7 +140,7 @@ export async function mountGetStarted(el, asked = false) {   // asked: they tapp
 
   const native = el.querySelector('.gs-native');
   if (native && navigator.share) {
-    native.hidden = false;
+    native.hidden = false; if (onPhone) el.querySelector('.gs-share [href^="mailto:"]').remove();   // a phone's Share has mail in it
     native.addEventListener('click', () => { sent('share'); navigator.share({ text: shareText }).catch(() => {}); });
   }
   const copyBtn = el.querySelector('.gs-copy');

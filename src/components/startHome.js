@@ -38,7 +38,7 @@ export async function mountStart(me, full) {
       // their person is here already: that card and one tap. Not yet: the steps for this device, with their link
       if (st.partner) { const at = document.createElement('div'); main.append(at); await mountTonight(at, () => {}); } else { const s = document.createElement('div'); s.className = 'sh-wait'; main.append(s); await mountGetStarted(s, true).catch(() => {}); s.className = ''; }
     } else if (k === 'meet') {
-      main.innerHTML = `<p>${st.likedBy ? `${st.likedBy === 1 ? 'Someone' : `${st.likedBy} people`} already want${st.likedBy === 1 ? 's' : ''} to watch with you.` : 'Real people here, looking for someone to watch with. Nobody can write to you unless you both say yes.'}</p>
+      main.innerHTML = `<p>${st.likedBy ? `${st.likedBy === 1 ? 'Someone' : `${st.likedBy} people`} already want${st.likedBy === 1 ? 's' : ''} to watch with you.` : 'Real people. Nobody can write to you unless you both say yes.'}</p>
         <div data-fan-box><div data-fan="any" data-from="home"></div></div><a class="btn btn-primary sh-go" href="${st.likedBy || st.matching ? 'social.html#discover' : 'meet.html?from=home'}">See who</a>`;
       if (window.heraeFanFill) window.heraeFanFill(); else { const f = document.createElement('script'); f.src = '/fan.js'; document.head.append(f); }
       main.querySelector('.sh-go').onclick = () => note('open', 'meet');

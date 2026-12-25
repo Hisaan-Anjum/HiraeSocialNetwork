@@ -23,14 +23,10 @@
   .wp-save { pointer-events: none; position: sticky; bottom: 0; background: linear-gradient(transparent, var(--h-bg) 30%); padding: var(--h-6) 0 var(--h-4); display: flex; gap: var(--h-3); align-items: center; }
   .wp-status { font-size: var(--h-size-sm); color: var(--h-text-2); }
   .wp-chip-x { margin-left: var(--h-1); opacity: .7; }
-  .wp-steps { display: flex; gap: var(--h-2); list-style: none; padding: 0; margin: 0 0 var(--h-5); counter-reset: s; }
-  .wp-steps li { flex: 1; counter-increment: s; font-size: var(--h-size-sm); font-weight: 600; color: var(--h-text-3); padding-top: 8px; border-top: 3px solid var(--h-line-strong); }
-  .wp-steps li::before { content: counter(s) " · "; }
-  .wp-steps li.on { color: var(--h-text); border-top-color: var(--h-accent); }
-  .wp-steps li.done { color: var(--h-text-2); border-top-color: var(--x818cf8, #818CF8); }
   .wp-meter { display: flex; align-items: center; gap: var(--h-3); margin: 0 0 var(--h-5); font-size: var(--h-size-sm); color: var(--h-text-2); }
   .wp-meter-bar { flex: 1; height: 8px; border-radius: 999px; background: var(--h-surface-2); overflow: hidden; }
   .wp-meter-bar i { display: block; height: 100%; width: 0; background: var(--brand-gradient-cta); transition: width var(--h-med) var(--h-ease); }
+  .wp-quick:not([hidden]) { display: flex; box-sizing: border-box; width: 100%; max-width: 420px; margin: var(--h-4) 0; }
   .wp-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--h-2); margin-bottom: var(--h-2); max-width: 440px; }   /* phone-sized tiles on a desktop too */
   .wp-ph { position: relative; aspect-ratio: 4 / 5; border-radius: var(--h-r-lg); overflow: hidden; background: var(--h-surface-2); border: 1.5px dashed var(--h-line-strong); }
   .wp-ph img { width: 100%; height: 100%; object-fit: cover; display: block; -webkit-user-drag: none; user-select: none; pointer-events: none; }
@@ -70,7 +66,6 @@
     box-shadow: 0 6px 18px rgba(var(--accent-rgb), .28); transform: translateY(-1px); }
   @media (prefers-reduced-motion: reduce) { .h2 .wp-vibe .h-chip { transition: none; } .h2 .wp-vibe .h-chip[aria-pressed="true"] { transform: none; } }
   .wp-more summary { cursor: pointer; font-weight: 600; padding: var(--h-2) 0; min-height: 32px; }
-  .wizard .wp-step:not(.cur) { display: none; }
   .crop-stage { position: relative; width: min(78vw, 320px); aspect-ratio: 4 / 5; margin: 0 auto; overflow: hidden; border-radius: var(--h-r-lg); background: #000; touch-action: none; cursor: grab; }
   .crop-stage img { position: absolute; left: 0; top: 0; transform-origin: 0 0; user-select: none; -webkit-user-drag: none; max-width: none; }
   .crop-zoom { width: 100%; margin-top: var(--h-4); accent-color: var(--h-accent); }
@@ -84,7 +79,6 @@
   .h2 .wp-golive input { width: 58px; height: 34px; } .h2 .wp-golive input::after { width: 26px; height: 26px; }
   .h2 .wp-golive input:not(:checked) { background: #334155; border-color: #64748B; } .h2 .wp-golive input:not(:checked)::after { background: #E2E8F0; }
   .h2 .wp-golive input:checked { background: linear-gradient(135deg, var(--x6366f1, #D61F69), var(--xec4899, #D61F69)); border-color: transparent; } .h2 .wp-golive input:checked::after { transform: translateX(24px); background: #fff; }
-  .wp-now { display: grid; gap: 6px; padding: 18px 20px; margin: 0 0 18px; border-radius: 20px; background: var(--grad-cta, #D61F69); color: #fff !important; text-decoration: none !important; } .wp-now[hidden] { display: none; } .wp-now b { font-size: 18px; line-height: 1.25; } .wp-now span { font-size: 15px; line-height: 1.4; } .wp-now i { font-style: normal; font-weight: 700; margin-top: 4px; }
   /* 12-25: the first thing a new member is asked, alone on the page: all three answers in sight on any phone */
   .wp-fork { display: grid; gap: 12px; margin: 22px 0 8px; } .wp-fork[hidden] { display: none; }
   .wp-fork-tile { box-sizing: border-box; display: grid; grid-template-columns: 52px 1fr 20px; align-items: center; gap: 16px; width: 100%; min-height: 96px; padding: 16px 18px; border-radius: 22px; text-align: left; cursor: pointer;
@@ -97,7 +91,7 @@
   .wp-fork-tile.known { border-color: transparent; background: var(--grad-cta, #D61F69); } .wp-fork-tile.known b, .wp-fork-tile.known small, .wp-fork-tile.known .wp-fork-go { color: #fff !important; }
   :root[data-theme="dark"] .wp-fork-ico { background: rgba(214, 31, 105, .24); color: #FF8FBA; }
   .wp-fork-tile.known .wp-fork-ico { background: rgba(255, 255, 255, .2) !important; color: #fff !important; }
-  main.asking { max-width: 600px; padding-top: clamp(24px, 7vh, 72px); } main.asking > .wph, main.asking > .wp-settings, main.setting-up > .wph { display: none; } main.asking h1 { text-align: center; text-wrap: balance; }
+  main.asking { max-width: 600px; padding-top: clamp(24px, 7vh, 72px); } main.asking > .wph, main.asking > .wp-settings { display: none; } main.asking h1 { text-align: center; text-wrap: balance; }
   .wp-skip { display: inline-block; margin: 6px 0 4px; font-size: 14px; color: var(--h-text-3); text-decoration: underline; }
   .wp-adult { margin: 10px 2px 22px; font-size: 13px; color: var(--h-text-2); }
   /* Your header (founder 11-02): the Home card, here too, with the way to your Herae page; account settings at the end. */
@@ -148,9 +142,6 @@
       </div>
     </section>
     <h1>Your watch profile</h1>
-    <!-- 12-22: 54 of 149 sign-ups were gone within two minutes and none ever watched; this wizard was their whole first screen -->
-    <a class="wp-now" id="wpNow" href="room.html" hidden><b>Watching with someone you already know?</b><span>Send a link and you’re both watching the moment they tap it.</span><i>Watch now →</i></a>
-    <p class="muted wp-intro" id="intro">Three quick steps. Private until you turn discovery on.</p>
     <!-- The fork (founder 10-23): watching with someone you know comes first and is big — it should never feel hidden — but
          it is one tap away, not a box beside the form: once "Meet people" is chosen only the three steps remain. -->
     <div class="wp-fork" id="fork" hidden>
@@ -158,55 +149,45 @@
       <button type="button" class="wp-fork-tile meet" id="forkMeet"><span class="wp-fork-ico" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.7c1.9.7 3.1 2.4 3.5 5.3"/></svg></span><span><b>Someone new</b><small>People who love the same films as you.</small></span><svg class="wp-fork-go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
       <a class="wp-fork-tile" id="forkFilm" href="find.html?from=gate"><span class="wp-fork-ico" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15.5v4M17 17.5h4"/></svg></span><span><b>Just find me a film</b><small>Tonight’s film first, someone to watch with later.</small></span><svg class="wp-fork-go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>
     </div>
+    <a class="hb hb-primary wp-quick" id="quickCard" href="meet.html?card=1&amp;from=profile&amp;back=/watch-profile.html" hidden>Set up my card</a>
     <div class="wp-meter" id="meter" hidden><div class="wp-meter-bar"><i id="meterFill"></i></div><span id="meterText"></span></div>
-    <ol class="wp-steps" id="steps" hidden><li data-s="1">Your taste</li><li data-s="2">You</li><li data-s="3">Meet people</li></ol>
     <div id="loading" class="h-skeleton" style="height:240px" aria-hidden="true"></div>
 
     <form id="form" hidden novalidate>
-      <!-- 12-12: taste first, you second. 23 people saw "You" (name, line, photos) as their first screen in 14 days and 7
-           went on: a dating-style ask before they had any reason to care. Tapping a few genres is the smallest first step. -->
-      <section class="h-section wp-step" data-step="2" aria-labelledby="s-you">
-        <h2 id="s-you">You</h2>
-        <!-- Name first, photos after and plainly optional (founder 10-25 emergency: oros_deorde chose "meet someone
-             new" and left 19 s after this screen opened on six empty photo boxes; a photo was never required).
-             "I am" moved to step 3 next to "show me" on 11-22: it was the one thing this screen demanded, and 7 of
-             15 people in 30 days never reached step 2 — 3 of them after being told "Choose 'I am'" and nothing else.
-             canGoLive() already asks for it at the moment it is needed, so the gate here only ever cost us people. -->
+      <!-- Founder 12-25: super simple. The basics in sight, the rest folded; a first card is one screen on meet.html, never this form. -->
+      <section class="h-section" aria-labelledby="s-you">
+        <h2 id="s-you">Your card</h2>
+        <div class="wp-photos" id="photos" aria-label="Your photos"></div>
+        <p class="h-help" id="photoHelp">Drag to reorder, tap one to replace it.</p>
+        <button type="button" class="hb hb-secondary" id="photoFace" hidden>Use my photo as my profile picture too</button>
         <label class="h-label" for="dname">Name on your card</label>
         <input class="hi" id="dname" maxlength="40" autocomplete="given-name" placeholder="Your first name or a nickname">
         <label class="h-label" for="tagline" style="margin-top:var(--h-5)">Your line <span class="faint">(on top of your card)</span></label>
         <input class="hi" id="tagline" maxlength="44" autocomplete="off" placeholder="e.g. Horror nerd who cries at Pixar">
-        <label class="h-label" style="margin-top:var(--h-5)">Photos <span class="faint">(one is needed to meet people)</span></label>
-        <div class="wp-photos" id="photos" aria-label="Your photos"></div>
-        <p class="h-help" id="photoHelp">Add it now or before step 3. Up to 6; the first is your main one, and your profile picture too until you pick another one there. Drag to reorder, tap one to replace it. Choose who sees them in step 3.</p>
-        <button type="button" class="hb hb-secondary" id="photoFace" hidden>Use my photo as my profile picture too</button>
+        <fieldset id="iAmSet" style="margin-top:var(--h-5)"><legend>I am <span class="faint">(not shown on your card)</span></legend>
+          <div class="h-chips" id="genderChips" role="radiogroup" aria-label="Your gender"></div></fieldset>
       </section>
 
-      <section class="h-section wp-step" data-step="1" aria-labelledby="s-taste">
+      <section class="h-section" aria-labelledby="s-taste">
         <h2 id="s-taste">Your taste</h2>
-        <p class="h-help" id="draftNote" hidden>We filled this from what you’ve watched on Herae. Fix anything, then go on.</p>
+        <p class="h-help" id="draftNote" hidden>We filled this from what you’ve watched on Herae. Fix anything, then Save.</p>
         <fieldset><legend>Genres <span class="faint">(tap a few)</span></legend><div class="h-chips" id="genres"></div></fieldset>
         <fieldset><legend>Films and series you love</legend>
           <div class="h-chips" id="titles"></div>
           <div class="wp-add"><label class="sr-only" for="titleIn">Add a film or series</label>
             <input class="hi" id="titleIn" maxlength="60" placeholder="e.g. Past Lives"><button type="button" class="hb hb-secondary" id="titleAdd">Add</button></div>
         </fieldset>
-        <fieldset><legend>Music you love <span class="faint">(artists or genres)</span></legend>
-          <div class="h-chips" id="musicList"></div>
-          <div class="wp-add"><label class="sr-only" for="musicIn">Add an artist or genre</label>
-            <input class="hi" id="musicIn" maxlength="60" placeholder="e.g. Arijit Singh, lo-fi"><button type="button" class="hb hb-secondary" id="musicAdd">Add</button></div>
-        </fieldset>
-        <fieldset><legend>Your watchlist <span class="faint">(what you want to watch next)</span></legend>
-          <p class="faint" style="margin:0 0 8px;font-size:13px">People who want the same films come first, and if you’re meeting people, we’ll tell you when a public watch party is showing one.</p>
-          <div class="h-chips" id="wantList"></div>
-          <div class="wp-add"><label class="sr-only" for="wantIn">Add to your watchlist</label>
-            <input class="hi" id="wantIn" maxlength="60" placeholder="e.g. Dune: Part Two"><button type="button" class="hb hb-secondary" id="wantAdd">Add</button></div>
-        </fieldset>
-        <fieldset><legend>Languages you watch in</legend>
-          <div class="h-chips" id="languages"></div>
-          <div class="wp-add"><label class="sr-only" for="langIn">Add a language</label>
-            <input class="hi" id="langIn" maxlength="30" placeholder="e.g. Hindi"><button type="button" class="hb hb-secondary" id="langAdd">Add</button></div>
-        </fieldset>
+      </section>
+
+      <section class="h-section" aria-labelledby="s-disc">
+        <h2 id="s-disc">Meeting people</h2>
+        <div class="h-switch wp-golive">
+          <label for="discoverable"><strong>Let people with similar taste find me</strong>
+            <span class="muted">Nobody can message you until you both say yes.</span></label>
+          <input type="checkbox" id="discoverable" role="switch">
+        </div>
+        <p class="wp-adult" id="adultNote">By turning this on and saving, you confirm you’re 18 or older.</p>
+        <details class="wp-more" id="moreYou"><summary>More about you</summary>
         <!-- Founder 10-24: personality, free time and work — optional, dating-app style, and small: a nested three-question
              wizard in one box (one question at a time, Skip or Next), folding to a one-line summary when done. -->
         <fieldset class="wp-vibe" id="vibe"><legend class="sr-only">Your vibe (optional)</legend>
@@ -220,7 +201,6 @@
             <button type="button" class="wp-vq-link wp-vq-prev" id="vibePrev">← Previous</button>
             <button type="button" class="wp-vq-link" id="vibeSkip">Skip</button><button type="button" class="wp-vq-next" id="vibeNext">Next question →</button></div>
         </fieldset>
-        <details class="wp-more"><summary>Add more about you <span class="faint">(optional)</span></summary>
           <fieldset><legend>When you're usually free</legend><div class="h-chips" id="availability"></div></fieldset>
           <fieldset><legend>Who with</legend><div class="h-chips" id="formats"></div></fieldset>
           <fieldset><legend>You as a viewer <span class="faint">(up to 5)</span></legend><div class="h-chips" id="traits"></div></fieldset>
@@ -231,42 +211,43 @@
           </fieldset>
           <label class="h-label" for="bio">A line about you</label>
           <textarea class="hi" id="bio" maxlength="280" placeholder="What makes a good movie night for you?"></textarea>
+        <fieldset><legend>Languages you watch in</legend>
+          <div class="h-chips" id="languages"></div>
+          <div class="wp-add"><label class="sr-only" for="langIn">Add a language</label>
+            <input class="hi" id="langIn" maxlength="30" placeholder="e.g. Hindi"><button type="button" class="hb hb-secondary" id="langAdd">Add</button></div>
+        </fieldset>
+        <fieldset><legend>Your watchlist <span class="faint">(what you want to watch next)</span></legend>
+          <div class="h-chips" id="wantList"></div>
+          <div class="wp-add"><label class="sr-only" for="wantIn">Add to your watchlist</label>
+            <input class="hi" id="wantIn" maxlength="60" placeholder="e.g. Dune: Part Two"><button type="button" class="hb hb-secondary" id="wantAdd">Add</button></div>
+        </fieldset>
+        <fieldset><legend>Music you love <span class="faint">(artists or genres)</span></legend>
+          <div class="h-chips" id="musicList"></div>
+          <div class="wp-add"><label class="sr-only" for="musicIn">Add an artist or genre</label>
+            <input class="hi" id="musicIn" maxlength="60" placeholder="e.g. Arijit Singh, lo-fi"><button type="button" class="hb hb-secondary" id="musicAdd">Add</button></div>
+        </fieldset>
         </details>
-      </section>
-
-      <section class="h-section wp-step" data-step="3" aria-labelledby="s-disc">
-        <h2 id="s-disc">Start meeting people</h2>
-        <div class="h-switch wp-golive">
-          <label for="discoverable"><strong>Let people with similar taste find me</strong>
-            <span class="muted">Others who are also discoverable can see your taste and say they'd like to watch together.
-              Nobody can message you until you both say yes. We’ll let you know when someone new who shares your taste joins.</span></label>
-          <input type="checkbox" id="discoverable" role="switch">
-        </div>
-        <p class="wp-adult" id="adultNote">By turning this on and saving, you confirm you’re 18 or older.</p>
-        <fieldset id="iAmSet" style="margin-top:var(--h-5)"><legend>I am <span class="faint">(not shown on your card)</span></legend>
-          <div class="h-chips" id="genderChips" role="radiogroup" aria-label="Your gender"></div></fieldset>
+        <details class="wp-more" id="privacy"><summary>Who I see, and privacy</summary>
         <fieldset class="wp-radios" id="showMeSet"><legend>Show me</legend>
-          <p class="faint" style="margin:0 0 8px;font-size:13px">Everyone is what people here choose: it’s about the films, and it means more people to watch with.</p>
           <label><input type="radio" name="scope" value="everyone"> <span>Everyone</span></label>
           <label><input type="radio" name="scope" value="men"> <span>Men</span></label>
           <label><input type="radio" name="scope" value="women"> <span>Women</span></label>
         </fieldset>
-        <fieldset class="wp-radios" id="photoVisSet"><legend>Who can see my photos <span class="faint">(you can also set each photo in step 2)</span></legend>
+        <fieldset class="wp-radios" id="photoVisSet"><legend>Who can see my photos</legend>
           <label><input type="radio" name="pvis" value="public"> <span>Everyone meeting people on Herae<br><span class="faint">Recommended. Signed-in adults who are also looking, never the open web. Your card needs one photo people can see.</span></span></label>
-          <label><input type="radio" name="pvis" value="matches"> <span>Only people I match with<br><span class="faint">Your card shows no photo, so it won’t appear in People. You can still set one photo to everyone in step 1.</span></span></label>
+          <label><input type="radio" name="pvis" value="matches"> <span>Only people I match with<br><span class="faint">Your card shows no photo, so it won’t appear in People.</span></span></label>
           <label><input type="radio" name="pvis" value="matches_friends"> <span>My matches and my friends</span></label>
           <label><input type="radio" name="pvis" value="approved"> <span>Only people I allow, one by one<br><span class="faint">Allow someone from your chat with them (⋯ → Show my photos).</span></span></label>
         </fieldset>
         <fieldset class="wp-radios" id="publicCardSet"><legend>People who haven’t joined yet</legend>
-          <label><input type="checkbox" id="publicCard"> <span>Show my card on Herae’s public pages<br><span class="faint">Your name, your line and the photo everyone can see, on film pages anyone can open. Off unless you turn it on; turning it off takes it down within minutes.</span></span></label>
+          <label><input type="checkbox" id="publicCard"> <span>Show my card on Herae’s public pages<br><span class="faint">Your name, your line, the photo everyone can see, what you like, when you’re free and what you’re like, on pages anyone can open. Off unless you turn it on; turning it off takes it down within minutes.</span></span></label>
         </fieldset>
         <fieldset class="wp-radios" id="pageLinkSet"><legend>Show my Herae page on my buddy card</legend>
           <label><input type="radio" name="plink" value="none"> <span>Nobody</span></label>
           <label><input type="radio" name="plink" value="matches"> <span>My matches</span></label>
           <label><input type="radio" name="plink" value="discover"> <span>Everyone meeting people on Herae</span></label>
-          <p class="h-help">Your page shows your films, reviews and moments. Each moment still follows its own privacy, so nothing private is ever shown.</p>
+          <p class="h-help">Private moments never show.</p>
         </fieldset>
-        <details class="wp-more"><summary>Who I see, and privacy</summary>
           <fieldset class="wp-radios" id="scopeSet"><legend>One-to-one or groups</legend>
             <label><input type="radio" name="scope" value="groups_only"> <span>No one-to-one matches, only group watch parties</span></label>
           </fieldset>
@@ -283,9 +264,10 @@
         </details>
       </section>
 
+
+
+
       <div class="wp-save">
-        <button type="button" class="hb hb-quiet" id="back" hidden>Back</button>
-        <button type="button" class="hb hb-primary" id="next" hidden>Next</button>
         <button type="submit" class="hb hb-primary" id="save">Save</button>
         <a class="hb hb-quiet" id="skipNext" hidden>Skip for now</a>
         <span class="wp-status" id="status" role="status" aria-live="polite"></span>
@@ -360,7 +342,7 @@
     // signed up from a public page (founder 12-17): profile first, then straight back to that page, where what they tapped is done
     const NEXT = (() => { const n = new URLSearchParams(location.search).get('next'); return n && /^[a-z0-9-]+\.html([?#][^\s<>"]*)?$/i.test(n) ? '/' + n : null; })();
     if (NEXT) { const k = document.getElementById('skipNext'); k.href = NEXT; k.hidden = false; k.onclick = () => { dirty = false; }; }
-    let photos = [], pendingVis = null, step = 1;
+    let photos = [], pendingVis = null;
     const say = (t) => { $('status').textContent = t; };
     // The vibe box's own little wizard: questions 1–3 one at a time, 4 = done (a one-line summary with Edit).
     let vibeQ = 0;
@@ -436,7 +418,7 @@
       showVibe(vibeQ || ((state.personality.length || state.hobbies.length || state.work) ? 4 : 1));
       $('bio').value = state.bio || ''; $('dname').value = state.display_name || ''; $('tagline').value = state.tagline || '';
       $('discoverable').checked = !!state.discoverable || (neverOn() && !choseOff);
-      $('adultNote').hidden = !!state.adult_confirmed_at; $('publicCard').checked = !!state.public_card; $('publicCard').onchange = () => { state.public_card = $('publicCard').checked ? 1 : 0; dirty = true; };
+      $('adultNote').hidden = !!state.adult_confirmed_at; $('publicCard').checked = !!state.public_card; $('publicCard').onchange = () => { state.public_card = $('publicCard').checked ? 2 : 0; dirty = true; };
       const sc = document.querySelector(`input[name=scope][value=${state.discovery_scope}]`) || document.querySelector('input[name=scope][value=everyone]'); sc.checked = true;
       renderGender();
       document.querySelector(`input[name=fvis][value=${state.friends_list_visibility}]`).checked = true;
@@ -445,7 +427,7 @@
       $('showOnline').checked = !!state.show_online;
     }
     // Chose "Meet new people too" at sign-up (?start=public): Finish turns discovery on (asking the 18+ question once)
-    // unless they switch it off on step 3 or decline the 18+ question — then it is a normal private save.
+    // unless they switch it off or decline the 18+ question — then it is a normal private save.
     const wantPublic = new URLSearchParams(location.search).get('start') === 'public';
     // Declared here, before the first render() reads them (a later `let`/`const` throws there).
     let confirmAdult = false;
@@ -455,9 +437,13 @@
       const r = await apiRequest('/api/profile/watch'); state = r.profile; state.watchlist = state.watchlist || []; options = r.options;
       // A row made only by Film Night's 18+ tap is not a profile yet: still the guided first time.
       firstTime = !state.exists || !(state.gender || state.genres.length || state.favorite_titles.length || state.watchlist.length || (state.music || []).length);
+      state.gender = state.gender || 'man';   // starts on the most common answer, as meet.js; one tap changes it
     } catch (e) { $('loading').hidden = true; say(e.message || 'Could not load your profile.'); return; }
     // Every "set up my profile" door for a newcomer (the extension's sign-up, its popup, New people, the app) is one question and then real people (12-25)
-    if (firstTime && wantPublic && new URLSearchParams(location.search).get('meet') === '1') { location.replace('meet.html?from=start'); return; }
+    // …and on the way to a page they signed up from: their card, then that page
+    let choseMeet = new URLSearchParams(location.search).get('meet') === '1'; try { choseMeet = choseMeet || sessionStorage.getItem('herae_fork') === 'meet'; } catch (e) { /* storage blocked */ }
+    if (firstTime && NEXT) { location.replace(`meet.html?card=1&from=start&back=${encodeURIComponent(NEXT)}`); return; }
+    if (firstTime && wantPublic && choseMeet) { location.replace('meet.html?from=start'); return; }
     // A3 (matching plan 11-10): the first time, fill the taste from what they already watched and saved on Herae (their own
     // data only). Nothing is saved or shown to anyone until they press Finish, and going public still asks 18+.
     let drafted = false;
@@ -470,12 +456,12 @@
       }
     }
     $('loading').hidden = true; $('form').hidden = false; $('blocksSec').hidden = false; render();
-    setWizard(firstTime); loadPhotos(); meter();
+    ready(); loadPhotos(); meter();
     $('draftNote').hidden = !drafted;
     // From a night's review page: "Loved <film>? …" arrives as ?love=<title> and is added (kept on Save / Finish).
     const love = (new URLSearchParams(location.search).get('love') || '').trim().replace(/\s+/g, ' ').slice(0, 60);
     if (love && !state.favorite_titles.includes(love) && state.favorite_titles.length < 10) {
-      state.favorite_titles = [...state.favorite_titles, love]; dirty = true; render(); say(`Added “${love}” to films you love. ${firstTime ? 'Finish' : 'Save'} to keep it.`); }
+      state.favorite_titles = [...state.favorite_titles, love]; dirty = true; render(); say(`Added “${love}” to films you love. Save to keep it.`); }
     // Type-ahead (founder 10-23: "fill it from the movie DB"): films and watchlist suggest from Herae's catalogue as you
     // type; languages from a fixed list. Typing anything else still works — it's a suggestion, never a restriction.
     // A real dropdown (film-pick.js) — <datalist> on Android is only keyboard chips and a ▼ that does nothing (10-23).
@@ -518,8 +504,8 @@
       if (!state.gender) { if (!quiet) { say('Choose “I am” — it’s how “show me” works for everyone.'); $('genderChips').querySelector('button')?.focus(); } return false; }
       if (!state.genres.length && !state.favorite_titles.length && !(state.watchlist || []).length && !(state.music || []).length) { if (!quiet) say('First pick at least one genre, or add a film, series or music you love, so people can see your taste.'); return false; }
       // founder 12-10: a card needs a line and a photo (the server asks the same when People is turned on)
-      if (!(state.tagline || '').trim()) { if (!quiet) { say('Write your line first. It’s the first thing people see on your card.'); showStep(2); $('tagline').focus(); } return false; }
-      if (!photos.length) { if (!quiet) { say('Add a photo first. Cards without one almost never get a yes.'); showStep(2); } return false; }
+      if (!(state.tagline || '').trim()) { if (!quiet) { say('Write your line first. It’s the first thing people see on your card.'); $('tagline').focus(); } return false; }
+      if (!photos.length) { if (!quiet) { say('Add a photo first. Cards without one almost never get a yes.'); $('photos').scrollIntoView({ block: 'center' }); } return false; }
       return true;
     };
     $('discoverable').onchange = () => {
@@ -533,8 +519,7 @@
       e.preventDefault(); pendingAdds.forEach((add) => add());
       // Switched on (by default or by them) but not yet live: go live with this save, if the profile can be.
       if ($('discoverable').checked && !state.discoverable && !choseOff) {
-        if (canGoLive(!firstTime)) { state.discoverable = 1; if (!state.adult_confirmed_at) confirmAdult = true; }
-        else if (firstTime) return;
+        if (canGoLive(true)) { state.discoverable = 1; if (!state.adult_confirmed_at) confirmAdult = true; }
         else $('discoverable').checked = false;
       }
       // No browser notification box here (founder 11-01): fired cold on save, 5 of 6 said no, and a no is final. app-nav's
@@ -544,13 +529,13 @@
         const body = { display_name: state.display_name, tagline: state.tagline || '', genres: state.genres, favorite_titles: state.favorite_titles, watchlist: state.watchlist || [], creators: state.creators, languages: state.languages,
           availability: state.availability, session_formats: state.session_formats, traits: state.traits, music: state.music || [], personality: state.personality || [], hobbies: state.hobbies || [], work: state.work || null, bio: state.bio,
           discovery_scope: state.discovery_scope, gender: state.gender, friends_list_visibility: state.friends_list_visibility,
-          show_online: !!state.show_online, page_link: state.page_link || 'none', public_card: !!state.public_card, discoverable: !!state.discoverable, ...(confirmAdult ? { confirm_adult: true } : {}) };
+          show_online: !!state.show_online, page_link: state.page_link || 'none', public_card: state.public_card === 2 ? 2 : !!state.public_card, discoverable: !!state.discoverable, ...(confirmAdult ? { confirm_adult: true } : {}) };
         const r = await apiRequest('/api/profile/watch', { method: 'PUT', body: JSON.stringify(body) });
         state = r.profile; confirmAdult = false; dirty = false; render(); say('Saved.');
         if (pendingVis) { apiRequest('/api/photos/visibility', { method: 'PUT', body: JSON.stringify({ visibility: pendingVis }) }).catch(() => {}); pendingVis = null; }
         if (NEXT) { dirty = false; location.href = NEXT; return; }   // back to the page they signed up on
         if (firstTime && state.discoverable) { location.href = 'social.html#discover'; return; }   // the quickest path: straight to people
-        if (firstTime) { firstTime = false; setWizard(false); }
+        firstTime = false;
         meter();
         // The next step, right where the person is looking: discovery on → go and see who's here.
         if (state.discoverable) { const a = document.createElement('a'); a.className = 'hb hb-primary'; a.href = 'social.html#discover'; a.textContent = 'See who’s here →'; $('status').append(' ', a); }
@@ -580,20 +565,12 @@
     };
     loadBlocks().catch(() => {});
 
-    // ── Guided first time: three short steps; afterwards the same sections on one page ──
-    function setWizard(on) {
-      $('form').classList.toggle('wizard', on); $('steps').hidden = !on; $('meter').hidden = on;
-      $('intro').textContent = on ? (wantPublic ? 'Three quick steps, then you’ll see who’s here.' : 'Three quick steps, then you’ll see who’s here. Switch off meeting people on step 3 to keep it private.') : 'Private until you turn discovery on. Change anything, any time.';
-      // First visit after choosing "meet new people": the fork first, the steps only once they pick "Meet people".
-      // ?meet=1: they already chose to meet people (Discover's "Set up my profile", the top bar) — no fork, straight in.
-      let chose = new URLSearchParams(location.search).get('meet') === '1'; try { chose = chose || sessionStorage.getItem('herae_fork') === 'meet'; } catch (e) { /* storage blocked */ }
-      // gate=1 (app-nav.js): no partner and not in Discover — the choice even for a saved profile; "Meet people" then
-      // goes to Discover's one-tap switch, since there's nothing left to fill in.
-      const gate = new URLSearchParams(location.search).get('gate') === '1';
-      const fork = wantPublic && !chose && (on || gate);
+    // ── The page itself, or first the question a new member is asked (?start=public, ?gate=1) ──
+    function ready() {
+      const on = firstTime, gate = new URLSearchParams(location.search).get('gate') === '1', fork = wantPublic && !choseMeet && (on || gate);
       if (!on) { $('forkMeet').querySelector('small').textContent = 'Your profile is ready. One tap and you’re in.'; }
       document.querySelector('main h1').textContent = fork ? 'Who do you want to watch with?' : 'Your watch profile';
-      $('main').classList.toggle('asking', fork); $('main').classList.toggle('setting-up', on && !fork); $('fork').hidden = !fork; $('form').hidden = fork; $('steps').hidden = !on || fork; $('intro').hidden = fork; $('wpNow').hidden = fork || !on; if (fork) $('blocksSec').hidden = true;
+      $('main').classList.toggle('asking', fork); $('fork').hidden = !fork; $('form').hidden = $('meter').hidden = fork; if (fork) $('blocksSec').hidden = true;
       // The choice is recorded on the account too, so the extension and other devices never ask again (founder 10-24).
       const record = (choice) => Promise.race([apiRequest('/api/profile/watch/choice', { method: 'POST', body: JSON.stringify({ choice, via: 'site' }) }).catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
       $('forkKnown').onclick = async (e) => { e.preventDefault(); try { localStorage.setItem('herae_setup_skipped', String(Date.now())); } catch (er) { /* fine */ }   // app-nav.js holds off 3 days
@@ -602,39 +579,17 @@
         await record('know'); location.href = ext || !/Mobi|Android|iPhone|iPad/.test(navigator.userAgent) ? 'memories.html?do=invite' : $('forkKnown').getAttribute('href'); };
       // One question and then a real person (12-25). The three-step form was still behind this answer: 47 people saw its first step in 30 days, 15 the second, 10 the third.
       $('forkMeet').onclick = async () => { try { sessionStorage.setItem('herae_fork', 'meet'); } catch (e) { /* fine */ } await record('meet'); location.href = on ? 'meet.html?from=start' : 'social.html#discover'; };
-      // Not step 1 while the fork covers it (12-01): this fired `profile_step step 1 shown` for everyone who only ever
-      // saw "Who do you want to watch with?", so "19 reached step 1, 7 reached step 2" counted people who never started.
-      showStep(on && !fork ? 1 : 0);
       // from "Your page is …% ready" (founder 12-07): straight to the films or the genres
-      if (!fork && (location.hash === '#favorites' || location.hash === '#genres')) { if ($('form').classList.contains('wizard')) showStep(1);
-        setTimeout(() => { const el = location.hash === '#favorites' ? $('titleIn') : $('genres'); el.scrollIntoView({ block: 'center' }); if (el.focus) el.focus(); }, 350); }
+      if (!fork && (location.hash === '#favorites' || location.hash === '#genres')) 
+        setTimeout(() => { const el = location.hash === '#favorites' ? $('titleIn') : $('genres'); el.scrollIntoView({ block: 'center' }); if (el.focus) el.focus(); }, 350);
     }
-    function showStep(n) {
-      step = n; const wiz = $('form').classList.contains('wizard');
-      if (wiz && n >= 1 && n <= 3) trackEvent('profile_step', { step: n, action: 'shown', screen: ['', 'taste', 'you', 'meet'][n] });   // 12-12: step 1 is taste now
-      document.querySelectorAll('.wp-step').forEach((sec) => sec.classList.toggle('cur', +sec.dataset.step === n));
-      document.querySelectorAll('#steps li').forEach((li) => { li.classList.toggle('on', +li.dataset.s === n); li.classList.toggle('done', +li.dataset.s < n); });
-      $('back').hidden = !wiz || n <= 1; $('next').hidden = !wiz || n >= 3; $('save').hidden = wiz && n < 3;
-      $('save').textContent = wiz ? 'Finish' : 'Save';
-      if (wiz) window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-    $('next').onclick = () => {
-      pendingAdds.forEach((add) => add());   // a film typed but not yet added counts for "pick at least one"
-      // No gate here any more (12-01). Step 2 demanded a genre or a film before Next, and in 14 days it BLOCKED
-      // 7 of the 14 people who reached it — the exact shape of the 11-22 step-1 loss, one screen along. The
-      // condition was already identical to canGoLive()'s second test, so it was asked twice: once in the middle
-      // of the wizard, where a stranger has no reason to care yet, and once at Finish beside the discovery
-      // switch, where it explains itself and still blocks a first-time profile. Only the first one cost us people.
-      say(''); showStep(step + 1);
-    };
-    $('back').onclick = () => showStep(step - 1);
-
     // ── Completeness: what one more step would add ──
     function meter() {
       const parts = [[photos.length > 0, 25, 'Add a photo so people can see you'], [!!(state.tagline || '').trim(), 10, 'Write the line on top of your card'], [!!(state.display_name || '').trim(), 5, 'Add the name on your card'], [!!state.gender, 5, 'Choose “I am”'],
         [state.genres.length >= 3, 15, 'Pick a few more genres'], [state.favorite_titles.length > 0, 20, 'Add a film you love'],
         [state.languages.length > 0, 5, 'Add a language you watch in'], [!!state.discoverable, 15, 'Turn on discovery to meet people']];
       const pct = parts.reduce((t, [ok, w]) => t + (ok ? w : 0), 0); const next = parts.find(([ok]) => !ok);
+      $('quickCard').hidden = !$('fork').hidden || (photos.length > 0 && !!(state.tagline || '').trim() && !!state.gender);
       $('meterFill').style.width = pct + '%'; $('meterText').textContent = pct >= 100 ? 'Profile complete' : `${pct}% · ${next[2]}`;
     }
 
@@ -696,7 +651,7 @@
     const PV_LONG = { public: 'everyone meeting people on Herae', matches: 'only my matches', matches_friends: 'my matches and friends', approved: 'only people I allow' };
     async function photoPrivacy(p, i) {
       const dlg = document.createElement('dialog'); dlg.className = 'h-dialog'; document.body.append(dlg);
-      const opts = [['', 'My general setting', 'What you chose in step 3'], ['public', 'Everyone meeting people on Herae', 'Shown on your card to adults who are also looking'], ['matches', 'Only my matches', ''], ['matches_friends', 'My matches and friends', ''], ['approved', 'Only people I allow', 'Allow someone from your chat with them']];
+      const opts = [['', 'My general setting', 'What you chose under Who I see, and privacy'], ['public', 'Everyone meeting people on Herae', 'Shown on your card to adults who are also looking'], ['matches', 'Only my matches', ''], ['matches_friends', 'My matches and friends', ''], ['approved', 'Only people I allow', 'Allow someone from your chat with them']];
       dlg.innerHTML = `<h2>Who can see photo ${i + 1}</h2><div class="wp-radios" style="margin:var(--h-3) 0"></div><div class="h-row" style="justify-content:flex-end"><button type="button" class="hb hb-quiet">Cancel</button><button type="button" class="hb hb-primary">Save</button></div>`;
       const box = dlg.querySelector('.wp-radios');
       for (const [v, t, sub] of opts) { const l = document.createElement('label'); l.innerHTML = `<input type="radio" name="pv1" value="${v}"> <span>${t}${sub ? `<br><span class="faint">${sub}</span>` : ''}</span>`; if ((p.visibility || '') === v) l.querySelector('input').checked = true; box.append(l); }
