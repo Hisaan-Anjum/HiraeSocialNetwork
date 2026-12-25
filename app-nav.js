@@ -274,7 +274,7 @@
     .an-bottom a[aria-current="page"]::after { content: ''; position: absolute; left: 26%; right: 26%; bottom: 2px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--x6366f1, #D61F69), var(--xec4899, #D61F69)); }
     .an-bottom .an-badge { top: 4px; right: calc(50% - 22px); }
     body.has-app-nav { padding-bottom: 100px; }
-    body.has-app-nav .wp-save { bottom: 92px; }   /* above the dock, not under it (12-25: Back, Next and Finish were behind it on every laptop) */
+    body.has-app-nav .wp-save { padding-bottom: 104px; }   /* above the dock, not under it, and nothing peeps out below it (12-25: Back, Next and Finish were behind it on every laptop) */
     body.has-app-nav.in-thread .an-bottom { display: none; } body.has-app-nav.in-thread { padding-bottom: 0; }
   }
   @media (max-width: 760px) {

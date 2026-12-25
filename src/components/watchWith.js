@@ -25,7 +25,7 @@ const tags = (p, n = 2) => { const g = (p.genres || p.tags || []).slice(0, n); r
 const now = (p) => (p.online ? '<em class="ww-now">Here now</em>' : '');
 function photos(root, list) {
   root.querySelectorAll('[data-ph]').forEach((el) => { const p = list[Number(el.dataset.ph)]; if (!p || !p.photo || el.dataset.on) return; el.dataset.on = '1';
-    window.apiImage(p.photo).then((u) => { const box = el.querySelector('.ww-pic'); if (!u || !box) return; const i = new Image(); i.alt = p.name; i.onload = () => { box.className = 'ww-pic'; box.replaceChildren(i); }; i.src = u; }).catch(() => {}); });
+    window.apiImage(p.photo).then((u) => { const box = el.querySelector('.ww-pic'); if (!u || !box) return; const i = new Image(), soft = new Image(), over = document.createElement('span'); over.className = 'pa-over'; soft.className = 'pa-soft'; soft.alt = ''; i.className = 'pa-pic'; i.alt = p.name; over.append(soft, i); i.onload = () => { box.className = 'ww-pic'; box.replaceChildren(over); }; soft.src = i.src = u; }).catch(() => {}); });
 }
 
 /** The row. `place(section)` puts it on the page; nothing is added when there's nobody to show. */

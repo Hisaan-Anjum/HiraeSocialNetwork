@@ -178,7 +178,8 @@
         <input class="hi" id="tagline" maxlength="44" autocomplete="off" placeholder="e.g. Horror nerd who cries at Pixar">
         <label class="h-label" style="margin-top:var(--h-5)">Photos <span class="faint">(one is needed to meet people)</span></label>
         <div class="wp-photos" id="photos" aria-label="Your photos"></div>
-        <p class="h-help" id="photoHelp">Add it now or before step 3. Up to 6; the first is your main one — drag to reorder, tap one to replace it. Choose who sees them in step 3.</p>
+        <p class="h-help" id="photoHelp">Add it now or before step 3. Up to 6; the first is your main one, and your profile picture too until you pick another one there. Drag to reorder, tap one to replace it. Choose who sees them in step 3.</p>
+        <button type="button" class="hb hb-secondary" id="photoFace" hidden>Use my photo as my profile picture too</button>
       </section>
 
       <section class="h-section wp-step" data-step="1" aria-labelledby="s-taste">
@@ -641,10 +642,11 @@
     async function loadPhotos() {
       let r; try { r = await apiRequest('/api/photos/mine'); } catch (e) { return; }
       const urls = await Promise.all(r.photos.map((p) => apiImage(p.url)));
-      photos = r.photos.map((p, i) => ({ ...p, src: urls[i] })); renderPhotos();
+      photos = r.photos.map((p, i) => ({ ...p, src: urls[i] })); renderPhotos(); $('photoFace').hidden = !r.canFace;
       const v = document.querySelector(`input[name=pvis][value=${r.visibility}]`); if (v) v.checked = true;
       meter();
     }
+    $('photoFace').onclick = async () => { try { await apiRequest('/api/photos/mine/face', { method: 'POST' }); $('photoFace').hidden = true; say('It’s your profile picture now.'); } catch (e) { say(e.message); } };
     function renderPhotos() {
       const g = $('photos'); g.innerHTML = '';
       // Your photos plus ONE add box (not six empty ones): a wall of empty slots reads as "upload six photos first".
@@ -713,7 +715,7 @@
         const old = photos[at]; say('Replacing photo…');
         try {
           if (photos.length >= 6) { await apiRequest(`/api/photos/mine/${old.id}`, { method: 'DELETE' }); }   // full: make room first
-          const r = await apiRequest('/api/photos/mine', { method: 'POST', body: JSON.stringify({ image: dataUrl, width: 1080, height: 1350 }) });
+          const r = await apiRequest('/api/photos/mine', { method: 'POST', body: JSON.stringify({ image: dataUrl, width: 1080, height: 1350, face: true }) });
           const fresh = r.photos.find((p) => !photos.some((q) => q.id === p.id));
           if (photos.length < 6) await apiRequest(`/api/photos/mine/${old.id}`, { method: 'DELETE' });
           if (fresh && old.visibility) await apiRequest(`/api/photos/mine/${fresh.id}/visibility`, { method: 'PUT', body: JSON.stringify({ visibility: old.visibility }) }).catch(() => {});
@@ -732,7 +734,7 @@
         $('cropTitle').textContent = list.length > 1 ? `Position photo ${k + 1} of ${list.length}` : 'Position your photo';
         const dataUrl = await cropPhoto(list[k]); if (!dataUrl) continue;
         say(list.length > 1 ? `Uploading photo ${k + 1} of ${list.length}…` : 'Uploading photo…');
-        try { const r = await apiRequest('/api/photos/mine', { method: 'POST', body: JSON.stringify({ image: dataUrl, width: 1080, height: 1350 }) });
+        try { const r = await apiRequest('/api/photos/mine', { method: 'POST', body: JSON.stringify({ image: dataUrl, width: 1080, height: 1350, face: true }) });
           const fresh = r.photos.find((p) => !photos.some((q) => q.id === p.id));
           if (fresh) { photos.push({ ...fresh, src: dataUrl }); added++; } renderPhotos(); meter(); }
         catch (e) { say(e.message || 'Could not add that photo.'); break; }

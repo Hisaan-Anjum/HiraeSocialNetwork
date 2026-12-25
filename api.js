@@ -713,6 +713,7 @@ function searchUsers(q, cursor) {
 function uploadAvatar(imageDataUrl) {
   return apiRequest('/api/me/avatar', { method: 'PUT', body: JSON.stringify({ image: imageDataUrl }) });
 }
+function cardPhotoAsAvatar() { return apiRequest('/api/photos/mine/face', { method: 'POST' }); }
 function removeAvatar() {
   return apiRequest('/api/me/avatar', { method: 'DELETE' });
 }
