@@ -269,16 +269,9 @@ export function openReels(start = null, key = null, { list: only = null, at: mom
         <div class="rl-sh-cmts"><span class="rl-spin dark" aria-hidden="true"></span></div></div>
       ${p.locked ? '<p class="rl-sh-off">Comments are turned off.</p>' : signedOut() ? `<a class="rl-sh-join" href="${escapeHtml(joinHref(`post.html?id=${p.id}&do=comment`))}">${icon('chat', 16)} Sign up free to comment</a>` : `<form class="rl-sh-form"><input type="text" maxlength="1000" placeholder="Add a comment…" aria-label="Add a comment"><button type="submit" aria-label="Post comment">${icon('send', 18)}</button></form>`}</div>`;
     // as on TikTok (founder 12-15): the video moves up and shrinks into the space above the comments, still playing
-    el.appendChild(sh); requestAnimationFrame(() => { sh.classList.add('is-in'); d.classList.add('is-sheet'); el.classList.add('has-sheet'); });
+    el.appendChild(sh); if (window.heraeSheet) window.heraeSheet(sh.firstElementChild); requestAnimationFrame(() => { sh.classList.add('is-in'); d.classList.add('is-sheet'); el.classList.add('has-sheet'); });
     const rel = lockScroll(() => shut());
-    function shut() { sh.classList.remove('is-in'); d.classList.remove('is-sheet'); el.classList.remove('has-sheet'); setTimeout(() => sh.remove(), 220); rel(); drag.off(); }
-    // pulled down by its handle or header, it follows the finger and closes past ~90 px (founder 12-15: "slide down easily")
-    const drag = (() => { const sheet = sh.querySelector('.rl-sheet'); let y0 = null, dy = 0;
-      const down = (x) => { if (!x.target.closest('.rl-grab, .rl-sh-head') || x.target.closest('.rl-sh-x')) return; y0 = x.clientY; dy = 0; sheet.style.transition = 'none'; };
-      const move = (x) => { if (y0 == null) return; dy = Math.max(0, x.clientY - y0); sheet.style.transform = dy ? `translateY(${dy}px)` : ''; };
-      const up = () => { if (y0 == null) return; y0 = null; sheet.style.transition = ''; sheet.style.transform = ''; if (dy > 90) shut(); };
-      sheet.addEventListener('pointerdown', down); addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
-      return { off: () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); } }; })();
+    function shut() { sh.classList.remove('is-in'); d.classList.remove('is-sheet'); el.classList.remove('has-sheet'); setTimeout(() => sh.remove(), 220); rel(); }   /* a pull down closes it too (app-nav.js) */
     sh.addEventListener('click', (x) => {
       if (x.target === sh || x.target.closest('.rl-sh-x')) { shut(); return; }
       const vl = x.target.closest('.pc-vlink'); if (vl) { const em = embedsOf(p).find((y) => `${y.p}:${y.id}` === vl.dataset.embKey); if (em) openLinkMenu(em, {}); return; }

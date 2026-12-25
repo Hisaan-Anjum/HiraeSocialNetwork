@@ -304,6 +304,26 @@ function cameFromThisSite() {
 // enough that nobody sits in front of a spinner wondering.
 const REQUEST_TIMEOUT_MS = 20_000;
 
+// ── A shaky line (founder 12-25: "everything works on shitty connections, changing connections, connection drops") ──
+/** Resolves when the browser says it is back online, or after `most` ms. */
+function lineBack(most) {
+  if (navigator.onLine !== false) return Promise.resolve();
+  lineBack.note();   // something is waiting for it: say so, even where the browser sent no event
+  return new Promise((r) => { const end = () => { removeEventListener('online', end); clearTimeout(t); r(); }, t = setTimeout(end, most); addEventListener('online', end); });
+}
+// One quiet line while offline, never on a night's page; the pictures that didn't come load again once it's back.
+(function offlineNote() {
+  let bar = null, t = 0; const gone = () => { clearTimeout(t); if (bar) bar.remove(); bar = null; };
+  const soon = lineBack.note = () => { clearTimeout(t); t = setTimeout(show, 1500); };   // a blip between wifi and mobile says nothing
+  const show = () => { if (bar || navigator.onLine !== false || !document.body || /\/room/.test(location.pathname)) return;
+    bar = document.createElement('div'); bar.id = 'heraeOffline'; bar.setAttribute('role', 'status'); bar.textContent = 'You’re offline. This carries on when you’re back.';
+    bar.style.cssText = 'position:fixed;z-index:9999;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);max-width:calc(100vw - 32px);box-sizing:border-box;padding:10px 18px;border-radius:999px;background:#1a1020;color:#fff;font:600 14px/1.35 Inter,system-ui,sans-serif;text-align:center;box-shadow:0 8px 28px rgba(20,10,30,.28);pointer-events:none';
+    document.body.append(bar); };
+  addEventListener('offline', soon);
+  addEventListener('online', () => { gone(); for (const i of document.images) if (i.complete && !i.naturalWidth && /^(https?:|\/)/.test(i.getAttribute('src') || '')) i.src = i.src; });
+  if (navigator.onLine === false) soon();
+})();
+
 // A private image (e.g. a buddy photo) needs the sign-in header, which an <img src> can't send: fetch it and hand back
 // an in-memory URL. Resolves null when the viewer isn't allowed (404) or anything fails.
 async function apiImage(path) {
@@ -411,17 +431,17 @@ async function apiRequest(path, options = {}) {
   // A deadline turns that into the failure the code already handles. Generous
   // on purpose: this is a stall guard, not a performance budget, and a slow
   // connection must still be able to load a night's memories.
-  const timer = new AbortController();
-  const deadline = setTimeout(() => timer.abort(), REQUEST_TIMEOUT_MS);
-  try {
-    const { __retried, ...init } = options; // __retried is ours (see the 401 branch), not a fetch option
-    resp = await fetch(`${base}${path}`, { ...init, headers, signal: timer.signal });
-  } catch (e) {
-    throw new Error(e && e.name === 'AbortError'
-      ? 'The server took too long to answer. It may be restarting — try again in a moment.'
-      : 'Could not reach the server. Check the address and that it is running.');
-  } finally {
-    clearTimeout(deadline);
+  // Reading is asked again by itself, up to three times, and waits for the line when there is none. A change waits for
+  // the line BEFORE it goes, and is never sent twice: nobody can tell a lost answer from a lost request.
+  const { __retried, ...init } = options; // __retried is ours (see the 401 branch), not a fetch option
+  for (let go = 0; ; go++) {
+    await lineBack(reading ? 60_000 : 20_000);
+    const timer = new AbortController(), deadline = setTimeout(() => timer.abort(), REQUEST_TIMEOUT_MS); let slow = false; resp = null;
+    try { resp = await fetch(`${base}${path}`, { ...init, headers, signal: timer.signal }); } catch (e) { slow = !!e && e.name === 'AbortError'; } finally { clearTimeout(deadline); }
+    if (resp && !(reading && [502, 503, 504].includes(resp.status))) break;
+    if (reading && go < (slow ? 1 : 3)) { await new Promise((r) => setTimeout(r, [400, 1500, 4000][go])); continue; }
+    if (resp) break;
+    throw new Error(navigator.onLine === false ? 'You’re offline. Try again when you’re back.' : slow ? 'That’s taking too long. Try again in a moment.' : 'That didn’t go through. Check your connection and try again.');
   }
   const data = await resp.json().catch(() => ({}));
   if (resp.status === 401) {
@@ -464,7 +484,7 @@ async function login(serverUrl, username, password) {
       body: JSON.stringify({ username, password, devices: deviceIds() }),
     });
   } catch (e) {
-    throw new Error('Could not reach the server. Check the address and that it is running.');
+    throw new Error('That didn’t go through. Check your connection and try again.');
   }
   const data = await resp.json().catch(() => ({}));
   if (!resp.ok) throw new Error(data.error || 'Login failed.');
@@ -593,7 +613,7 @@ async function loginWithGoogle(accessToken, serverUrl, username, idToken) {
       body: JSON.stringify(body),
     });
   } catch (e) {
-    throw new Error('Could not reach the server. Check the address and that it is running.');
+    throw new Error('That didn’t go through. Check your connection and try again.');
   }
   const data = await resp.json().catch(() => ({}));
   if (!resp.ok) {

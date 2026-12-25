@@ -17,15 +17,5 @@
       "sizes": "512x512",
       "type": "image/png"
     }
-  ],
-  "related_applications": [
-    {
-      "platform": "webapp",
-      "url": "https://herae.app/manifest.webmanifest"
-    },
-    {
-      "platform": "webapp",
-      "url": "https://app.herae.app/manifest.webmanifest"
-    }
   ]
 }

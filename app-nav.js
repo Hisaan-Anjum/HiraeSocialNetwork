@@ -240,8 +240,6 @@
   .an-ios-tip { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 90; max-width: 300px;
     padding: 14px 18px; border-radius: 16px; background: #fff; color: #111827; font: 700 15px/1.35 var(--font-sans, system-ui); text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
   .an-ios-tip::after { content: ''; position: absolute; left: 50%; bottom: -9px; margin-left: -9px; border: 9px solid transparent; border-bottom: 0; border-top-color: #fff; }
-  .an-ios-tip.an-tip-top { top: calc(var(--push-h, 0px) + 12px); bottom: auto; left: auto; right: 10px; transform: none; max-width: 230px; }   /* under the bar, pointing up at Chrome's ⋮ */
-  .an-ios-tip.an-tip-top::after { bottom: auto; top: -9px; left: auto; right: 14px; border: 9px solid transparent; border-top: 0; border-bottom-color: #fff; }
   /* The installed app's notifications popup: locks everything until it's on. */
   html.an-locked, html.an-locked body { overflow: hidden !important; }
   .an-lock { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 24px; background: rgba(12, 10, 14, .82);
@@ -372,40 +370,21 @@
   // a real "Block" can't be asked again by any site (Chrome 151 has no <permission> element), and then one line says where.
   // It turns itself on the moment they allow it (no reload). iPhone → Add to Home Screen (iOS push needs it). Never where the extension runs.
   const isIos = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  // Phones (founder 11-01): push in a phone browser is unreliable, so every phone is first asked to install the app; a
-  // "Not now" (7 days) turns the bar into the notifications ask; inside the installed app it asks once for notifications.
+  // iPhones are first asked to add Herae to the Home Screen ("Not now" = 7 days); opened from there it asks once for notifications.
   const isPhone = (isIos || /Android/.test(navigator.userAgent)) && !/HeraeAndroid\//.test(navigator.userAgent);   // the Herae Android app is an app already
   const inApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  let installEvt = null;   // Chrome on Android hands this over when the app can be installed; prompt() opens its own box
-  // It can arrive late (Chrome waits for some use of the page): then the bar is redrawn with the Install button.
-  // Chrome only offers install when the app isn't installed, so the offer also clears a stale "installed" mark (deleted app).
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault(); installEvt = e;
-    try { localStorage.removeItem('herae_app_installed'); } catch (x) { /* storage blocked */ }
-    if (lastSt) pushBanner(lastSt);
-  });
+  // Android gets the Herae app and nothing else (founder 12-25): no website shortcut is offered (server: the manifest is not
+  // installable there), and an old shortcut opens the app's page instead of the site.
+  if (isPhone && !isIos && inApp && !/^\/(android|room)(\.html)?$/.test(location.pathname)) { location.replace('/android?utm_source=shortcut'); return; }
   const markInstalled = () => { try { localStorage.setItem('herae_app_installed', '1'); } catch (e) { /* storage blocked */ } };
-  window.addEventListener('appinstalled', markInstalled);
-  let lastSt = null;
-  // Android Chrome only offers install for a site whose service worker is running (sw.js: push only, no caching).
-  if (isPhone && !inApp && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
-  // Installed app (founder 11-02): it asks for notifications the moment it opens; with the app installed, the phone's
-  // browser never asks (the app notifies). Android's app shares the browser's storage; getInstalledRelatedApps also knows.
-  if (inApp) { try { localStorage.setItem('herae_app_installed', '1'); } catch (e) { /* storage blocked */ } }
-  const appInstalled = async () => {
-    try { if (localStorage.getItem('herae_app_installed') === '1') return true; } catch (e) { /* storage blocked */ }
-    try { return !!(navigator.getInstalledRelatedApps && (await navigator.getInstalledRelatedApps()).length); } catch (e) { return false; }
-  };
-  // The one Install app action for every phone bar (founder 11-02: buttons, never steps): Chrome's own box when it has
-  // offered one (a tap can bring the offer, so it waits up to 3 s, inside the tap's activation); otherwise a bubble that
-  // points at the browser's own install button. Resolves true (installed), false (turned down) or null (bubble shown).
-  async function runInstall() {
-    for (let i = 0; !isIos && !installEvt && i < 15; i++) await new Promise((r) => setTimeout(r, 200));
-    if (installEvt) { const e = installEvt; installEvt = null; e.prompt(); return (await e.userChoice).outcome === 'accepted'; }
-    const tip = document.createElement('div'); tip.className = isIos ? 'an-ios-tip' : 'an-ios-tip an-tip-top'; tip.setAttribute('role', 'dialog');
-    tip.textContent = isIos ? 'Tap Share below, then “Add to Home Screen”.' : 'Tap ⋮ above, then “Install app”.';
+  // On an iPhone's Home Screen it asks for notifications the moment it opens; Safari then never asks (the shortcut notifies).
+  if (inApp) markInstalled();
+  const appInstalled = () => { try { return localStorage.getItem('herae_app_installed') === '1'; } catch (e) { return false; } };
+  // Safari has no install box: a bubble points at its Share button.
+  function runInstall() {
+    const tip = document.createElement('div'); tip.className = 'an-ios-tip'; tip.setAttribute('role', 'dialog');
+    tip.textContent = 'Tap Share below, then “Add to Home Screen”.';
     tip.onclick = () => tip.remove(); document.body.append(tip); setTimeout(() => tip.remove(), 12000);
-    return null;
   }
   const installSaidNo = () => { try { return Date.now() - Number(localStorage.getItem('herae_install_no') || 0) < 7 * 864e5; } catch (e) { return false; } };
   const allowLine = () => (/Android/.test(navigator.userAgent) ? 'Tap ⋮ → Settings → Site settings → Notifications → Herae → Allow.'
@@ -448,10 +427,9 @@
   const pushOn = () => window.dispatchEvent(new Event('herae:push-on'));   // Discover's button shows ✓ at once
   async function pushBanner(st, text) {
     if (!st || !(st.matching || isPhone) || typeof webPushState !== 'function') return;
-    lastSt = st;
     if (isPhone && !isIos) return androidBar();   // founder 12-10: on Android the top bar is the Android app, always
     if (isPhone && inApp) return;   // the installed app asks with its own popup (pushLock)
-    if (isPhone && !inApp && await appInstalled()) return;   // the app asks there, not this browser
+    if (isPhone && !inApp && appInstalled()) return;   // the app asks there, not this browser
     // Phones can't run the extension: no 1.5 s wait for its answer there.
     const ext = isPhone ? false : await new Promise((resolve) => {
       const on = (e) => { if (e.source === window && e.data && e.data.__heraeExtension === true) { window.removeEventListener('message', on); resolve(e.data); } };
@@ -480,7 +458,6 @@
     const say = (i, t, m) => { ico.innerHTML = svg(i); title.textContent = t; msg.textContent = m; };   // i = an icon key; title/message stay text only
     const button = (label, onclick, kind = '') => { const b = document.createElement('button'); b.type = 'button'; b.className = `an-push-btn ${kind}`; b.textContent = label; b.onclick = onclick; acts.append(b); return b; };
     const settle = (i, t, m) => { bar.classList.add('is-on'); acts.textContent = ''; say(i, t, m); setTimeout(() => bar.remove(), 3500); };
-    const installedNote = () => { markInstalled(); trackEvent('web_push', { action: 'install_yes' }); settle('check', 'Herae is on your home screen', 'Open it from there. It asks once for notifications.'); };
     const done = () => { pushOn(); settle('check', 'Notifications are on', 'You’ll hear about likes and messages on this device.'); };
     const waiting = Number(st.likedBy || 0);
     if (state === 'off') {
@@ -508,15 +485,12 @@
       navigator.permissions && navigator.permissions.query({ name: 'notifications' }).then((p) => {
         p.onchange = async () => { if (p.state === 'granted' && await enableWebPush()) { trackEvent('web_push', { action: 'unblocked' }); done(); } };
       }).catch(() => {});
-    } else {   // install: the phone's real app box on Android Chrome; on iPhone, Safari's Share button
+    } else {   // iPhone: Safari's Share button
       const no = () => { try { localStorage.setItem('herae_install_no', String(Date.now())); } catch (e) { /* storage blocked */ }
         trackEvent('web_push', { action: 'install_no' }); pushBanner(st, text); };
       say('phone', 'Get the Herae app', 'Never miss a like or a message.');
-      const go = button('Install app', async () => { go.disabled = true; const r = await runInstall(); go.disabled = false; if (r === true) installedNote(); else if (r === false) no(); }, 'is-primary');
+      button('Install app', runInstall, 'is-primary');
       button('Not now', no, 'is-quiet');
-    }
-    if ((state === 'off' || state === 'blocked') && isPhone && !inApp && !isIos) {
-      const again = button('Install app', async () => { again.disabled = true; const r = await runInstall(); again.disabled = false; if (r === true) installedNote(); }, 'is-quiet');
     }
     // Desktop can tuck it away for this page; on phones, once the install was turned down, it stays (founder 11-02).
     if (state !== 'install' && !isPhone) {
@@ -546,7 +520,7 @@
   // The installed app on a phone (founder 11-02): until notifications are on, a popup that locks the whole app, shown the
   // instant it opens (no network needed to decide). Blocked → the one line to allow it; re-checked whenever they come back.
   function pushLock() {
-    if (!(isPhone && inApp) || !('Notification' in window) || !('PushManager' in window) || typeof enableWebPush !== 'function') return;
+    if (!(isIos && inApp) || !('Notification' in window) || !('PushManager' in window) || typeof enableWebPush !== 'function') return;
     if (Notification.permission === 'granted') {   // allowed already: make sure this device is subscribed, silently
       webPushState().then((st) => { if (st === 'off') enableWebPush().then((ok) => ok && pushOn()); }).catch(() => {});
       return;
@@ -582,8 +556,6 @@
   window.heraePushBar = async (text) => { try { pushBanner(await apiRequest('/api/profile/watch/connect-state'), text); } catch (e) { /* signed out or offline */ } };
   // "Connect fast" (founder 2026-10-22): until someone has a person to watch with, every app page shows the ONE next
   // step for where they are. Dismissing hides it for an hour; it is always there for everyone (founder 10-22: persistent).
-  // the in-product one-tap question (ask.js; founder 12-13: feedback emails get ~1% answered), on every app page
-  if (!document.querySelector('script[src*="ask.js"]')) { const sc = document.createElement('script'); sc.src = '/ask.js'; sc.defer = true; document.head.appendChild(sc); }
   // Nobody to watch with yet: the people here who want someone, on the pages they're already on (founder 12-23: "add this to as many pages as possible")
   function peopleHere() {
     const spot = { 'memories.html': () => document.querySelectorAll('.post-card')[2], 'contacts.html': () => document.querySelector('.page-wrap, main, #content'), 'search.html': () => document.querySelector('.page-wrap, main, #content'), 'tag.html': () => document.querySelector('.page-wrap, main, #content') }[page];
@@ -730,20 +702,39 @@
 // the header's Reels button: on the home page Reels open in place (memories.js sets heraeOpenReels); elsewhere it goes there
 document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('.an-reels'); if (a && window.heraeOpenReels) { e.preventDefault(); window.heraeOpenReels(); } });
 
-// Every bottom sheet closes when pulled down (founder 12-15: "whenever you use these sliders they should always slide down
-// easily"): from its top (the handle and the title row) it follows the finger; past ~90 px it closes through its own close
-// button (each sheet closes its own way), otherwise it springs back. Reels' sheet has its own (reels.js).
+// Every bottom sheet closes when pulled down (founder 12-15, 12-25: "all of these sliders should slide down"): from anywhere on it
+// while its list is at the top (its top edge: always). It follows the finger; past ~90 px or on a quick flick it closes through its
+// own close button (each sheet closes its own way), otherwise it springs back.
 (() => {
-  const SHEETS = '.ss2, .pf-sheet, .share-card';
-  const CLOSE = '.ss2-x, .pf-x, .share-close, [data-lm="close"], [aria-label="Close"]';
-  let sh = null, y0 = 0, dy = 0;
-  addEventListener('pointerdown', (e) => {
-    const s = e.target.closest && e.target.closest(SHEETS); if (!s) return;
-    if (e.clientY - s.getBoundingClientRect().top > 76 || e.target.closest(CLOSE)) return;   // the top of the sheet only
-    sh = s; y0 = e.clientY; dy = 0; s.style.transition = 'none';
-  }, true);
-  addEventListener('pointermove', (e) => { if (!sh) return; dy = Math.max(0, e.clientY - y0); sh.style.transform = dy ? `translateY(${dy}px)` : ''; }, { passive: true });
-  const up = () => { if (!sh) return; const s = sh; sh = null; s.style.transition = ''; s.style.transform = '';
-    if (dy > 90) { const x = s.querySelector(CLOSE); if (x) x.click(); else if (s.parentElement) s.parentElement.click(); } };
-  addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  const SHEETS = '.ss2, .pf-sheet, .share-card, .mm-card, .rl-sheet, .fd-sheet > div';
+  const CLOSE = '.ss2-x, .pf-x, .rl-sh-x, .mm-x, .fd-x, .share-close, [aria-label="Close"]';
+  let sh = null, x0 = 0, y0 = 0, t0 = 0, dy = 0, on = false;
+  const start = (e, x, y) => {
+    const s = e.target.closest && e.target.closest(SHEETS); sh = null; if (!s || e.target.closest(CLOSE)) return;
+    if (y - s.getBoundingClientRect().top > 76) {
+      if (e.type !== 'touchstart' || e.target === document.activeElement) return;
+      // a list that is scrolled down scrolls; a picture being cropped or a slider moves by itself
+      for (let n = e.target; n; n = n === s ? null : n.parentElement) if (n.scrollTop > 0 || n.type === 'range' || getComputedStyle(n).touchAction === 'none') return;
+    }
+    sh = s; x0 = x; y0 = y; t0 = e.timeStamp; dy = 0; on = false;
+  };
+  const move = (e, x, y) => {
+    if (!sh || (x === x0 && y === y0)) return;
+    if (!on) { if (y <= y0 || Math.abs(x - x0) > y - y0) { sh = null; return; } on = true; sh.style.transition = sh.style.animation = 'none'; }
+    if (e.cancelable) e.preventDefault();   // the page behind it neither scrolls nor reloads
+    dy = Math.max(0, y - y0); sh.style.transform = `translateY(${dy}px)`;
+  };
+  const end = (e) => {
+    const s = sh; sh = null; if (!s || !on) return; s.style.transition = s.style.transform = '';
+    if (e.type !== 'touchcancel' && (dy > 90 || (dy > 24 && dy / (e.timeStamp - t0) > .35))) { const x = s.querySelector(CLOSE); if (x) x.click(); else s.parentElement.click(); }
+  };
+  addEventListener('touchstart', (e) => { if (e.touches.length > 1) { end({ type: 'touchcancel' }); return; } start(e, e.touches[0].clientX, e.touches[0].clientY); }, { capture: true, passive: true });
+  // Only on the sheets: a listener that may stop the scroll, on the whole page, would make every page scroll less smoothly.
+  const touchMove = (e) => move(e, e.touches[0].clientX, e.touches[0].clientY);
+  window.heraeSheet = (s) => s.addEventListener('touchmove', touchMove, { passive: false });
+  new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) (n.matches(SHEETS) ? [n] : n.querySelectorAll(SHEETS)).forEach(window.heraeSheet); }))).observe(document.body, { childList: true });
+  addEventListener('touchend', end); addEventListener('touchcancel', end);
+  addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') start(e, e.clientX, e.clientY); }, true);
+  addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') move(e, e.clientX, e.clientY); });
+  addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') end(e); });
 })();

@@ -21,7 +21,7 @@ export async function mountTune(button, changed) {
   button.onclick = () => {
     if (document.querySelector('.fd-sheet:not(.off)')) return;
     const before = want, w = document.createElement('div'); w.className = 'fd-sheet'; want = Object.fromEntries(Object.entries(before).map(([k, l]) => [k, [...l]]));
-    w.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Tune your feed" tabindex="-1"><i class="grab" aria-hidden="true"></i><div class="hd"><b>Tune your feed</b><button type="button" id="fc">Clear</button></div>
+    w.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Tune your feed" tabindex="-1"><i class="grab" aria-hidden="true"></i><div class="hd"><b>Tune your feed</b><button type="button" id="fc">Clear</button><button type="button" class="fd-x" aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <p class="fd-tip">Tap once for more, twice for less. It’s a push, not a filter: what you watch, like and skip soon takes over.</p>
       <div class="bd">${groups.map((g) => `<h2>${escapeHtml(g.name)}</h2><div class="fd-chips">${g.options.map(([k, name]) => `<button type="button" data-g="${g.key}" data-k="${k}">${escapeHtml(name)}</button>`).join('')}</div>`).join('')}</div>
       <button type="button" class="fd-go" id="fg">Done</button></div>`;
@@ -39,7 +39,7 @@ export async function mountTune(button, changed) {
     if (window.heraeBackClose) shut = window.heraeBackClose(leave);
     w.addEventListener('click', (e) => {
       if (go.disabled) return;
-      if (e.target === w) return leave(); if (e.target.closest('#fg')) return save();
+      if (e.target === w || e.target.closest('.fd-x')) return leave(); if (e.target.closest('#fg')) return save();
       if (e.target.closest('#fc')) { want = none(); chips.forEach(press); return; }
       const b = e.target.closest('.fd-chips button'); if (!b) return;
       const { g, k } = b.dataset, was = state(g, k); want[g] = want[g].filter((x) => x !== k && x !== `-${k}`);   // yes, less, neither

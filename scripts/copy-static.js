@@ -228,3 +228,13 @@ console.log(`Copied ${FILES.length} static passthrough file(s) into dist/.`);
     console.warn('warning: help-content.js not found — help.html will have no articles.');
   }
 }
+
+// ── A page whose code didn't arrive (founder 12-25: shaky lines) ──────
+// A script or stylesheet lost on the way left a page blank or bare for good. It loads itself again, three times at most, and waits for the line when there is none.
+{
+  const GUARD = "<script>(function(){var k='herae_again',n=0,o;try{n=+sessionStorage[k]||0}catch(e){n=9}addEventListener('error',function(e){var t=e.target||{},u=t.src||(t.rel==='stylesheet'&&t.href)||'';if(o||n>2||document.readyState==='complete'||u.indexOf(location.origin)!==0||!/^(SCRIPT|LINK)$/.test(t.tagName))return;o=1;try{sessionStorage[k]=n+1}catch(x){return}var g=function(){location.reload()};if(navigator.onLine!==false)return setTimeout(g,800+n*1500);addEventListener('online',g);var d=document.createElement('div');d.id='heraeOffline';d.textContent='You\\u2019re offline. This carries on when you\\u2019re back.';d.style.cssText='position:fixed;z-index:9999;left:16px;right:16px;top:16px;padding:12px 18px;border-radius:16px;background:#1a1020;color:#fff;font:600 15px/1.35 system-ui,sans-serif;text-align:center';document.documentElement.appendChild(d)},true);addEventListener('load',function(){if(!o)try{sessionStorage.removeItem(k)}catch(e){}})})()</script>";
+  let n = 0;
+  for (const f of fs.readdirSync(DIST)) if (f.endsWith('.html')) { const p = path.join(DIST, f), h = fs.readFileSync(p, 'utf8'), at = h.search(/<meta charset=[^>]*>/i); if (at < 0) continue;   // after it: a browser looks for the charset in the first 1,024 bytes only
+    const end = h.indexOf('>', at) + 1; fs.writeFileSync(p, h.slice(0, end) + GUARD + h.slice(end)); n++; }
+  console.log(`A lost script reloads the page on ${n} pages.`);
+}

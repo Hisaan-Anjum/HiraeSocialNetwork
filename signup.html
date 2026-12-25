@@ -342,7 +342,7 @@
           window.location.href = afterSignup(returnTo);
         })
         .catch(function (err) {
-          errorText.textContent = err.message || 'Could not reach the server. Check the address and that it is running.';
+          errorText.textContent = err.message || 'That didn’t go through. Check your connection and try again.';
           btn.disabled = false; btn.textContent = 'Create account';
         });
     });

@@ -399,7 +399,7 @@ var settingsBack = null;   // var: hoisted, never in a dead zone
 function openSettings(open) {
   const bd = root.querySelector('.gs-backdrop'); if (!bd) return;
   if (open === !bd.hidden) return;   // already so
-  bd.hidden = !open; document.body.classList.toggle('cd-open', open);
+  bd.hidden = !open; document.body.classList.toggle('cd-open', open); if (window.heraeSheet) window.heraeSheet(bd.firstElementChild);
   if (open && window.heraeBackClose) settingsBack = window.heraeBackClose(() => openSettings(false));   // Back closes it (founder 12-17)
   if (!open && settingsBack) { const b = settingsBack; settingsBack = null; b(); }
   if (open) { bd.onclick = (e) => { if (e.target === bd) openSettings(false); }; document.addEventListener('keydown', settingsKey); bd.querySelector('input[name=name]').focus(); }
