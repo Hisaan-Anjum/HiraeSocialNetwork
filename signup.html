@@ -68,18 +68,19 @@
       <script>
       // came from a film, or to meet someone (?next=…): the sign-up shows that, not a bare form (12-23)
       (function () {
+        var came = function (v) { var r = document.querySelector('input[name="mode"][value="' + v + '"]'); r.checked = true; r.dispatchEvent(new Event('change')); };   // the page they came from is the answer
         var n = new URLSearchParams(location.search).get('next') || ''; if (!n) { try { n = sessionStorage.getItem('moments_return_to') || ''; } catch (e) { /* storage blocked */ } }
         // what they came for fills their profile once they're in (api.js seedProfile)
         var pid = (/post\.html\?(?:[^#]*&)?id=(\d{1,9})/.exec(n) || [])[1], fid = !pid && (/(?:meet|movie)\.html\?(?:[^#]*&)?(?:film|id)=(\d{1,9})/.exec(n) || [])[1] || (!pid && (/(?:^|; )herae_lf=(\d{1,9})/.exec(document.cookie) || [])[1]);
         try { if (pid || fid) localStorage.setItem('herae_seed', JSON.stringify(pid ? { post: pid } : { film: fid })); } catch (e) { /* storage blocked */ }
         // to the film picker (what we tell people about, 12-24): what they get, and nothing else to decide first
         if (/^\/?find\.html/.test(n)) { document.querySelector('.login-title').textContent = 'Find tonight’s film'; document.querySelector('.login-sub').textContent = 'Free, under a minute. Then tap 3 films you love and one is picked for you.';
-          document.addEventListener('DOMContentLoaded', function () { document.getElementById('modePick').hidden = true; document.querySelector('input[name="mode"][value="private"]').checked = true; });
+          document.addEventListener('DOMContentLoaded', function () { document.getElementById('modePick').hidden = true; came('film'); });
           fetch('/api/public/finder/start').then(function (r) { return r.json(); }).then(function (d) { var b = document.getElementById('came'); if (!d.films || d.films.length < 3) return; b.className = 'came-three'; d.films.slice(0, 3).forEach(function (f) { var i = new Image(); i.alt = ''; i.src = f.poster; b.appendChild(i); }); b.hidden = false; document.querySelector('.login-logo').hidden = true; }).catch(function () { /* the plain form */ }); return; }
         var m = /^\/?(meet|movie)\.html/.exec(n), id = (/[?&](?:film|id)=(\d{1,9})/.exec(n) || [])[1]; var find = /[?&]do=find\b/.test(n); if (!id) id = (/[?&]wf=(\d{1,9})/.exec(n) || [])[1]; if (find && /^\/?post\.html/.test(n)) { m = [n, 'meet']; id = (/[?&]wf=(\d{1,9})/.exec(n) || [])[1]; } if (!m || (m[1] === 'movie' && !id)) return;
         fetch(id ? '/api/public/film/' + id : '/api/public/lookers').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
           if (!d) return; var box = document.getElementById('came'), t = document.querySelector('.login-title'), f = d.recommendation, meet = m[1] === 'meet' || find;
-          if (meet) { if (!d.meet || !window.heraeFan(box, d.meet.people, function () { document.getElementById('username').focus(); })) return; t.textContent = 'See who they are'; document.getElementById('modePick').hidden = true; document.querySelector('.login-sub').textContent = 'Free, under a minute. By signing up here you confirm you’re 18 or older.'; try { sessionStorage.setItem('herae_meet_adult', '1'); } catch (e) { /* asked on the next page then */ } }
+          if (meet) { if (!d.meet || !window.heraeFan(box, d.meet.people, function () { document.getElementById('username').focus(); })) return; t.textContent = 'See who they are'; document.getElementById('modePick').hidden = true; came('public'); document.querySelector('.login-sub').textContent = 'Free, under a minute. By signing up here you confirm you’re 18 or older.'; try { sessionStorage.setItem('herae_meet_adult', '1'); } catch (e) { /* asked on the next page then */ } }
           else if (f && f.posterUrl) { var i = new Image(); i.alt = ''; i.src = f.posterUrl; box.className = 'came-film'; box.appendChild(i); t.textContent = 'Watch ' + f.title + ' together'; } else return;
           box.hidden = false; document.querySelector('.login-logo').hidden = true;
         }).catch(function () { /* the plain form */ });
@@ -87,11 +88,14 @@
       </script>
 
       <fieldset class="mode-pick" id="modePick">
-        <legend>Who do you want to watch with?</legend>
-        <label class="mode-opt"><input type="radio" name="mode" value="public" checked>
-          <span><b>Find film friends too</b><small>Public. Nobody can message you unless you both say yes. 18+.</small></span></label>
+        <legend>What brings you here?</legend>
+        <!-- nothing ticked for them (12-25): "public" was, and 50 of 54 of those never watched, many of them couples who only pressed Sign up. No answer: Home asks. -->
         <label class="mode-opt"><input type="radio" name="mode" value="private">
-          <span><b>Just people I invite</b><small>Private. Only people you send your link to can find you.</small></span></label>
+          <span><b>Watch with someone I know</b><small>Send them one link. Just the two of you.</small></span></label>
+        <label class="mode-opt"><input type="radio" name="mode" value="public">
+          <span><b>Meet someone to watch with</b><small>Nobody can message you unless you both say yes. 18+.</small></span></label>
+        <label class="mode-opt"><input type="radio" name="mode" value="film">
+          <span><b>Find a film for tonight</b><small>Tap a few you love, get one pick.</small></span></label>
       </fieldset>
 
       <!-- Above the form on purpose: Google sign-up is one click versus three
@@ -172,8 +176,8 @@
     var pwFill = document.getElementById('pwFill');
     var pwHint = document.getElementById('pwHint');
 
-    // Public unless they pick private (founder 10-22: opt-out, the default most people keep). Kept in sessionStorage so the Google path (api.js loginWithGoogle) sends it too.
-    function mode() { var c = document.querySelector('input[name=mode]:checked'); return c ? c.value : 'public'; }
+    // What they came for decides their first Home (startHome.js, founder 12-25); '' until they say. Kept in sessionStorage so the Google path (api.js loginWithGoogle) sends it too.
+    function mode() { var c = document.querySelector('input[name=mode]:checked'); return c ? c.value : ''; }
     function rememberMode() { try { sessionStorage.setItem('herae_signup_mode', mode()); } catch (e) { /* storage blocked */ } }
     document.querySelectorAll('input[name=mode]').forEach(function (r) { r.addEventListener('change', rememberMode); });
     rememberMode();
@@ -189,7 +193,7 @@
       // A Google account just created through the username dialog answers there (it may differ from this page's radios).
       try { var post = sessionStorage.getItem('herae_post_signup'); if (post !== null) { sessionStorage.removeItem('herae_post_signup'); return post || 'memories.html'; } } catch (e) { /* storage blocked */ }
       // They just chose on this page: the profile page must not ask the same question again (founder 10-24) — meet=1.
-      return mode() === 'public' ? 'meet.html?from=signup' : 'memories.html';   // people first; the profile fills itself (12-23: 49 opened the old wizard, 20 got to step 2)
+      return mode() === 'public' ? 'meet.html?from=signup' : mode() === 'film' ? 'find.html?from=signup' : 'memories.html';   // people first; the profile fills itself (12-23: 49 opened the old wizard, 20 got to step 2)
     }
 
     // An invite can arrive as ?invite=CODE as well as in localStorage, because

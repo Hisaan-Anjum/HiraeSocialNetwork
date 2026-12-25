@@ -358,7 +358,7 @@ const deviceIds = () => [deviceId(), hwHash && 'h:' + hwHash].filter(Boolean);
 // Browsers keep a left page whole when they can; when they can't (low memory, the app, an open connection) it loads again: a feed in a new order, from the top.
 // So every page writes down, as it is left, the lists it was showing and what stood where; coming Back to it replays those lists and puts that spot back on screen.
 const heraeStay = (() => {
-  const LIST = /^\/api\/(?!me\b|notif|chat|conversations|subscription|sessions|presence|analytics|admin|contacts|finder\/tonight)/, MAX = 1.8e6;
+  const LIST = /^\/api\/(?!me\b|notif|chat|conversations|subscription|sessions|presence|analytics|admin|contacts|finder\/tonight|profile\/watch\/connect-state)/, MAX = 1.8e6;
   const NAME = ['data-post-id', 'data-moment-id', 'data-session-id', 'data-slug', 'data-id'], CARD = NAME.map((n) => `[${n}]`).join();
   const key = () => 'herae_stay_' + ((window.navigation && navigation.currentEntry && navigation.currentEntry.key) || location.pathname + location.search);
   const seen = []; let size = 0, replay = null, done = false;

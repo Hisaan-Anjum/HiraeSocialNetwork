@@ -35,6 +35,7 @@ import { coverInner, wireCover } from '../components/cover.js';
 import { wireAvatarViewer } from '../components/avatarViewer.js';
 import { openReels, reelAt, mountReelsShelf } from '../components/reels.js';
 import { mountTune } from '../components/tuneFeed.js';
+import { mountStart } from '../components/startHome.js';
 
 const {
   requireAuth, logout, getFeed, getSessionsMine, getRecommendations, getFeaturedRecommendation,
@@ -92,8 +93,6 @@ if (auth) {
     reelAt(m[1]); };
   addEventListener('hashchange', reelsHash); reelsHash();
   window.heraeOpenReels = () => openReels();
-  mountTune(document.getElementById('tuneFeed'), () => { window.heraeForget(/^\/api\/posts\/(feed|reels|steer)/); mountReelsShelf(document.getElementById('reelsShelf')); resetAndLoad(); });   // what they feel like leans the film posts (founder 12-25)
-  mountReelsShelf(document.getElementById('reelsShelf'));   // Reels live in the feed, as on Facebook and Instagram   // the header button, on this page: straight in, no extra Back step
   // a position bar under every swipe row (people, groups, pages), always shown, as in the app (founder 12-07)
   const syncLine = (row) => { const bar = row.nextElementSibling; const max = row.scrollWidth - row.clientWidth;
     bar.hidden = max <= 4; if (max <= 4) return;
@@ -125,12 +124,15 @@ if (auth) {
   document.querySelectorAll('.feed-scope-tab').forEach((tab) => {
     tab.addEventListener('click', () => selectTab(tab.dataset.scope));
   });
-  mountHomeComposer();
-
-  loadMyPanel();
-  loadHero();
-  primeRecommendations();
-  resetAndLoad();
+  mountStart(auth.username, () => {
+    mountTune(document.getElementById('tuneFeed'), () => { window.heraeForget(/^\/api\/posts\/(feed|reels|steer)/); mountReelsShelf(document.getElementById('reelsShelf')); resetAndLoad(); });   // what they feel like leans the film posts (founder 12-25)
+    mountReelsShelf(document.getElementById('reelsShelf'));   // Reels live in the feed, as on Facebook and Instagram   // the header button, on this page: straight in, no extra Back step
+    mountHomeComposer();
+    loadMyPanel();
+    loadHero();
+    primeRecommendations();
+    resetAndLoad();
+  });
 }
 
 // The signed-in user's own profile panel, pinned above everything on the

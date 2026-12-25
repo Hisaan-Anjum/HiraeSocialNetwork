@@ -85,9 +85,10 @@
         + '         maxlength="32" autocapitalize="none" spellcheck="false" placeholder="pick a username">'
         + '  <div class="gsu-hint" id="gsuHint">3–32 characters — lowercase letters, numbers and underscores.</div>'
         // The same question as the sign-up page (founder 10-23: Google sign-ups must be able to choose too).
-        + '  <fieldset class="gsu-mode"><legend>Who do you want to watch with?</legend>'
-        + '    <label class="gsu-opt"><input type="radio" name="gsuMode" value="public"><span><b>Find film friends too</b><small>People who love the same films, to watch with. Both must say yes. 18+.</small></span></label>'
-        + '    <label class="gsu-opt"><input type="radio" name="gsuMode" value="private"><span><b>Just people I invite</b><small>Only someone you send your link to can find you.</small></span></label>'
+        + '  <fieldset class="gsu-mode"><legend>What brings you here?</legend>'
+        + '    <label class="gsu-opt"><input type="radio" name="gsuMode" value="private"><span><b>Watch with someone I know</b><small>Send them one link. Just the two of you.</small></span></label>'
+        + '    <label class="gsu-opt"><input type="radio" name="gsuMode" value="public"><span><b>Meet someone to watch with</b><small>Nobody can message you unless you both say yes. 18+.</small></span></label>'
+        + '    <label class="gsu-opt"><input type="radio" name="gsuMode" value="film"><span><b>Find a film for tonight</b><small>Tap a few you love, get one pick.</small></span></label>'
         + '  </fieldset>'
         + '  <button class="btn btn-primary gsu-go" id="gsuGo">Create my account</button>'
         + '  <button class="gsu-cancel" id="gsuCancel">Cancel</button>'
@@ -99,8 +100,8 @@
       const go = overlay.querySelector('#gsuGo');
 
       if (o.error) { hint.textContent = o.error; hint.className = 'gsu-hint bad'; }
-      let startMode = 'public'; try { startMode = sessionStorage.getItem('herae_signup_mode') || 'public'; } catch (e) { /* storage blocked */ }
-      const radio = overlay.querySelector('input[name=gsuMode][value=' + (startMode === 'private' ? 'private' : 'public') + ']'); if (radio) radio.checked = true;
+      let startMode = ''; try { startMode = sessionStorage.getItem('herae_signup_mode') || ''; } catch (e) { /* storage blocked */ }
+      const radio = ['private', 'public', 'film'].includes(startMode) && overlay.querySelector('input[name=gsuMode][value=' + startMode + ']'); if (radio) radio.checked = true;   // nothing ticked for them: Home asks (12-25)
       input.value = o.suggested || '';
       setTimeout(function () { input.focus(); input.select(); }, 30);
 
@@ -119,7 +120,7 @@
         }
         go.disabled = true;
         go.textContent = 'Creating…';
-        const m = (overlay.querySelector('input[name=gsuMode]:checked') || {}).value || 'public';
+        const m = (overlay.querySelector('input[name=gsuMode]:checked') || {}).value || '';
         try { sessionStorage.setItem('herae_signup_mode', m); } catch (e) { /* storage blocked */ }   // loginWithGoogle sends it
         done(v);
       };
@@ -157,7 +158,7 @@
       error = data && data.needsUsername ? (data.error || 'Try another username.') : '';
       // A brand-new account that chose public goes straight into the 3-step profile (signup.html / login.js read this).
       if (data && !data.needsUsername) {
-        try { sessionStorage.setItem('herae_post_signup', sessionStorage.getItem('herae_signup_mode') === 'private' ? '' : 'meet.html?from=signup'); } catch (e) { /* storage blocked */ }
+        try { sessionStorage.setItem('herae_post_signup', { public: 'meet.html?from=signup', film: 'find.html?from=signup' }[sessionStorage.getItem('herae_signup_mode')] || ''); } catch (e) { /* storage blocked */ }
       }
     }
     return data;
