@@ -9,7 +9,7 @@ import { renderAvatarLink } from './avatar.js';
 import { renderUserLink } from './userLink.js';
 import { renderStars } from './starRating.js';
 import { renderReactionRow, renderDown, withMentions, attachReactionHandlers } from './reactions.js';
-import { playerControls, attachPlayers, tapVideo, paintSound } from './videoPlayer.js';
+import { playerControls, attachPlayers, tapVideo, paintSound, warmUp } from './videoPlayer.js';
 import { AUDIENCES, styleClasses, mountComposer } from './composer.js';
 import { embedsOf, embedSlide, embedShape, navButtons, mountStatic, labelOf } from './embedPlayer.js';
 import { openLinkMenu } from './linkMenu.js';
@@ -75,17 +75,6 @@ function slideShape(sl) {
 function pcToast(text) { const t = document.createElement('div'); t.className = 'ss2-toast'; t.setAttribute('role', 'status'); t.innerHTML = `${icon('check', 16)} ${escapeHtml(text)}`; document.body.appendChild(t); setTimeout(() => t.remove(), 1800); }
 /** Loads a linked video ahead: it plays silently until its first frame, then waits there, back at its start — when it's reached
  *  it starts at once and nothing of it was missed (founder 12-16). away(): it's still not the one to play. */
-function warmUp(v, away) {
-  // not a Short: a Short paused on its first frame and played later comes with YouTube's channel / title / like panel over it, and
-  // it starts no sooner (12-16, screenshots + timings) — Shorts start fresh when reached, as in Reels
-  // Shorts too (12-17, founder: "videos load very slowly" — a Short cold-started in ~1-4 s, warmed in ~0.02 s); its info panel stays outside
-  // the box since the posts' taller-frame fix. YouTube shows its own pause sign for ~2 s as a warmed Short starts: founder 12-17, "not a big
-  // deal, don't break speed for it" (every way round it was slower or broke playback)
-  if (v._warm || document.querySelector('.rl')) return;   // nothing under Reels starts (12-17)
-  v._warm = 1; v.muted = true; const from = Number(v.dataset.start) || 0;
-  // back to its start only if it got further than a moment (12-16: a jump right after the pause left YouTube buffering for ever)
-  v.addEventListener('playing', () => { v._warmDone = 1; if (away()) { v.pause(); if (v.currentTime - from > 1) v.currentTime = from; } }, { once: true }); v.play();
-}
 function playIn(ig) {
   const at = slideAt(ig.querySelector('.pc-track'));
   ig.querySelectorAll('.pc-slide').forEach((sl, k) => { const v = sl.querySelector('video, herae-embed'); if (!v) return;
