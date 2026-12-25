@@ -117,7 +117,7 @@ function room() {
   const together = () => here.includes(other);
 
   // ── the socket, or the same thing over ordinary requests (server/src/rooms.js, Line) ──
-  let viaHttp = false;
+  let viaHttp = false, heard = 0;   // heard: when anything last came in
   function httpLine(q) {
     const cid = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join(''); const stop = new AbortController(); let sent = Promise.resolve();
     const url = `${getSavedServerUrl().replace(/\/+$/, '')}/api/room/`; const headers = { Authorization: `Bearer ${auth.token}`, 'Content-Type': 'application/json' };
@@ -147,8 +147,8 @@ function room() {
     // Some networks let pages through but not WebSockets (12-23: two phones waited for each other in the same room).
     const useHttp = () => { viaHttp = true; note('ws_blocked'); connect(); try { mine.close(); } catch (e) { /* never opened */ } };
     if (!viaHttp) setTimeout(() => { if (mine === ws && !over && !document.hidden && mine.readyState === 0) useHttp(); }, 4000);
-    ws.onopen = () => { opened = true; tries = 0; tell(S && S.video ? { type: 'resume', video: S.video, playing: S.playing, pos: target(), rev: S.rev, sid: S.sid } : { type: 'resume' }); tell({ type: 'ping', t: now() }); };
-    ws.onmessage = (e) => { if (mine === ws) onMessage(JSON.parse(e.data)); };
+    ws.onopen = () => { opened = true; tries = 0; heard = now(); tell(S && S.video ? { type: 'resume', video: S.video, playing: S.playing, pos: target(), rev: S.rev, sid: S.sid } : { type: 'resume' }); tell({ type: 'ping', t: now() }); };
+    ws.onmessage = (e) => { if (mine === ws) { heard = now(); onMessage(JSON.parse(e.data)); } };
     ws.onclose = (e) => {
       if (mine !== ws || over) return;
       if (!opened && !viaHttp && !document.hidden && e.code === 1006) return useHttp();
@@ -158,11 +158,14 @@ function room() {
       line('Reconnecting…'); setTimeout(connect, Math.min(8000, 500 * 2 ** tries++));
     };
   }
-  setInterval(() => tell({ type: 'ping', t: now() }), 15000);
+  // A line can die without closing (a phone back from WhatsApp, a carrier's proxy): the page sat there, its taps going nowhere, until the night was
+  // over (12-25, two nights of one couple). Every ping is answered, so silence means it is dead: a new line, at once.
+  const alive = (since) => { if (over || document.hidden || !ws || ws.readyState !== 1 || heard >= since) return true; const dead = ws; line('Reconnecting…'); tries = 0; connect(); try { dead.close(); } catch (e) { /* gone already */ } return false; };
+  setInterval(() => { if (alive(now() - 19)) tell({ type: 'ping', t: now() }); }, 8000);
   document.addEventListener('visibilitychange', () => {
     tell({ type: 'away', away: document.hidden });
     if (document.hidden || over) return;
-    if (ws && ws.readyState > 1) { tries = 0; connect(); } else follow();   // the phone paused it in the background: back in step
+    if (ws && ws.readyState > 1) { tries = 0; connect(); } else if (alive(now() - 19)) { const asked = now(); tell({ type: 'ping', t: asked }); setTimeout(() => alive(asked), 5000); follow(); }   // the phone paused it in the background: back in step
   });
 
   function onMessage(m) {

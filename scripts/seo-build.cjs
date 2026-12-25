@@ -60,7 +60,7 @@ const PUBLIC = [
 const ORG = `${BASE}/#organization`;
 const SITE = `${BASE}/#website`;
 const APP = `${BASE}/#software`;
-const url = (file) => (file === 'index.html' ? `${BASE}/` : `${BASE}/${file}`);
+const url = (file) => (file === 'index.html' ? `${BASE}/` : file === 'find.html' ? `${BASE}/what-to-watch` : `${BASE}/${file}`);   // the picker's own public address (12-25)
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 // Last-modified dates come from git. The production image is built in Docker without .git, so local builds (which

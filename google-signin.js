@@ -84,12 +84,6 @@
         + '  <input type="text" class="gsu-input" id="gsuInput" autocomplete="username"'
         + '         maxlength="32" autocapitalize="none" spellcheck="false" placeholder="pick a username">'
         + '  <div class="gsu-hint" id="gsuHint">3–32 characters — lowercase letters, numbers and underscores.</div>'
-        // The same question as the sign-up page (founder 10-23: Google sign-ups must be able to choose too).
-        + '  <fieldset class="gsu-mode"><legend>What brings you here?</legend>'
-        + '    <label class="gsu-opt"><input type="radio" name="gsuMode" value="private"><span><b>Watch with someone I know</b><small>Send them one link. Just the two of you.</small></span></label>'
-        + '    <label class="gsu-opt"><input type="radio" name="gsuMode" value="public"><span><b>Meet someone to watch with</b><small>Nobody can message you unless you both say yes. 18+.</small></span></label>'
-        + '    <label class="gsu-opt"><input type="radio" name="gsuMode" value="film"><span><b>Find a film for tonight</b><small>Tap a few you love, get one pick.</small></span></label>'
-        + '  </fieldset>'
         + '  <button class="btn btn-primary gsu-go" id="gsuGo">Create my account</button>'
         + '  <button class="gsu-cancel" id="gsuCancel">Cancel</button>'
         + '</div>';
@@ -100,8 +94,6 @@
       const go = overlay.querySelector('#gsuGo');
 
       if (o.error) { hint.textContent = o.error; hint.className = 'gsu-hint bad'; }
-      let startMode = ''; try { startMode = sessionStorage.getItem('herae_signup_mode') || ''; } catch (e) { /* storage blocked */ }
-      const radio = ['private', 'public', 'film'].includes(startMode) && overlay.querySelector('input[name=gsuMode][value=' + startMode + ']'); if (radio) radio.checked = true;   // nothing ticked for them: Home asks (12-25)
       input.value = o.suggested || '';
       setTimeout(function () { input.focus(); input.select(); }, 30);
 
@@ -120,8 +112,6 @@
         }
         go.disabled = true;
         go.textContent = 'Creating…';
-        const m = (overlay.querySelector('input[name=gsuMode]:checked') || {}).value || '';
-        try { sessionStorage.setItem('herae_signup_mode', m); } catch (e) { /* storage blocked */ }   // loginWithGoogle sends it
         done(v);
       };
       const onKey = function (e) {

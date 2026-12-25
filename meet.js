@@ -14,7 +14,7 @@
   var HEART = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-10-9.3C.3 8.200 2 4.500 5.600 4.100c2.300-.2 4.300 1 6.400 3.300 2.100-2.300 4.100-3.500 6.400-3.300 3.600.4 5.300 4.100 3.600 7.600C19.500 16.400 12 21 12 21z"/></svg>';
   try { sessionStorage.setItem('herae_gated', '1'); } catch (e) { /* storage blocked */ }   // seen: Home doesn't send them back here
   var was = ''; if (back) { try { var bu = new URL(back, location.origin); ['do', 'who', 'wf'].forEach(function (k) { bu.searchParams.delete(k); }); was = bu.pathname + bu.search; document.getElementById('later').href = was; } catch (e) { back = ''; } }   // not now: the page they came from, as it was
-  if (first1) document.getElementById('later').textContent = 'Skip, find my film';
+  if (first1) document.getElementById('later').textContent = 'Not now';
   document.getElementById('later').addEventListener('click', function () { try { localStorage.setItem('herae_setup_skipped', String(Date.now())); } catch (e) { /* fine */ } });
   var ALL = ['Drama', 'Comedy', 'Romance', 'Thriller', 'Horror', 'Sci-fi', 'Fantasy', 'Action', 'Anime', 'Crime'];
   view('<div class="spin" role="status" aria-label="Loading"></div>');
@@ -35,11 +35,11 @@
   }
 
   function who() {
-    track('who'); var pick = kinds.length ? null : [];
+    track('who'); var pick = kinds.length ? null : (qs.get('k') || '').split(',').filter(function (x) { return ALL.indexOf(x) >= 0; });   // k: what the films they were just looking at are
     if (qs.get('from') === 'people' || first1) folk = [];   // they just saw these cards on New people
-    view((folk.length ? '<div id="fan"></div>' : '') + '<h1 class="c">' + (first1 ? 'What do you like to watch?' : film ? 'Who’s watching <em>' + esc(film.title) + '</em> with you?' : 'Who’s watching with you?') + '</h1><p class="c">' + (first1 ? 'Your picks start from these, and people who like the same can find you.' : 'Real members looking for someone to watch with' + (word ? ', starting with the ones who like ' + esc(word) : '') + '.') + '</p>'
-      + (pick ? '<div class="lbl">' + (first1 ? 'Tap a few' : 'I feel like') + '</div><div class="chips" id="k">' + ALL.map(function (x) { return '<button type="button" aria-pressed="false">' + x + '</button>'; }).join('') + '</div>' : '')
-      + '<div class="err" role="alert"></div><button class="go" id="n"' + (pick ? ' disabled' : '') + '>I’m 18 or older, ' + (first1 ? 'next' : 'show me') + '</button>');
+    view((folk.length ? '<div id="fan"></div>' : '') + '<h1 class="c">' + (first1 ? 'What do you like to watch?' : film ? 'Who’s watching <em>' + esc(film.title) + '</em> with you?' : 'Who’s watching with you?') + '</h1><p class="c">' + (first1 ? 'People who like the same can find you.' : 'Real members looking for someone to watch with' + (word ? ', starting with the ones who like ' + esc(word) : '') + '.') + '</p>'
+      + (pick ? '<div class="lbl">' + (first1 ? 'Tap a few' : 'I feel like') + '</div><div class="chips" id="k">' + ALL.map(function (x) { return '<button type="button" aria-pressed="' + (pick.indexOf(x) >= 0) + '">' + x + '</button>'; }).join('') + '</div>' : '')
+      + '<div class="err" role="alert"></div><button class="go" id="n"' + (pick && !pick.length ? ' disabled' : '') + '>I’m 18 or older, ' + (first1 ? 'next' : 'show me') + '</button>');
     if (folk.length) window.heraeFan($('#fan'), folk, function () { var b = $('#n'); if (!b.disabled) b.click(); else $('#k button').focus(); });
     if (pick) $('#k').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; var t = b.textContent, i = pick.indexOf(t); if (i < 0) pick.push(t); else pick.splice(i, 1); b.setAttribute('aria-pressed', i < 0); $('#n').disabled = !pick.length; };
     $('#n').onclick = function () { var b = this; b.disabled = true; if (pick) kinds = pick; save({ confirm_adult: true }).then(first1 ? join : people).catch(function (e) { fail(e); b.disabled = false; }); };
@@ -74,7 +74,7 @@
     view((first1 ? '<h1>Your card</h1><p>One photo and one line, so someone who loves the same films can say yes to watching with you. Only adults on Herae who are also looking see it.' + both + '</p>' : '<h1>Let ' + esc(first) + ' see who’s asking</h1><p>One photo and one line. Only adults on Herae who are also looking see your card.' + both + '</p>')
       + '<label class="photo' + (hasPhoto ? ' has' : '') + '"><span>' + (hasPhoto ? 'Photo added' : 'Add a photo') + '</span><input type="file" accept="image/*" id="f" aria-label="Add a photo"></label>'
       + (me.gender ? '' : '<div class="lbl">I am</div><div class="chips" id="g">' + [['woman', 'A woman'], ['man', 'A man'], ['nonbinary', 'Non-binary']].map(function (x) { return '<button type="button" data-g="' + x[0] + '" aria-pressed="false">' + x[1] + '</button>'; }).join('') + '</div>')
-      + '<label class="lbl" for="l">Your line</label><input class="line" id="l" maxlength="44" value="' + esc(own.slice(0, 44)) + '"><label class="pub"><input type="checkbox" id="pc"' + (me.public_card ? ' checked' : '') + '><span>Also show my card to people who haven’t joined yet. More people see you. Turn it off any time.</span></label><div class="err" role="alert"></div><button class="go" id="a"' + (hasPhoto ? '' : ' disabled') + '>' + (first1 ? 'Save, and find my film' : 'Watch with ' + esc(first)) + '</button><button class="go q" id="b">Back</button>');
+      + '<label class="lbl" for="l">Your line</label><input class="line" id="l" maxlength="44" value="' + esc(own.slice(0, 44)) + '"><label class="pub"><input type="checkbox" id="pc"' + (me.public_card ? ' checked' : '') + '><span>Also show my card to people who haven’t joined yet. More people see you. Turn it off any time.</span></label><div class="err" role="alert"></div><button class="go" id="a"' + (hasPhoto ? '' : ' disabled') + '>' + (first1 ? 'Save, and keep picking' : 'Watch with ' + esc(first)) + '</button><button class="go q" id="b">Back</button>');
     if (hasPhoto) api('/api/photos/mine').then(function (r) { return window.apiImage(r.photos[0].url); }).then(function (u) { var p = $('.photo'); if (!u || !p || shot) return; var i = new Image(); i.alt = 'Your photo'; i.src = u; p.insertBefore(i, $('#f')); }).catch(function () {});
     $('#b').onclick = card; var can = function () { $('#a').disabled = !((shot || hasPhoto) && g); }; can();
     if ($('#g')) $('#g').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; g = b.dataset.g; this.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); can(); };
