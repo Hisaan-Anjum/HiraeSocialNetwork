@@ -581,7 +581,8 @@
       if (!coached && deck.length && !first && !likedYou) deck.unshift({ tutorial: true, username: '__tutorial', name: 'How it works' });   // an emailed card comes first, and so does someone who already said yes (12-24)
       if (r.reason === 'not_discoverable') {
         // One tap to go live, right here (founder 10-23: a finished profile must never be sent back to "set up").
-        const [prof, cs] = await Promise.all([apiRequest('/api/profile/watch').then((x) => x.profile).catch(() => null), apiRequest('/api/profile/watch/connect-state').catch(() => null)]);
+        v.append(el('div', { class: 'h-skeleton', style: 'height:360px', 'aria-hidden': 'true' }));   // the page stood blank while these loaded (12-25)
+        const folkP = apiRequest('/api/discover/watch-with?ask=1').catch(() => null), [prof, cs] = await Promise.all([apiRequest('/api/profile/watch').then((x) => x.profile).catch(() => null), apiRequest('/api/profile/watch/connect-state').catch(() => null)]);
         const ready = prof && prof.exists && prof.gender && ((prof.genres || []).length || (prof.favorite_titles || []).length || (prof.watchlist || []).length)
           && (prof.tagline || '').trim() && prof.card_photo;   // founder 12-10: a line and a photo on every card
         // A3: no profile yet, but their own nights/watchlist already say what they love → a card is drafted for them.
@@ -591,9 +592,10 @@
         const here = cs && cs.waiting >= 3 ? el('p', { class: 'muted', style: 'margin:0' }, `${cs.waiting} people who love films were meeting people on Herae this month${cs.online > 0 ? `, ${cs.online} online now` : ''}.`) : null;
         // Newcomers see people before anything is asked of them (founder 12-24, as on a film page): real cards, then one tap to who they are (meet.html:
         // 18+, a person, and only once they want one, a photo and a line). A finished profile keeps its one-tap switch.
-        if (!ready) { const w = await apiRequest('/api/discover/watch-with?ask=1').catch(() => null), folk = (w && w.cards.length ? (await Promise.all(w.cards.slice(0, 5).map(async (p) => ({ ...p, pic: p.photo ? await apiImage(p.photo).catch(() => null) : null })))).map((p) => ({ ...p, i: p.name[0], poster: (p.films[0] || {}).poster, line: p.films[0] ? `${p.films[0].loves ? 'Loves' : 'Wants to watch'} ${p.films[0].title}` : p.say, photo: p.pic, tags: p.genres })) : w && w.people) || [];
-          if (folk.length > 1 && window.heraeFan) { const fan = el('div', {}), see = () => { location.href = 'meet.html?from=people&back=' + encodeURIComponent('/social.html'); };
+        if (!ready) { const w = await folkP, folk = (w && w.cards.length ? (await Promise.all(w.cards.slice(0, 5).map(async (p) => ({ ...p, pic: p.photo ? await apiImage(p.photo).catch(() => null) : null })))).map((p) => ({ ...p, i: p.name[0], poster: (p.films[0] || {}).poster, line: p.films[0] ? `${p.films[0].loves ? 'Loves' : 'Wants to watch'} ${p.films[0].title}` : p.say, photo: p.pic, tags: p.genres })) : w && w.people) || [];
+          if (folk.length > 1 && window.heraeFan) { const fan = el('div', {}), see = () => { location.href = 'meet.html?from=people&back=' + encodeURIComponent('/social.html'); }; v.innerHTML = '';
             v.append(el('div', { class: 'h-stack', style: 'text-align:center;padding-top:8px' }, el('h2', { style: 'margin:0' }, 'Someone to watch with'), el('p', { class: 'muted', style: 'margin:0' }, 'Real members, looking for a watch buddy. You only talk if you both say yes.'), fan)); document.body.classList.add('new-here'); window.heraeFan(fan, folk, see); return; } }
+        v.innerHTML = '';
         const go = el('button', { type: 'button', class: 'hb hb-primary' }, 'Start meeting people');
         const age = el('p', { class: 'muted', style: 'font-size:13px;margin:0' }, 'By turning it on, you confirm you’re 18 or older.');
         go.onclick = async () => {
