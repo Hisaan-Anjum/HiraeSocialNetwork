@@ -274,6 +274,7 @@
     .an-bottom a[aria-current="page"]::after { content: ''; position: absolute; left: 26%; right: 26%; bottom: 2px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--x6366f1, #D61F69), var(--xec4899, #D61F69)); }
     .an-bottom .an-badge { top: 4px; right: calc(50% - 22px); }
     body.has-app-nav { padding-bottom: 100px; }
+    body.has-app-nav .wp-save { bottom: 92px; }   /* above the dock, not under it (12-25: Back, Next and Finish were behind it on every laptop) */
     body.has-app-nav.in-thread .an-bottom { display: none; } body.has-app-nav.in-thread { padding-bottom: 0; }
   }
   @media (max-width: 760px) {
@@ -665,7 +666,7 @@
     if (/^(no_profile|discovery_off|browse)$/.test(step) && page === 'social.html' && /^(#discover.*)?$/.test(location.hash)) return;   // New people shows the people themselves
     if (page === 'social.html' && /^#chats\/./.test(location.hash)) return;   // in a conversation the conversation is the next step (12-24: "a match is waiting" sat over that very match)
     if (page === 'find.html') return;   // one decision on that page: the film
-    if (page === 'watch-profile.html' && /[?&]gate=1/.test(location.search)) return;   // the first question stands alone (12-25: this bar and an empty profile card pushed it off a phone's screen)
+    if (page === 'watch-profile.html' && /[?&](gate=1|start=public)/.test(location.search)) return;   // the form it asks them to fill in, and the first question stands alone (12-25: this bar and an empty profile card pushed it off a phone's screen)
     if (step === 'connected' && page === 'memories.html') return;   // home says it itself, bigger (tonight.js)
     if (!MSG || (step === 'connected' && st.planned)) return;   // a planned night: the bell reminds them
     const [text, cta, href] = MSG; const key = `hz-connect-${step}`;

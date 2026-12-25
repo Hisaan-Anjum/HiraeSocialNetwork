@@ -97,7 +97,7 @@
   .wp-fork-tile.known { border-color: transparent; background: var(--grad-cta, #D61F69); } .wp-fork-tile.known b, .wp-fork-tile.known small, .wp-fork-tile.known .wp-fork-go { color: #fff !important; }
   :root[data-theme="dark"] .wp-fork-ico { background: rgba(214, 31, 105, .24); color: #FF8FBA; }
   .wp-fork-tile.known .wp-fork-ico { background: rgba(255, 255, 255, .2) !important; color: #fff !important; }
-  main.asking { max-width: 600px; padding-top: clamp(24px, 7vh, 72px); } main.asking > .wph, main.asking > .wp-settings { display: none; } main.asking h1 { text-align: center; text-wrap: balance; }
+  main.asking { max-width: 600px; padding-top: clamp(24px, 7vh, 72px); } main.asking > .wph, main.asking > .wp-settings, main.setting-up > .wph { display: none; } main.asking h1 { text-align: center; text-wrap: balance; }
   .wp-skip { display: inline-block; margin: 6px 0 4px; font-size: 14px; color: var(--h-text-3); text-decoration: underline; }
   .wp-adult { margin: 10px 2px 22px; font-size: 13px; color: var(--h-text-2); }
   /* Your header (founder 11-02): the Home card, here too, with the way to your Herae page; account settings at the end. */
@@ -455,6 +455,8 @@
       // A row made only by Film Night's 18+ tap is not a profile yet: still the guided first time.
       firstTime = !state.exists || !(state.gender || state.genres.length || state.favorite_titles.length || state.watchlist.length || (state.music || []).length);
     } catch (e) { $('loading').hidden = true; say(e.message || 'Could not load your profile.'); return; }
+    // Every "set up my profile" door for a newcomer (the extension's sign-up, its popup, New people, the app) is one question and then real people (12-25)
+    if (firstTime && wantPublic && new URLSearchParams(location.search).get('meet') === '1') { location.replace('meet.html?from=start'); return; }
     // A3 (matching plan 11-10): the first time, fill the taste from what they already watched and saved on Herae (their own
     // data only). Nothing is saved or shown to anyone until they press Finish, and going public still asks 18+.
     let drafted = false;
@@ -590,19 +592,17 @@
       const fork = wantPublic && !chose && (on || gate);
       if (!on) { $('forkMeet').querySelector('small').textContent = 'Your profile is ready. One tap and you’re in.'; }
       document.querySelector('main h1').textContent = fork ? 'Who do you want to watch with?' : 'Your watch profile';
-      $('main').classList.toggle('asking', fork); $('fork').hidden = !fork; $('form').hidden = fork; $('steps').hidden = !on || fork; $('intro').hidden = fork; $('wpNow').hidden = fork || !on; if (fork) $('blocksSec').hidden = true;
+      $('main').classList.toggle('asking', fork); $('main').classList.toggle('setting-up', on && !fork); $('fork').hidden = !fork; $('form').hidden = fork; $('steps').hidden = !on || fork; $('intro').hidden = fork; $('wpNow').hidden = fork || !on; if (fork) $('blocksSec').hidden = true;
       // The choice is recorded on the account too, so the extension and other devices never ask again (founder 10-24).
       const record = (choice) => Promise.race([apiRequest('/api/profile/watch/choice', { method: 'POST', body: JSON.stringify({ choice, via: 'site' }) }).catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
       $('forkKnown').onclick = async (e) => { e.preventDefault(); try { localStorage.setItem('herae_setup_skipped', String(Date.now())); } catch (er) { /* fine */ }   // app-nav.js holds off 3 days
         // With Herae in this Chrome the home steps start a night on any site; on a laptop without it they add it there first; a phone goes to the room, which sends Android to the app (12-22).
         const ext = await new Promise((ok) => { window.addEventListener('message', (m) => { if (m.source === window && m.data && m.data.__heraeExtension) ok(true); }); window.postMessage({ __heraePing: true }, location.origin); setTimeout(() => ok(false), 600); });
         await record('know'); location.href = ext || !/Mobi|Android|iPhone|iPad/.test(navigator.userAgent) ? 'memories.html?do=invite' : $('forkKnown').getAttribute('href'); };
-      $('forkMeet').onclick = () => { try { sessionStorage.setItem('herae_fork', 'meet'); } catch (e) { /* fine */ } record('meet');
-        if (!on) { location.href = 'social.html#discover'; return; }
-        $('main').classList.remove('asking'); $('fork').hidden = true; $('form').hidden = false; $('steps').hidden = false; $('intro').hidden = false; $('blocksSec').hidden = false; document.querySelector('main h1').textContent = 'Your watch profile'; showStep(1); };
+      // One question and then a real person (12-25). The three-step form was still behind this answer: 47 people saw its first step in 30 days, 15 the second, 10 the third.
+      $('forkMeet').onclick = async () => { try { sessionStorage.setItem('herae_fork', 'meet'); } catch (e) { /* fine */ } await record('meet'); location.href = on ? 'meet.html?from=start' : 'social.html#discover'; };
       // Not step 1 while the fork covers it (12-01): this fired `profile_step step 1 shown` for everyone who only ever
       // saw "Who do you want to watch with?", so "19 reached step 1, 7 reached step 2" counted people who never started.
-      // forkMeet's own showStep(1) above is the honest one.
       showStep(on && !fork ? 1 : 0);
       // from "Your page is …% ready" (founder 12-07): straight to the films or the genres
       if (!fork && (location.hash === '#favorites' || location.hash === '#genres')) { if ($('form').classList.contains('wizard')) showStep(1);

@@ -41,6 +41,10 @@
   .two b i { font-style: normal; } .two #mine { transform: rotate(-6deg) translateX(8px); } .two #theirs { transform: rotate(6deg) translateX(-8px); } .two img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: open .7s cubic-bezier(.2,.8,.2,1); } @keyframes open { from { opacity: 0; transform: scale(1.25); filter: blur(18px); } }
   .two svg { position: absolute; bottom: -20px; left: 50%; margin-left: -29px; width: 58px; height: 58px; color: var(--mg); filter: drop-shadow(0 0 0 #fff) drop-shadow(0 6px 12px rgba(214,31,105,.4)); stroke: #fff; stroke-width: 1.6; animation: beat 1.1s ease-in-out infinite; } @keyframes beat { 0%,100% { transform: scale(1); } 30% { transform: scale(1.12); } }
   .c { text-align: center; } .spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(214,31,105,.2); border-top-color: var(--mg); animation: sp .8s linear infinite; margin: 0 auto; } @keyframes sp { to { transform: rotate(360deg); } }
+  /* the question fits one screen, button and all: a wider page on a laptop, a smaller hand of cards on a short one (12-25) */
+  @media (min-width: 700px) { main:has(#k) { max-width: 660px; } main:has(#k) .chips { justify-content: center; } main:has(#k) .lbl { text-align: center; } main:has(#k) .go { max-width: 420px; margin: 0 auto; } }
+  @media (max-height: 900px) { main:has(#k) #fan { zoom: .74; } main:has(#k) .view { padding: 0; } main:has(#k) p { margin-bottom: 12px; font-size: 15px; } main:has(#k) .chips { gap: 8px; margin-bottom: 14px; } main:has(#k) .chips button { min-height: 44px; padding: 0 17px; font-size: 15px; } }
+  @media (max-height: 700px) { main:has(#k) #fan { zoom: .56; } }
   @media (prefers-reduced-motion: reduce) { .view, .two svg, .two img, .spin { animation: none; } .card.out { transition: none; } }
 </style>
 </head>

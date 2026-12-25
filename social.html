@@ -663,7 +663,7 @@
           el('div', { class: 'dz-empty-wait' }, el('span', { class: 'muted' }, 'While you wait'),
             el('div', { class: 'dz-empty-links' }, partyLink, link('contacts.html', 'Invite someone you know'), link('watch-profile.html', 'Add films to your profile'))),
           fine,
-          el('button', { type: 'button', class: 'hb hb-quiet dz-empty-undo', onclick: undo }, 'Undo last skip')));
+          localStorage.getItem('hz_skipped') ? el('button', { type: 'button', class: 'hb hb-quiet dz-empty-undo', onclick: undo }, 'Undo last skip') : ''));
         return;
       }
       const stack = el('div', { class: 'dz-stack' });
@@ -760,7 +760,7 @@
       if (deck[0] && deck[0].tutorial) { next(); return; }   // the tutorial card: no person, no API call
       if (dir > 0) interested(); else skip();
     }
-    async function skip() { const c = deck[0]; if (!c) return; next(); announce(`Skipped ${c.name}`); apiRequest('/api/discover/skip', { method: 'POST', body: JSON.stringify({ username: c.username }) }).catch(() => {}); }
+    async function skip() { const c = deck[0]; if (!c) return; try { localStorage.setItem('hz_skipped', '1'); } catch (e) { /* fine */ } next(); announce(`Skipped ${c.name}`); apiRequest('/api/discover/skip', { method: 'POST', body: JSON.stringify({ username: c.username }) }).catch(() => {}); }
     async function undo() { try { const r = await apiRequest('/api/discover/skip/undo', { method: 'POST' }); if (r.username) { toast('Brought back the last person you skipped.'); renderDiscover(); } else toast('Nothing to undo.'); } catch (e) { toast('Could not undo.'); } }
     async function interested() {
       const c = deck[0]; if (!c) return; const likedBefore = likedYou; next();   // optimistic: the next card is already up while this sends
