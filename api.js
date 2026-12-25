@@ -387,6 +387,8 @@ const heraeStay = (() => {
     };
     addEventListener('DOMContentLoaded', tick); if (document.readyState !== 'loading') tick();
   }
+  // the feed was tuned: Back must not bring the old one
+  window.heraeForget = (re) => { for (let i = seen.length - 1; i >= 0; i--) if (re.test(seen[i][0])) size -= seen.splice(i, 1)[0][1].length; if (replay) replay.res = replay.res.filter((r) => !re.test(r[0])); };
   return { note, take(path) { if (!replay) return null; const i = replay.res.findIndex((r) => r[0] === path); return i < 0 ? null : JSON.parse(replay.res.splice(i, 1)[0][1]); } };
 })();
 
