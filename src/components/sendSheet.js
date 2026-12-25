@@ -7,6 +7,7 @@ import { icon } from '../lib/icons.js';
 import { escapeHtml } from '../lib/util.js';
 import { lockScroll } from '../lib/scrollLock.js';
 import { chosenWith, chooseWith } from './personPick.js';
+import { filmLink } from '../lib/shareFilm.js';
 
 /** Watch together (founder 12-15: "replace all those watch together with something like the send overlay"): pick people,
  *  then Add to list (a film: your shared list with each) / Suggest in chat / Watch now (one person only: it starts the night). */
@@ -21,13 +22,13 @@ async function needsHerae(box) {
   const p = document.createElement('div'); p.className = 'ss2-add'; p.innerHTML = '<p><b>1. Add Herae to Chrome</b>, about a minute. It keeps both screens in step.</p><a class="btn btn-primary" target="_blank" rel="noopener" href="https://chromewebstore.google.com/detail/kadhimjoddiaenogicbdnejoabdiimgn?utm_source=watch_sheet">Add to Chrome — free</a><p><b>2. Send your link</b></p>';
   box.prepend(p); box.querySelector('.ss2-invite').classList.replace('btn-primary', 'btn-ghost');
 }
-export async function openSendSheet(post, { over = false, note: privacy = '', watch = null } = {}) {   // privacy: who can open the link (posts' own note)
-  if ((!watch && (!post || !post.id)) || document.querySelector('.ss2-wrap')) return;
-  const url = watch ? (watch.url || `${location.origin}/movie.html?id=${watch.film && watch.film.id}`) : `${location.origin}/post.html?type=post&id=${post.id}`;
+export async function openSendSheet(post, { over = false, film = null, note: privacy = film ? 'Anyone with the link can open it, no account needed.' : '', watch = null } = {}) {   // privacy: who can open the link (posts' own note); film: send a film instead of a post
+  if ((!watch && !film && (!post || !post.id)) || document.querySelector('.ss2-wrap')) return;
+  const url = film ? filmLink(film.id) : watch ? (watch.url || `${location.origin}/movie.html?id=${watch.film && watch.film.id}`) : `${location.origin}/post.html?type=post&id=${post.id}`;
   const wrap = document.createElement('div'); wrap.className = `ss2-wrap${over ? ' is-over' : ''}`;
   const what = watch ? escapeHtml((watch.film && watch.film.title) || 'this video') : '';
   wrap.innerHTML = `<div class="ss2" role="dialog" aria-label="${watch ? 'Watch together' : 'Send'}"><div class="rl-grab" aria-hidden="true"></div>
-    <div class="ss2-head"><b>${watch ? `Watch <i>${what}</i> with…` : 'Send to'}</b><button type="button" class="ss2-x" aria-label="Close">${icon('x', 20)}</button></div>
+    <div class="ss2-head"><b>${watch ? `Watch <i>${what}</i> with…` : film ? `Send <i>${escapeHtml(film.title)}</i> to` : 'Send to'}</b><button type="button" class="ss2-x" aria-label="Close">${icon('x', 20)}</button></div>
     <label class="ss2-search">${icon('search', 18)}<input type="search" placeholder="Search" aria-label="Search people" autocomplete="off"></label>
     <div class="ss2-people"><span class="rl-spin dark" aria-hidden="true"></span></div>
     ${watch ? `<div class="ss2-acts" hidden>${watch.film && watch.film.id ? `<button type="button" class="ss2-act" data-wa="list">${icon('heart', 18)}<span>Add to list</span></button>` : ''}
@@ -69,7 +70,7 @@ export async function openSendSheet(post, { over = false, note: privacy = '', wa
     if (!shown.length && !t && watch) { people.innerHTML = `<div class="ss2-none ss2-inv"><p><b>Watch it with your person.</b> Send them your link: they join in one tap, no account needed, and ${what} plays for both of you.</p>
       <button type="button" class="btn btn-primary ss2-invite">${icon('link', 17)} Copy my invite link</button><p class="ss2-inv-msg" role="status"></p></div>`; needsHerae(people.querySelector('.ss2-inv'));
       wrap.querySelector('.ss2-search').hidden = true; wrap.querySelector('.ss2-row').hidden = true; return; }   // nobody to search, and a film link alone starts nothing
-    people.innerHTML = shown.length ? '' : `<p class="ss2-none">${!t ? 'When you have a friend or a match on Herae, you can send them posts here.'
+    people.innerHTML = shown.length ? '' : `<p class="ss2-none">${!t ? `When you have a friend or a match on Herae, you can send them ${film ? 'films' : 'posts'} here.`
       : t.length < 3 ? 'Keep typing a name or a username…' : `No one called <b>@${escapeHtml(t)}</b> among your people. To send it to someone new, type their exact username (it's on their profile).`}</p>`; if (shown.length) more(); };
   try {
     const [chats, contacts] = await Promise.all([window.apiRequest('/api/chats').catch(() => ({})), window.getContacts ? window.getContacts().catch(() => ({})) : {}]);
@@ -149,7 +150,7 @@ export async function openSendSheet(post, { over = false, note: privacy = '', wa
     const opt = e.target.closest('[data-ss]'); if (!opt) return;
     if (opt.dataset.ss === 'find') { close(); const { openFindSheet } = await import('./watchWith.js'); setTimeout(() => openFindSheet({ film: watch.film, from: 'watch_sheet', over }), 230); return; }
     if (opt.dataset.ss === 'copy') { try { await navigator.clipboard.writeText(url); note.textContent = 'Link copied.'; } catch (x) { note.textContent = url; } }
-    else if (opt.dataset.ss === 'apps') { try { await navigator.share({ url }); close(); } catch (x) { /* closed */ } }
+    else if (opt.dataset.ss === 'apps') { try { await navigator.share({ ...(film ? { title: film.title } : {}), url }); close(); } catch (x) { /* closed */ } }
   });
 }
 

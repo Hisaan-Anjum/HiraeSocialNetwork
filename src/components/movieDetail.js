@@ -9,6 +9,7 @@ import { icon } from '../lib/icons.js';
 import { escapeHtml, formatDuration } from '../lib/util.js';
 import { renderCarousel, attachCarouselHandlers } from './carousel.js';
 import { lockScroll } from '../lib/scrollLock.js';
+import { shareFilm } from '../lib/shareFilm.js';
 
 const { getRecommendationById } = window;
 
@@ -64,6 +65,8 @@ function renderDataCredit(rec) {
 // The hero + body of a movie. `actionsHtml` is an optional slot under the
 // title — the modal drops "❤️ Add to Shared Watchlist" in there; the page
 // passes nothing and looks exactly as it always has.
+// the share button of every film page and film window, signed in or not
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-share-film]'); if (b) shareFilm({ id: Number(b.dataset.shareFilm), title: b.dataset.title }, 'film'); });
 export function renderMovieDetail(rec, { similar = [], actionsHtml = '', inModal = false } = {}) {
   const bg = rec.backdropUrl || rec.posterUrl;
   const galleryItems = rec.gallery.map((url) => `
@@ -71,6 +74,7 @@ export function renderMovieDetail(rec, { similar = [], actionsHtml = '', inModal
   `);
   return `
     <div class="movie-hero" style="${bg ? `background-image: linear-gradient(180deg, rgba(20, 10, 17, .5) 0%, rgba(20, 10, 17, .82) 55%, #140a11 100%), url('${bg}')` : ''}">
+      <button type="button" class="movie-share" data-share-film="${Number(rec.id)}" data-title="${escapeHtml(rec.title)}" aria-label="Share ${escapeHtml(rec.title)}">${icon('share', 20)}</button>
       <div class="movie-hero-inner">
         ${rec.posterUrl ? `<img src="${rec.posterUrl}" alt="${escapeHtml(rec.title)} poster" class="movie-poster">` : ''}
         <div class="movie-hero-info">

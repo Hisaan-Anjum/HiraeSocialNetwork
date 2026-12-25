@@ -9,6 +9,7 @@
 import { icon } from '../lib/icons.js';
 import { escapeHtml } from '../lib/util.js';
 import { lockScroll } from '../lib/scrollLock.js';
+import { shareFilm } from '../lib/shareFilm.js';
 import { openPickContact } from './pickContact.js';
 import { openSaveSheet } from '../components/playlists.js';
 
@@ -50,7 +51,10 @@ export function openAddTo({ movie, sharedWith = null, onShared = null, onDone = 
       <button class="at-opt" data-opt="shared"><span class="at-e" aria-hidden="true">${icon('heart', 20)}</span>
         <span><strong>Shared watchlist</strong><small>${sharedWith ? `With ${escapeHtml(sharedWith)}` : 'Pick who it’s with'}</small></span></button>
       <button class="at-opt" data-opt="suggest"><span class="at-e" aria-hidden="true">${icon('chat', 20)}</span>
-        <span><strong>Suggest it in a chat</strong><small>Send it as a “watch this?” card</small></span></button>`;
+        <span><strong>Suggest it in a chat</strong><small>Send it as a “watch this?” card</small></span></button>
+      <button class="at-opt" data-opt="share"><span class="at-e" aria-hidden="true">${icon('share', 20)}</span>
+        <span><strong>Share it</strong><small>With anyone, no account needed</small></span></button>`;
+    body.querySelector('[data-opt="share"]').onclick = () => { close(); shareFilm(movie, 'add'); };
     body.querySelector('[data-opt="list"]').onclick = () => { close(); openSaveSheet(movie, { over: true, film: true }); };
     body.querySelector('[data-opt="shared"]').onclick = shared;
     body.querySelector('[data-opt="suggest"]').onclick = suggest;
