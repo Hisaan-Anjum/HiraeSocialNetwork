@@ -327,12 +327,12 @@
             ${kpi('MRR (estimate)', '$' + fmt(gr.mrr_usd_estimate), `${fmt(gr.scheduled_to_cancel)} cancelling · ${fmt(gr.past_due)} past due`, true)}
             ${kpi('Couples who watched', fmt(gc.watched_together), `${fmt(gc.active_7d)} this week · ${fmt(gc.active_30d)} in 30 days`)}
             ${kpi('Came back', fmt(gc.came_back_another_day), `${pct(gc.second_session_rate_pct)} watched again on another day`)}
-            ${kpi('Sessions ≥ 10 min', fmt(g.sessions.ten_min_plus), `of ${fmt(g.sessions.ended)} · median ${fmt(g.sessions.median_min)} min`)}
-            ${kpi('At the free cap', fmt(gr.free_users_at_cap_this_month), 'free users over 15 h this month')}
+            ${kpi('Evenings ≥ 10 min', fmt(g.sessions.ten_min_plus), `of ${fmt(g.sessions.ended)} · median ${fmt(g.sessions.median_min)} min`)}
+            ${kpi('At the free cap', fmt(gr.free_users_at_cap_this_month), 'free users out of hours this month')}
           </div>
           <div class="an-grid cols-2" style="margin-top:14px">
             <div class="card"><h3>Customer funnel</h3>${[
-              ['Signed up', gf.signed_up], ['Connected a partner', gf.connected_partner],
+              ['Signed up', gf.signed_up], ['Connected (partner or match)', gf.connected_partner],
               ['Watched together', gf.watched_together], ['Paying', gr.paying_subscriptions],
             ].map(([l, v]) => barRow(l, v, gf.signed_up || 1, 'linear-gradient(90deg, var(--c-purple), var(--c-pink))')).join('')}</div>
             <div class="card"><h3>Weekly signup cohorts</h3>${(g.cohorts || []).length ? (g.cohorts || []).map((c) =>
@@ -348,12 +348,12 @@
       // ── Top-line KPIs ──
       out.push(`<div class="an-section-title">All accounts</div>`);
       out.push(`<div class="an-grid cols-6">
-        ${kpi('Total users', fmt(o.users), `+${fmt(d.signups.last7d)} this week`)}
+        ${kpi('Customers', fmt(o.customers), `+${fmt(d.signups.last7d)} this week · ${fmt(o.users)} accounts with ${fmt(o.guests)} guests and ${fmt(o.internal)} ours`)}
         ${kpi('Active today', fmt(o.active_today), `${fmt(o.active_7d)} this week`)}
         ${kpi('Couples', fmt(o.couples), 'accepted pairs')}
         ${kpi('Moments', fmt(o.moments), `${fmt(h.moments_photo)} photo · ${fmt(h.moments_video)} video`)}
         ${kpi('Reviews', fmt(o.reviews), `${fmt(o.comments)} comments`)}
-        ${kpi('Activation', pct(a.activation_rate_pct), 'signed up → paired', true)}
+        ${kpi('Activation', d.connect ? pct(Math.round((d.connect.funnel.first_night / Math.max(1, d.connect.funnel.accounts)) * 100)) : '—', 'signed up → a first evening of 10+ min', true)}
       </div>`);
 
       // ── Growth (30-day series). SVG presentation attributes don't resolve
@@ -375,11 +375,12 @@
       const cAmber = getColor('--c-amber');
       out.push(`<div class="an-section-title">Watch time · time together</div>
         <div class="an-grid cols-4">
-          ${kpi('Total watch time', `${fmt(wt.total_hours)}<span style="font-size:15px"> h</span>`, `${fmt(wt.sessions_ended)} sessions ended`, true)}
-          ${kpi('Avg session', `${fmt(wt.avg_session_min)}<span style="font-size:15px"> min</span>`, 'mean length')}
-          ${kpi('Median session', `${fmt(wt.median_session_min)}<span style="font-size:15px"> min</span>`, 'typical length')}
-          ${kpi('Sessions ended', fmt(wt.sessions_ended), 'measured to completion')}
+          ${kpi('Total watch time', `${fmt(wt.total_hours)}<span style="font-size:15px"> h</span>`, `customers, ${fmt(wt.evenings)} evenings together`, true)}
+          ${kpi('Typical evening', `${fmt(wt.median_evening_min)}<span style="font-size:15px"> min</span>`, `median · mean ${fmt(wt.avg_evening_min)} min`)}
+          ${kpi('Past 10 minutes', fmt((wt.reached || {}).m10), `past 1 min ${fmt((wt.reached || {}).m1)} · 5 min ${fmt((wt.reached || {}).m5)}`)}
+          ${kpi('Past an hour', fmt((wt.reached || {}).m60), `past 30 min ${fmt((wt.reached || {}).m30)}`)}
         </div>
+        <div class="kpi-sub" style="margin-top:8px;font-size:13px">An evening is the same people on the same day, all their sessions together, pauses included. Guests count; our own accounts and deleted ones don't.</div>
         <div class="an-grid" style="grid-template-columns:1fr;margin-top:14px">
           <div class="card chart-card"><h3>Watch minutes per day</h3><div class="chart-total">last 30 days</div>${areaChart('watch', d.series.watch_minutes, cAmber)}</div>
         </div>`);
@@ -390,9 +391,9 @@
       if (cn) {
         const fu = cn.funnel; const sp = cn.speed;
         const steps = [['Signed up', fu.accounts], ['Made a watch profile', fu.profile], ['Turned on Discover', fu.discoverable],
-          ['Connected (partner or match)', fu.connected], ['First night (10+ min)', fu.first_night], ['Second night', fu.second_night]];
+          ['Connected (partner or match)', fu.connected], ['First evening (10+ min)', fu.first_night], ['Second evening (10+ min)', fu.second_night]];
         const top = steps[0][1] || 1;
-        const STEP = { invite_first: 'Private: invite first', no_profile: 'No profile yet', discovery_off: 'Discover off', browse: 'Browsing Discover', say_hi: 'Match, no hello', matched: 'Matched, no watch', connected: 'Has a partner (find someone new)' };
+        const STEP = { invite_first: 'Private: invite first', no_profile: 'No profile yet', discovery_off: 'Discover off', browse: 'Browsing Discover', say_hi: 'Match, no hello', matched: 'Matched, no watch', connected: 'Has a partner', tonight: 'Home: watch with them tonight', tonight_alone: 'Home: watch together, nobody yet', home_ask: 'Home: what brings you', home_know: 'Home: someone I know', home_film: 'Home: a film', home_meet: 'Home: meet someone', android: 'Get the Android app' };
         const nd = Object.entries(cn.nudges || {});
         out.push(`<div class="an-section-title">Getting connected</div>
           <div class="an-grid cols-4">
@@ -405,7 +406,7 @@
             <div class="card"><h3 style="font-size:14px;margin-bottom:12px">Funnel · sign-up to second night</h3>${steps.map(([l, v]) =>
               barRow(l, v, top, 'linear-gradient(90deg, #D61F69, #D61F69 50%, #D61F69)', ` <small>${Math.round((v / top) * 100)}%</small>`)).join('')}</div>
             <div class="card"><h3 style="font-size:14px;margin-bottom:12px">"Connect fast" banner · last 30 days</h3>${nd.length
-              ? nd.map(([k, v]) => `<div class="stat-line"><span class="sl-label">${esc(STEP[k] || k)}</span><span class="sl-value">${fmt(v.shown)} shown · ${fmt(v.open)} opened (${v.shown ? Math.round((v.open / v.shown) * 100) : 0}%)</span></div>`).join('')
+              ? nd.map(([k, v]) => `<div class="stat-line"><span class="sl-label">${esc(STEP[k] || k)}</span><span class="sl-value">${fmt(v.shown)} shown · ${fmt(v.open + (v.pick || 0))} tapped (${v.shown ? Math.round(((v.open + (v.pick || 0)) / v.shown) * 100) : 0}%)</span></div>`).join('')
               : '<div class="sl-label">Not shown to anyone yet.</div>'}</div>
           </div>
           <div class="card" style="margin-top:14px"><h3 style="font-size:14px;margin-bottom:12px">Sign-up choice · last 30 days (private = only people I invite · public = also meet new people)</h3>${(cn.signup_choice || []).length
@@ -434,7 +435,7 @@
       // ── Retention ──
       out.push(`<div class="an-section-title">Retention &amp; engagement</div>
         <div class="an-grid cols-4">
-          ${kpi('DAU', fmt(r.dau), 'active today')}
+          ${kpi('DAU', fmt(r.dau), 'did something in 24 h (not: we emailed them)')}
           ${kpi('WAU', fmt(r.wau), 'active this week')}
           ${kpi('MAU', fmt(r.mau), 'active this month')}
           ${kpi('Stickiness', pct(r.dau_wau_pct), 'DAU / WAU', true)}
@@ -493,18 +494,18 @@
       const provMax = Math.max(1, ...Object.values(prov));
       out.push(`<div class="an-section-title">Acquisition</div>
         <div class="an-grid cols-3">
-          ${kpi('Invites sent', fmt(inv.sent), `${fmt(inv.pending)} pending`)}
-          ${kpi('Invites accepted', fmt(inv.accepted), 'partner showed up')}
-          ${kpi('Accept rate', pct(inv.accept_rate_pct), 'of invites sent', true)}
+          ${kpi('Sent an invite', fmt(inv.people_sent), `people · ${fmt(inv.sent)} presses on Copy or Share`)}
+          ${kpi('Then connected', fmt(inv.people_connected), 'of those people have someone now')}
+          ${kpi('Invite works', pct(inv.accept_rate_pct), 'of people who sent one', true)}
         </div>
         <div class="an-grid cols-2" style="margin-top:14px">
           <div class="card"><h3 style="font-size:14px;margin-bottom:12px">Signups by method</h3>
             ${Object.keys(prov).length
-              ? Object.entries(prov).map(([k, v]) => barRow(k === 'google' ? 'Google' : 'Email/password', v, provMax, k === 'google' ? 'var(--c-sky)' : 'var(--c-purple)')).join('')
+              ? Object.entries(prov).map(([k, v]) => barRow(({ google: 'Google', local: 'Email and password' })[k] || k, v, provMax, k === 'google' ? 'var(--c-sky)' : 'var(--c-purple)')).join('')
               : '<div class="sl-label">No signups yet.</div>'}
           </div>
           <div class="card"><h3 style="font-size:14px;margin-bottom:12px">Email verification</h3>
-            <div class="stat-line"><span class="sl-label">Verified emails</span><span class="sl-value">${fmt(d.verification.verified)} / ${fmt(d.verification.ofEmailAccounts)}</span></div>
+            <div class="stat-line"><span class="sl-label">Password accounts that verified</span><span class="sl-value">${fmt(d.verification.verified)} / ${fmt(d.verification.ofEmailAccounts)}</span></div>
             <div class="stat-line"><span class="sl-label">Verification rate</span><span class="sl-value">${pct(d.verification.rate_pct)}</span></div>
             <div class="stat-line"><span class="sl-label">Accounts deleted</span><span class="sl-value">${fmt(d.lifecycle.deletions)}</span></div>
           </div>

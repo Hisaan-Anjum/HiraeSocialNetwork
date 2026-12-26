@@ -186,7 +186,8 @@ function room() {
     if (!S || !S.video) emptyCover();
   }
   function emptyCover() {
-    if (together()) cover('You’re both here', 'Pick something below and it plays for you both.');
+    // 12-23 to 12-26: six people sat here together and one ever chose something, "below" being off a phone's screen. One tap starts it for both.
+    if (together()) { const [id, title, mins] = PICKS[0].items[1]; cover('You’re both here', 'One tap and it plays for you both. Or pick something else below.', `Play “${title}” (${mins} min)`, () => root.querySelector(`.rm-pick[data-id="${id}"]`).click()); }
     // Sending the link puts their page to sleep behind WhatsApp: the one who arrives can call them back (12-23)
     else if (isGuest && !guest.url) cover(`Waiting for ${name}`, 'They may still be in their messages. Tell them you’re in, then pick something below.', `Tell ${name} you’re here`, () => { note('call_back'); shareText('I’m in! Go back to the Herae page and it starts for both of us.'); });
     else cover(`Waiting for ${name}`, isGuest ? 'They’ll be here in a moment. Pick something meanwhile.' : `We’ve told ${name} you’re here. Pick something meanwhile, or send them the link.`);
