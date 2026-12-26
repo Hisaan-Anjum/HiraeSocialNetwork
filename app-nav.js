@@ -622,7 +622,7 @@
       invite_first: ['Your first night is one link away: send your person your link.', 'Get my link', 'memories.html?do=invite'],
       // A2 (matching plan 11-10): proof that people are here leads, but only from 3 up — real counts, never a padded one.
       no_profile: [`${here ? here + ' ' : ''}Find someone to watch with tonight — set up your profile in a minute.`, 'See who', 'social.html#discover'],
-      discovery_off: [`${here ? here + ' ' : ''}Your profile is ready. Start meeting people who love the same films.`, 'See who', 'social.html#discover'],
+      discovery_off: [`${here ? here + ' ' : ''}Start meeting people who love the same films.`, 'See who', 'social.html#discover'],
       browse: st.waiting > 0 ? [`${st.waiting} ${st.waiting === 1 ? 'person who is' : 'people who are'} also looking ${st.waiting === 1 ? 'has' : 'have'} been on Herae this month.`, 'See who', 'social.html#discover']
         : ['You’re meeting people. We’ll notify you the moment someone who shares your taste joins.', 'Invite your person', 'contacts.html'],
       liked: [`${st.likedBy === 1 ? 'Someone wants' : `${st.likedBy} people want`} to watch with you. Say yes back and you’re matched.`, 'See who', 'social.html#discover'],
