@@ -155,7 +155,7 @@ export async function mountGetStarted(el, asked = false) {   // asked: they tapp
   // Connected but no night yet → pick the evening now (PMF.md 2026-10-05: "we haven't had a free evening yet").
   // Same card as after a night, in its first-night mode; best-effort, the steps above work without it.
   const planAnchor = el.querySelector('.gs-plan-anchor');
-  if (planAnchor && window.getContacts) {
+  if (planAnchor && window.getContacts && !/[?&]plan=1\b/.test(location.search)) {   // ?plan=1: the same card leads the page (memories.js)
     window.getContacts().then((r) => {
       const partner = ((r && r.contacts) || [])[0];
       if (partner && partner.username) mountPlanNext(planAnchor, { partner: partner.username, via: 'first', shareLink: invite && invite.url });

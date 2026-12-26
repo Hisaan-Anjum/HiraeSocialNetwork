@@ -22,7 +22,7 @@
     document.body.prepend(b);
   }
   if (document.body) bar(); else document.addEventListener('DOMContentLoaded', bar);
-  if (/^#chats\/\d/.test(location.hash)) return;   // someone is talking to them: it shows on the next page of the visit instead
+  if (/^#chats\/\d/.test(location.hash) || /[?&]plan=1\b/.test(location.search)) return;   // someone is talking to them, or asked them to a night (12-27: the first tap on "I'm in" only closed this): it shows on the next page of the visit instead
   try { if (sessionStorage.getItem(KEY)) return; } catch (e) { /* storage blocked: still show */ }
   var track = function (action) {
     try { var a = JSON.parse(localStorage.getItem('moments_auth') || 'null'); if (!a || !a.token) return;   // events are per account

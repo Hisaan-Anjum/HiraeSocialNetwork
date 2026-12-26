@@ -20,9 +20,10 @@ function at(dayOffset, hour, minute) {
 }
 const fmt = (d) => d.toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
-// "Same time" = the clock time this night started (or now, rounded to the next half hour).
+// "Same time" = the clock time this night started; 9 pm when there was none yet (it offered 4:30 am to someone up late).
 function sameTime(startedAt) {
-  const s = startedAt ? new Date(startedAt) : new Date(Date.now() + 30 * 60e3);
+  if (!startedAt) return { h: 21, m: 0 };
+  const s = new Date(startedAt);
   const m = s.getMinutes() < 15 ? 0 : s.getMinutes() < 45 ? 30 : 60;
   return { h: s.getHours() + (m === 60 ? 1 : 0), m: m === 60 ? 0 : m };
 }
@@ -60,7 +61,8 @@ export async function mountPlanNext(anchor, { partner, startedAt, via = 'review'
       { label: 'This Saturday', when: at(sat, 20, 0) },
     ]
     : [
-      // Returners come back after ~2 days (HABIT-PLAN.md); "tomorrow" was never kept.
+      // 12-27: of 45 people who came back after a first evening, 14 did the next day, 10 after two days. The old "tomorrow" that nobody kept was pre-ticked, not chosen.
+      new Date().getHours() < (startedAt ? 6 : 20) && h >= 12 ? { label: 'Tonight', when: at(0, h, m) } : { label: 'Tomorrow', when: at(1, h, m) },   // finished after midnight: the next evening is today
       { label: 'Same time in 2 days', when: at(2, h, m) },
       { label: 'Same night next week', when: at(7, h, m) },
     ];
@@ -140,6 +142,41 @@ export async function mountPlanNext(anchor, { partner, startedAt, via = 'review'
     card.querySelector('.plan-next-change').addEventListener('click', renderPicker);
   }
 
+  // One question and one button (12-27: 15 plans in three months from the full picker); the other days are one tap away.
+  function renderAsk() {
+    const o = options[0];
+    card.innerHTML = `${countLine}
+      <div class="plan-next-title">${icon('calendar', 18)} ${first ? 'Watch' : 'Again'} ${o.label.toLowerCase()} with ${escapeHtml(partner)}?</div>
+      <div class="plan-next-sub">${escapeHtml(fmt(o.when))}. You both get a reminder an hour before.</div>
+      <div class="plan-next-row">
+        <button type="button" class="btn btn-primary plan-next-ask">Ask ${escapeHtml(partner)}</button>
+        <button type="button" class="btn btn-ghost plan-next-other">Another day</button>
+      </div>
+      <div class="plan-next-msg" aria-live="polite"></div>`;
+    card.querySelector('.plan-next-ask').addEventListener('click', (e) => save(o.when, e.currentTarget));
+    card.querySelector('.plan-next-other').addEventListener('click', renderPicker);
+  }
+
+  async function save(when, btn) {
+    const msg = card.querySelector('.plan-next-msg');
+    btn.disabled = true; msg.textContent = 'Saving…';
+    try {
+      const r = await apiRequest('/api/night-plans', {
+        method: 'POST',
+        body: JSON.stringify({ partner, at: when.toISOString(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, via }),
+      });
+      // extension / push = the bell reaches them; sent = the ask went by email. Anything else: they won't hear from us.
+      const reachable = ['extension', 'push', 'sent'].includes(r.sent && r.sent.partner);
+      if (!reachable && !shareLink && window.getMyInvite) {
+        try { shareLink = ((await window.getMyInvite()) || {}).url || ''; } catch (e) { /* the time alone still helps */ }
+      }
+      film = ''; filmBy = null;
+      renderPlanned(new Date(r.at), { reachable, id: r.id });
+    } catch (e) {
+      btn.disabled = false; msg.textContent = (e && e.message) || 'Could not save it. Try again.';
+    }
+  }
+
   function renderPicker() {
     card.innerHTML = `${countLine}
       <div class="plan-next-title">${icon('calendar', 18)} Plan your ${which} movie night with ${escapeHtml(partner)}</div>
@@ -153,27 +190,8 @@ export async function mountPlanNext(anchor, { partner, startedAt, via = 'review'
         <button type="button" class="btn btn-ghost plan-next-save" hidden>Save this time</button>
       </div>
       <div class="plan-next-msg" aria-live="polite"></div>`;
-    const msg = card.querySelector('.plan-next-msg');
     const input = card.querySelector('.plan-next-input');
     const saveBtn = card.querySelector('.plan-next-save');
-    const save = async (when, btn) => {
-      btn.disabled = true; msg.textContent = 'Saving…';
-      try {
-        const r = await apiRequest('/api/night-plans', {
-          method: 'POST',
-          body: JSON.stringify({ partner, at: when.toISOString(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, via }),
-        });
-        // extension / push = the bell reaches them; sent = the ask went by email. Anything else: they won't hear from us.
-        const reachable = ['extension', 'push', 'sent'].includes(r.sent && r.sent.partner);
-        if (!reachable && !shareLink && window.getMyInvite) {
-          try { shareLink = ((await window.getMyInvite()) || {}).url || ''; } catch (e) { /* the time alone still helps */ }
-        }
-        film = ''; filmBy = null;
-        renderPlanned(new Date(r.at), { reachable, id: r.id });
-      } catch (e) {
-        btn.disabled = false; msg.textContent = (e && e.message) || 'Could not save it. Try again.';
-      }
-    };
     card.querySelectorAll('.plan-next-opt').forEach((b) => b.addEventListener('click', () => save(options[Number(b.dataset.i)].when, b)));
     // In this person's local time (datetime-local has no zone); starts at the same time tomorrow (founder 2026-10-16).
     const local = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -185,6 +203,6 @@ export async function mountPlanNext(anchor, { partner, startedAt, via = 'review'
   }
 
   if (existing && existing.at) renderPlanned(new Date(existing.at), { confirmed: existing.confirmed, theirs: existing.by === partner, id: existing.id });
-  else renderPicker();
+  else if (back) renderPicker(); else renderAsk();   // out of free hours: the real dates and why
   return card;
 }

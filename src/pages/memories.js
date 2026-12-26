@@ -186,8 +186,9 @@ async function loadMyPanel() {
         // &with= (the bell's and the emails' "are you in?" link) names the person; otherwise whoever they last watched with.
         const want = new URLSearchParams(location.search).get('with');
         const partner = (want && want !== p.username && want.slice(0, 64)) || (last && (last.participants || []).find((u) => u !== p.username));
-        if (partner) mountPlanNext(el.querySelector('header') || el.firstElementChild, { partner, startedAt: (last && last.startedAt) || null, via: ['bell', 'bar'].includes(new URLSearchParams(location.search).get('via')) ? new URLSearchParams(location.search).get('via') : 'email' })
-          .then((card) => card && card.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+        // 12-27: first on the page. It sat under the profile, and cards loading above it stopped the scroll short: "are you in?" was never seen.
+        const top = document.createElement('div'); document.getElementById('nightSpot').before(top);
+        if (partner) mountPlanNext(top, { partner, startedAt: (last && last.startedAt) || null, via: ['bell', 'bar'].includes(new URLSearchParams(location.search).get('via')) ? new URLSearchParams(location.search).get('via') : 'email' });
       }).catch(() => {});
     }
   } catch (e) {
