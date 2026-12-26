@@ -75,3 +75,9 @@ body:not([data-at=home]) .fd-top #home, body:not([data-at=home]) #toSaved { disp
 .fd-about { display: none; } .fd:not(.in)[data-at="home"] .fd-about { display: block; max-width: 640px; margin: 0 auto; padding: 34px 22px 60px; color: var(--dim); line-height: 1.6; } .fd-about h2 { margin: 26px 0 8px; font-size: 19px; color: var(--ink); } .fd-about p { margin: 0 0 12px; } .fd-about a { color: inherit; text-decoration: underline; }
 /* going on: the card that lets people say yes to them (founder 12-25) */
 .fd-door { padding-bottom: 4vh; } .fd-door h1 { margin: 0; } .fd-door p { max-width: 340px; margin: 0 auto 10px; } .fd-door > .hfan:empty { display: none; } @media (max-height: 800px) { .fd-door > #fan { zoom: .56; } } @media (max-height: 640px) { .fd-door > #fan { display: none !important; } }
+
+/* film, TV show or anime, and the countries (founder 12-26) */
+.fd-type { display: flex; gap: 8px; margin: 12px 0 2px; } .fd-type button { flex: 1 1 auto; min-height: 44px; padding: 0 10px; border: 1.5px solid #eee6eb; border-radius: 999px; background: #fff; color: #1a1020; font: 700 14.5px/1 Inter, sans-serif; white-space: nowrap; cursor: pointer; transition: background .16s, color .16s; } .fd-type [aria-pressed=true] { border-color: var(--mg); background: var(--mg); color: #fff; }
+.fd-type + .fd-stick { margin-top: 6px; } .fd-many { max-height: 208px; overflow-y: auto; overscroll-behavior: contain; }
+@media (max-width: 400px) { .fd-tabs button { font-size: 13.5px; } .fd-tabs .has::after { position: absolute; right: 5px; top: 7px; margin: 0; } }
+@media (min-width: 900px) { .fd-type { max-width: 460px; } body[data-at=land] main { max-width: 860px; } }
