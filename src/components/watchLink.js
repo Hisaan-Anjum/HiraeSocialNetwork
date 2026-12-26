@@ -74,7 +74,7 @@ export async function startTogether(url, who, note) {
   const track = (result) => { try { window.trackEvent && window.trackEvent('watch_link_start', { result }); } catch (e) { /* best-effort */ } };
   note.textContent = 'Opening it…';
   // They're already sitting in the web room (an iPhone has nothing else): the extension would call them offline (12-26, a first night lost)
-  const inRoom = await Promise.resolve(window.getContacts && window.getContacts()).then((d) => ((d && d.contacts) || []).some((c) => c.username === who && c.inRoom && !c.online), () => false);
+  const inRoom = await Promise.resolve(getAuth() && window.getContacts && window.getContacts()).then((d) => ((d && d.contacts) || []).some((c) => c.username === who && c.inRoom && !c.online), () => false);
   if (inRoom) {
     track('in_room');
     note.textContent = `${who} is waiting for you in your watch room right now. It plays YouTube for you both. `;

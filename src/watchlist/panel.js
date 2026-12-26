@@ -63,6 +63,7 @@ export function handOffToExtension(url, target, { timeoutMs = 900, title = '' } 
 }
 
 async function partnerOnline(username) {
+  if (!getAuth()) return null;   // a guest pass: the friends call would send them to the front page (12-26)
   try {
     const c = (((await window.getContacts()) || {}).contacts || []).find((x) => x.username === username);
     return c ? !!c.online : null;

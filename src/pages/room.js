@@ -6,6 +6,7 @@
 import { escapeHtml as esc } from '../lib/util.js';
 import { mountPlanNext } from '../components/planNext.js';
 import { PICKS } from '../lib/roomPicks.js';
+import { startTogether } from '../components/watchLink.js';
 
 const $ = (id) => document.getElementById(id);
 const root = $('rm');
@@ -336,6 +337,19 @@ const ONLY_IPHONE = 'herae_only_iphone';
 const STORE = 'https://chromewebstore.google.com/detail/kadhimjoddiaenogicbdnejoabdiimgn?utm_source=room';
 const hasExtension = () => new Promise((ok) => { const on = (e) => { if (e.source === window && e.data && e.data.__heraeExtension === true) { removeEventListener('message', on); ok(true); } };
   addEventListener('message', on); try { postMessage({ __heraePing: true }, location.origin); } catch (e) { /* fine */ } setTimeout(() => ok(false), 1200); });
+const CHROMIUM = /Chrome\//.test(UA) && !ANDROID && !IOS;
+/** A laptop with Herae in Chrome: the extension starts the night with this person. This page sent them back to Home instead (12-22 to 12-26),
+ *  so every "Watch now" did nothing. By itself only straight from a tap on our own pages: a reload or an outside link never invites anyone. */
+function extensionNight(justAdded) {
+  if (!other) { location.replace('/memories.html'); return; }
+  const v = params.get('v'), url = /^[A-Za-z0-9_-]{11}$/.test(v || '') ? `https://www.youtube.com/watch?v=${v}` : '';
+  root.innerHTML = `<section class="rm-lobby"><h1>Watch with ${esc(name)}</h1><p>Herae opens a window for you both. Pick anything in it, and it plays on both screens at the same second.</p>
+    <button type="button" class="rm-btn" id="rmGo">Start watching</button><a class="rm-btn quiet" href="/memories.html">Back to Home</a><div class="rm-line" role="status" id="rmLine"></div></section>`;
+  const go = async () => { const b = $('rmGo'); b.disabled = true; await startTogether(url, other, $('rmLine')); b.disabled = false; b.textContent = 'Start again'; };
+  $('rmGo').onclick = go;
+  const nav = window.navigation && window.navigation.activation;   // .from: our own page before this one (null from outside); the site sends no referrer
+  if (!justAdded && nav && nav.from && (nav.navigationType === 'push' || nav.navigationType === 'replace')) go();
+}
 function gate() {
   const waitedFor = params.get('in') === '1' || params.get('from') === 'push';
   if (waitedFor || /HeraeAndroid\//.test(UA)) return Promise.resolve(true);
@@ -361,11 +375,14 @@ function gate() {
       $('rmOnly').onclick = () => { localStorage.setItem(ONLY_IPHONE, '1'); note('gate_only_iphone'); pass(true); };
       return;
     }
-    if (await hasExtension()) { location.replace('/memories.html'); return; }   // Herae for Chrome starts it, on any site
+    if (await hasExtension()) return extensionNight(false);
     note('gate_laptop');
     screen(other ? `Watch with ${esc(name)}` : 'Watch together', 'Add Herae to Chrome: Netflix, YouTube, Prime and more play for you both at the same second, with your call beside it. Free, about a minute.',
-      `<a class="rm-btn" href="${STORE}" target="_blank" rel="noopener">Add Herae to Chrome</a><button type="button" class="rm-btn quiet" id="rmNoExt">I can’t add it here</button>`);
-    $('rmNoExt').onclick = () => { note('gate_no_ext'); pass(true); };
+      `<a class="rm-btn" href="${STORE}" target="_blank" rel="noopener">Add Herae to Chrome</a><button type="button" class="rm-btn quiet" id="rmNoExt"${CHROMIUM ? ' hidden' : ''}>It won’t add? Watch YouTube here</button>`);
+    // 12-26: the only two people who ever saw "I can't add it here" both took it, played nothing in the room, and added Herae minutes later
+    root.querySelector('.rm-lobby > a').onclick = () => { $('rmNoExt').hidden = false; };
+    let entered = false; $('rmNoExt').onclick = () => { entered = true; note('gate_no_ext'); pass(true); };
+    while (!entered) { await new Promise((r) => setTimeout(r, 1500)); if (!entered && await hasExtension()) { if (!entered) extensionNight(true); return; } }   // just added: carry on with the same person
   });
 }
 // On herae.app this page is on its way to app.herae.app (api.js): starting here made a guest nobody ever used.

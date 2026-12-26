@@ -205,7 +205,7 @@
           <a class="btn btn-gold invite-cta" id="installBtn" target="_blank" rel="noopener"
              href="https://chromewebstore.google.com/detail/kadhimjoddiaenogicbdnejoabdiimgn?utm_source=invite">Add Herae to Chrome — free →</a>
           <div class="invite-waiting"><span class="invite-spinner"></span><span>Waiting for Herae…</span></div>
-          <button class="btn btn-ghost invite-cta" data-watch-here type="button">Can’t add it here? Watch YouTube together instead</button>
+          <button class="btn btn-ghost invite-cta" data-watch-here id="noExtBtn" type="button">It won’t add? Watch YouTube together instead</button>
           <div class="invite-error" data-watch-error></div>
           <button class="invite-secondary" id="installedBtn" type="button">Already installed it? Check again</button>
         </div>
@@ -649,6 +649,8 @@
         button.disabled = false; button.textContent = label; joinInFlight = false;
       }
     }
+    // Chrome can add Herae: the way round it only shows once they've tried (12-26)
+    if (/Chrome\//.test(navigator.userAgent)) { const b = el('noExtBtn'); b.hidden = true; el('installBtn').addEventListener('click', () => { b.hidden = false; }); }
     document.querySelectorAll('[data-watch-here]').forEach((b) => b.addEventListener('click', () => watchHere(b)));
 
     // ── Wiring ────────────────────────────────────────────────────────
