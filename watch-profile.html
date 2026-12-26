@@ -121,6 +121,12 @@
   .wp-me-name { margin: 0; font-size: 30px; line-height: 1.1; }
   .wp-me-meta { margin: 6px 0 10px; color: #94A3B8; font-size: 14px; } .wp-me-meta b { color: #34D399; font-weight: 600; margin-right: 12px; }
   .wp-me-stats { display: flex; gap: 22px; color: #94A3B8; font-size: 13px; } .wp-me-stats b { display: block; color: #fff; font-size: 22px; }
+  /* the whole profile a step at a time (founder 12-26): the same fields, six short screens */
+  .wz-off, .wz #me, .wz main > h1, .wz #meter, .wz #wzOpen, .wz #quickCard, .wz #blocksSec, .wz #settingsLink, .wz .wp-vq-bar, .wz .wp-vq-head, .wz .wp-vibe-sub, .wz .wp-vq-done { display: none !important; }
+  .wz .an-top, .wz .an-connect, .wz .an-push, .wz .an-plan, .wz .wp-status:empty { display: none !important; } #wzT:focus { outline: 0; }
+  .wz .wp-vq { display: block !important; margin-bottom: var(--h-5); } .wz .wp-vibe { border: 0; background: none; padding: 0; } .wz .h-section { border: 0; padding-top: 0; } .wz details { border: 0; padding: 0; margin: 0; }
+  .wz-row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; color: var(--h-text-2); font-size: var(--h-size-sm); font-weight: 600; } .wz-row button { min-width: 44px; min-height: 44px; }
+  .wz .wp-golive { margin-bottom: var(--h-5); } #wz h2 { margin: var(--h-5) 0 var(--h-1); font-size: 28px; line-height: 1.15; } #wz p { margin: 0 0 var(--h-5); color: var(--h-text-2); } .wz .wp-save .hb-primary { flex: 1; max-width: 420px; }
   .wp-settings { display: block; margin: 28px 0 0; padding: 16px 18px; border-radius: 14px; border: 1px solid rgba(148, 163, 184, .2); color: inherit; text-decoration: none; font-weight: 600; }
 </style>
   <link rel="manifest" href="/manifest.webmanifest"><!-- iPhone push needs Home Screen + this (11-01) -->
@@ -151,6 +157,9 @@
     </div>
     <a class="hb hb-primary wp-quick" id="quickCard" href="meet.html?card=1&amp;from=profile&amp;back=/watch-profile.html" hidden>Set up my card</a>
     <div class="wp-meter" id="meter" hidden><div class="wp-meter-bar"><i id="meterFill"></i></div><span id="meterText"></span></div>
+    <button type="button" class="hb hb-secondary" id="wzOpen" style="margin:0 0 var(--h-5)" hidden>Fill in the rest, step by step</button>
+    <div id="wz" hidden><div class="wz-row"><button type="button" class="hb hb-quiet" id="wzBack">Back</button><span id="wzN" aria-live="polite"></span><button type="button" class="hb hb-quiet" id="wzX">Close</button></div>
+      <div class="wp-meter-bar"><i id="wzFill"></i></div><h2 id="wzT" tabindex="-1"></h2><p id="wzP"></p></div>
     <div id="loading" class="h-skeleton" style="height:240px" aria-hidden="true"></div>
 
     <form id="form" hidden novalidate>
@@ -343,6 +352,21 @@
     const NEXT = (() => { const n = new URLSearchParams(location.search).get('next'); return n && /^[a-z0-9-]+\.html([?#][^\s<>"]*)?$/i.test(n) ? '/' + n : null; })();
     if (NEXT) { const k = document.getElementById('skipNext'); k.href = NEXT; k.hidden = false; k.onclick = () => { dirty = false; }; }
     let photos = [], pendingVis = null;
+    // ── The whole profile as a wizard (?wizard=1, from "Add more about you", or the button here): each Next saves, the last one lands on the page itself ──
+    const WIZ = new URLSearchParams(location.search).get('wizard') === '1'; let wz = -1;
+    const STEPS = [['Your card', 'The first thing people see.'], ['What you watch', 'People who love the same things come first for you.'], ['What you’re like', 'People you’d click with show up first for you.'],
+      ['When and how you watch', 'So you two are free on the same nights.'], ['A bit more', 'Anything you like. Every one is a first thing to talk about.'], ['Who sees you', 'You decide, and you can change it any time.']];
+    const stepOf = (el) => (el.matches('h2, summary') ? -1 : el.closest('[aria-labelledby=s-you]') ? 0 : el.closest('[aria-labelledby=s-taste]') ? 1 : el.id === 'vibe' ? 2 : el.querySelector('#availability, #formats, #traits') ? 3 : el.closest('#moreYou') ? 4 : 5);
+    function wizard(n, quiet) {
+      const on = n >= 0 && n < STEPS.length, form = $('form'); wz = on ? n : -1; document.body.classList.toggle('wz', on); $('wz').hidden = !on; $('save').textContent = !on ? 'Save' : n === STEPS.length - 1 ? 'Save and finish' : 'Next';
+      const parts = [...form.querySelectorAll('section > *, details > *')].filter((el) => !el.matches('details')); parts.forEach((el) => el.classList.toggle('wz-off', on && stepOf(el) !== n));
+      form.querySelectorAll('section, details').forEach((box) => { if (on && box.matches('details')) box.open = true; box.classList.toggle('wz-off', on && !parts.some((el) => box.contains(el) && !el.classList.contains('wz-off'))); if (!on && box.matches('details')) box.open = false; });
+      if (on) { $('wzN').textContent = `Step ${n + 1} of ${STEPS.length}`; $('wzFill').style.width = `${Math.round(((n + 1) / STEPS.length) * 100)}%`; $('wzT').textContent = STEPS[n][0]; $('wzP').textContent = STEPS[n][1]; $('wzBack').style.visibility = n ? '' : 'hidden'; say(''); }
+      if (!quiet) { const u = new URL(location.href); u.searchParams.delete('wizard'); if (on) u.searchParams.set('wizard', '1'); history.pushState({ wz }, '', u); }
+      scrollTo(0, 0); if (on && !quiet) $('wzT').focus({ preventScroll: true });
+    }
+    addEventListener('popstate', (e) => { const n = e.state && Number.isInteger(e.state.wz) ? e.state.wz : -1; if (state) wizard(n, true); });
+    $('wzOpen').onclick = () => wizard(0); $('wzX').onclick = () => wizard(-1); $('wzBack').onclick = () => wizard(wz - 1);
     const say = (t) => { $('status').textContent = t; };
     // The vibe box's own little wizard: questions 1–3 one at a time, 4 = done (a one-line summary with Edit).
     let vibeQ = 0;
@@ -443,7 +467,7 @@
     // …and on the way to a page they signed up from: their card, then that page
     let choseMeet = new URLSearchParams(location.search).get('meet') === '1'; try { choseMeet = choseMeet || sessionStorage.getItem('herae_fork') === 'meet'; } catch (e) { /* storage blocked */ }
     if (firstTime && NEXT) { location.replace(`meet.html?card=1&from=start&back=${encodeURIComponent(NEXT)}`); return; }
-    if (firstTime && wantPublic && choseMeet) { location.replace('meet.html?from=start'); return; }
+    if (firstTime && wantPublic && choseMeet && !WIZ) { location.replace('social.html#discover'); return; }
     // A3 (matching plan 11-10): the first time, fill the taste from what they already watched and saved on Herae (their own
     // data only). Nothing is saved or shown to anyone until they press Finish, and going public still asks 18+.
     let drafted = false;
@@ -456,7 +480,7 @@
       }
     }
     $('loading').hidden = true; $('form').hidden = false; $('blocksSec').hidden = false; render();
-    ready(); loadPhotos(); meter();
+    ready(); loadPhotos(); meter(); if (WIZ) { history.replaceState({ wz: 0 }, ''); wizard(0, true); }
     $('draftNote').hidden = !drafted;
     // From a night's review page: "Loved <film>? …" arrives as ?love=<title> and is added (kept on Save / Finish).
     const love = (new URLSearchParams(location.search).get('love') || '').trim().replace(/\s+/g, ' ').slice(0, 60);
@@ -518,7 +542,7 @@
     $('form').onsubmit = async (e) => {
       e.preventDefault(); pendingAdds.forEach((add) => add());
       // Switched on (by default or by them) but not yet live: go live with this save, if the profile can be.
-      if ($('discoverable').checked && !state.discoverable && !choseOff) {
+      if ($('discoverable').checked && !state.discoverable && !choseOff && (wz < 0 || wz === STEPS.length - 1)) {   // in the wizard only on the step that shows the switch
         if (canGoLive(true)) { state.discoverable = 1; if (!state.adult_confirmed_at) confirmAdult = true; }
         else $('discoverable').checked = false;
       }
@@ -533,6 +557,8 @@
         const r = await apiRequest('/api/profile/watch', { method: 'PUT', body: JSON.stringify(body) });
         state = r.profile; confirmAdult = false; dirty = false; render(); say('Saved.');
         if (pendingVis) { apiRequest('/api/photos/visibility', { method: 'PUT', body: JSON.stringify({ visibility: pendingVis }) }).catch(() => {}); pendingVis = null; }
+        if (wz >= 0 && wz < STEPS.length - 1) { firstTime = false; meter(); $('save').removeAttribute('aria-busy'); return wizard(wz + 1); }
+        if (wz >= 0) wizard(-1);
         if (NEXT) { dirty = false; location.href = NEXT; return; }   // back to the page they signed up on
         if (firstTime && state.discoverable) { location.href = 'social.html#discover'; return; }   // the quickest path: straight to people
         firstTime = false;
@@ -578,7 +604,7 @@
         const ext = await new Promise((ok) => { window.addEventListener('message', (m) => { if (m.source === window && m.data && m.data.__heraeExtension) ok(true); }); window.postMessage({ __heraePing: true }, location.origin); setTimeout(() => ok(false), 600); });
         await record('know'); location.href = ext || !/Mobi|Android|iPhone|iPad/.test(navigator.userAgent) ? 'memories.html?do=invite' : $('forkKnown').getAttribute('href'); };
       // One question and then a real person (12-25). The three-step form was still behind this answer: 47 people saw its first step in 30 days, 15 the second, 10 the third.
-      $('forkMeet').onclick = async () => { try { sessionStorage.setItem('herae_fork', 'meet'); } catch (e) { /* fine */ } await record('meet'); location.href = on ? 'meet.html?from=start' : 'social.html#discover'; };
+      $('forkMeet').onclick = async () => { try { sessionStorage.setItem('herae_fork', 'meet'); } catch (e) { /* fine */ } await record('meet'); location.href = 'social.html#discover'; };
       // from "Your page is …% ready" (founder 12-07): straight to the films or the genres
       if (!fork && (location.hash === '#favorites' || location.hash === '#genres')) 
         setTimeout(() => { const el = location.hash === '#favorites' ? $('titleIn') : $('genres'); el.scrollIntoView({ block: 'center' }); if (el.focus) el.focus(); }, 350);
@@ -590,6 +616,7 @@
         [state.languages.length > 0, 5, 'Add a language you watch in'], [!!state.discoverable, 15, 'Turn on discovery to meet people']];
       const pct = parts.reduce((t, [ok, w]) => t + (ok ? w : 0), 0); const next = parts.find(([ok]) => !ok);
       $('quickCard').hidden = !$('fork').hidden || (photos.length > 0 && !!(state.tagline || '').trim() && !!state.gender);
+      $('wzOpen').hidden = !$('fork').hidden || !$('quickCard').hidden;
       $('meterFill').style.width = pct + '%'; $('meterText').textContent = pct >= 100 ? 'Profile complete' : `${pct}% · ${next[2]}`;
     }
 

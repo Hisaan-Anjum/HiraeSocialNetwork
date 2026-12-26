@@ -1,5 +1,5 @@
 // startHome.js — the simple Home (founder 12-25): a newcomer sees only what they came for, watching with someone they know, meeting someone new or
-// finding a film, until it has worked for them once. Then the whole Home, exactly as it was, for good. The server decides which
+// finding a film, until they have done one thing here (a film, a swipe, a night). Then the whole Home, exactly as it was, for good. The server decides which
 // (watch-profile.js startOf); the parts are the ones Home already has, one at a time.
 import { icon } from '../lib/icons.js';
 import { escapeHtml } from '../lib/util.js';
@@ -39,7 +39,7 @@ export async function mountStart(me, full) {
       if (st.partner) { const at = document.createElement('div'); main.append(at); await mountTonight(at, () => {}); } else { const s = document.createElement('div'); s.className = 'sh-wait'; main.append(s); await mountGetStarted(s, true).catch(() => {}); s.className = ''; }
     } else if (k === 'meet') {
       main.innerHTML = `<p>${st.likedBy ? `${st.likedBy === 1 ? 'Someone' : `${st.likedBy} people`} already want${st.likedBy === 1 ? 's' : ''} to watch with you.` : 'Real people. Nobody can write to you unless you both say yes.'}</p>
-        <div data-fan-box><div data-fan="any" data-from="home"></div></div><a class="btn btn-primary sh-go" href="${st.likedBy || st.matching ? 'social.html#discover' : 'meet.html?from=home'}">See who</a>`;
+        <div data-fan-box><div data-fan="any" data-from="home"></div></div><a class="btn btn-primary sh-go" href="social.html#discover">See who</a>`;
       if (window.heraeFanFill) window.heraeFanFill(); else { const f = document.createElement('script'); f.src = '/fan.js'; document.head.append(f); }
       main.querySelector('.sh-go').onclick = () => note('open', 'meet');
     } else if (k === 'film') { const p = document.getElementById('pickHome'); main.append(p); p.addEventListener('click', (e) => { if (e.target.closest('a')) note('open', 'film'); }); }
@@ -48,7 +48,7 @@ export async function mountStart(me, full) {
     if (e.target.closest('.sh-all')) { note('hide', document.body.dataset.start); const p = document.getElementById('pickHome'); if (box.contains(p)) box.after(p); keep(); tell('all'); window.scrollTo({ top: 0 }); return whole(); }
     const d = e.target.closest('[data-door]'); if (!d) return; const k = d.dataset.door; note('pick', k); box.querySelectorAll('.sh-door').forEach((x) => { x.disabled = true; });
     await Promise.race([tell(k), new Promise((r) => setTimeout(r, 1500))]);
-    if (k === 'meet') location.href = st.likedBy || st.matching ? 'social.html#discover' : 'meet.html?from=home'; else if (k === 'film') location.href = 'find.html?from=home';
+    if (k === 'meet') location.href = 'social.html#discover'; else if (k === 'film') location.href = 'find.html?from=home';
     else { draw('know'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
   });
   draw(DOORS[st.start] || st.start === 'ask' ? st.start : 'ask');

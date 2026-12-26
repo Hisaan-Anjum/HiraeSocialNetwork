@@ -64,6 +64,7 @@
       + '</svg>';
   }
 
+  // The box stays up, saying "Creating…", until the account is there (`close`): gone at the tap, it left the page behind it asking to sign in again (founder 12-26).
   // Asks a first-time Google user to choose their username, rather than the
   // server deriving one from their email address behind their back. Resolves to
   // the chosen name, or null if they back out.
@@ -98,9 +99,9 @@
       setTimeout(function () { input.focus(); input.select(); }, 30);
 
       const done = function (value) {
-        overlay.remove();
         document.removeEventListener('keydown', onKey);
-        resolve(value);
+        if (value === null) { overlay.remove(); return resolve(null); }
+        resolve({ name: value, close: function () { overlay.remove(); } });
       };
       const submit = function () {
         const v = input.value.trim().toLowerCase();
@@ -143,12 +144,13 @@
         email: data.email, suggested: suggested, error: error,
       });
       if (!chosen) return null;             // backed out
-      suggested = chosen;
-      data = await submit(accessToken, chosen);
+      suggested = chosen.name;
+      try { data = await submit(accessToken, chosen.name); } catch (e) { chosen.close(); throw e; }
+      if (data && data.needsUsername) chosen.close();   // asked again; made: the box stays until the next page is there
       error = data && data.needsUsername ? (data.error || 'Try another username.') : '';
       // A brand-new account that chose public goes straight into the 3-step profile (signup.html / login.js read this).
       if (data && !data.needsUsername) {
-        try { sessionStorage.setItem('herae_post_signup', { public: 'meet.html?from=signup', film: 'find.html?from=signup' }[sessionStorage.getItem('herae_signup_mode')] || ''); } catch (e) { /* storage blocked */ }
+        try { sessionStorage.setItem('herae_post_signup', { public: 'social.html#discover', film: 'find.html?from=signup' }[sessionStorage.getItem('herae_signup_mode')] || ''); } catch (e) { /* storage blocked */ }
       }
     }
     return data;

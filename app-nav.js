@@ -73,7 +73,7 @@
       const here = (location.pathname.replace(/^\//, '') || 'memories.html') + (q.toString() ? `?${q}` : '');
       const el = document.createElement('div'); el.className = 'nudge-pop is-profile'; el.setAttribute('role', 'status');
       el.innerHTML = '<span class="nudge-pop-text"><b>You’re in.</b> Finish your profile so people who love the same films can find you.</span>'
-        + '<a class="btn btn-primary nudge-pop-go" href="meet.html?from=card">See who</a>'
+        + '<a class="btn btn-primary nudge-pop-go" href="social.html#discover">See who</a>'
         + '<button type="button" class="nudge-pop-x" aria-label="Not now">✕</button>';
       el.querySelector('.nudge-pop-x').onclick = () => { el.classList.remove('is-in'); setTimeout(() => el.remove(), 250); };
       document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('is-in'));
@@ -400,11 +400,13 @@
     const st = await apiRequest('/api/subscription/status').catch(() => null);
     if (!st || !('unlimited' in st)) return;
     const paid = !!st.unlimited && ['own', 'partner', 'special'].includes(st.source);   // special: the founder's own Plus (12-07); a gift (comp) stays white
-    const name = st.plan === 'together' ? 'Herae Together' : st.plan === 'plus' ? 'Herae Plus' : 'Herae Unlimited';
+    const gift = !!st.unlimited && !paid; if (gift && st.quiet) return;   // nothing about plans before their first night (founder 12-26)
+    const until = gift && st.compUntil ? new Date(st.compUntil).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+    const name = gift ? 'Unlimited nights' : st.plan === 'together' ? 'Herae Together' : st.plan === 'plus' ? 'Herae Plus' : 'Herae Unlimited';
     const fmt = (d) => (d % 1 === 0 ? String(d) : d.toFixed(1));
     const limit = st.hoursLimit > 0 ? st.hoursLimit : 10; const left = Math.max(0, Math.round((limit - (st.hoursUsed || 0)) * 10) / 10); const welcome = st.welcomeNightsLeft || 0;
     if (!st.unlimited && welcome && welcome === st.welcomeNightsTotal && !st.hoursUsed) return;   // no Upgrade before their first night (12-22)
-    const rest = st.unlimited ? (!paid ? 'a gift · unlimited nights' : st.source === 'partner' ? 'with your partner · unlimited nights' : 'unlimited nights')
+    const rest = st.unlimited ? (gift ? `a gift${until ? ` until ${until}` : ''}` : st.source === 'partner' ? 'with your partner · unlimited nights' : 'unlimited nights')
       : st.inWelcomeNight && !welcome ? 'tonight is a welcome night' : welcome ? `${welcome} welcome night${welcome === 1 ? '' : 's'} left, then ${fmt(left)} h`
       : st.atLimit ? `all ${fmt(limit)} h used this month` : `${fmt(left)} of ${fmt(limit)} h left this month`;
     const bar = document.createElement('div'); bar.className = `an-plan${paid ? ' is-paid' : st.unlimited ? ' is-gift' : ''}`; bar.setAttribute('role', 'status');
@@ -594,9 +596,9 @@
     // Once per visit (12-21): 5 of 11 new installs who never invited left within 2 min, bounced back to profile step 1 from
     // every page they opened (one 6 times in 42 s). After the first time they may look around; the bar keeps the next step.
     let gatedOnce = false; try { gatedOnce = sessionStorage.getItem('herae_gated') === '1'; } catch (e) { /* storage blocked */ }
-    if (st.setupFirst && !gatedOnce && !skipped && !partyLink && !filmPage && !ownProfile && !pushAsk && !neverGated && page !== 'watch-profile.html' && !(st.chosen === 'meet' && st.step === 'discovery_off' && onDiscover)) {
+    if (st.setupFirst && !gatedOnce && !skipped && !partyLink && !filmPage && !ownProfile && !pushAsk && !neverGated && page !== 'watch-profile.html' && !(st.chosen === 'meet' && onDiscover)) {
       try { sessionStorage.setItem('herae_gated', '1'); } catch (e) { /* storage blocked: then it stays as before */ }
-      location.replace(st.chosen === 'meet' ? 'meet.html?from=start' : 'watch-profile.html?start=public&gate=1');
+      location.replace(st.chosen === 'meet' ? 'social.html#discover' : 'watch-profile.html?start=public&gate=1');
       return;
     }
     // Chose "just people I invite" (or the fork's "someone I already know"): their next step is the invite, not a profile.
@@ -619,8 +621,8 @@
       // no profile → the 3-step setup that ends in Discover; profile but Discover off → the one-tap switch in Discover.
       invite_first: ['Your first night is one link away: send your person your link.', 'Get my link', 'memories.html?do=invite'],
       // A2 (matching plan 11-10): proof that people are here leads, but only from 3 up — real counts, never a padded one.
-      no_profile: [`${here ? here + ' ' : ''}Find someone to watch with tonight — set up your profile in a minute.`, 'See who', 'meet.html?from=bar'],
-      discovery_off: [`${here ? here + ' ' : ''}Your profile is ready. Start meeting people who love the same films.`, 'See who', 'meet.html?from=bar'],
+      no_profile: [`${here ? here + ' ' : ''}Find someone to watch with tonight — set up your profile in a minute.`, 'See who', 'social.html#discover'],
+      discovery_off: [`${here ? here + ' ' : ''}Your profile is ready. Start meeting people who love the same films.`, 'See who', 'social.html#discover'],
       browse: st.waiting > 0 ? [`${st.waiting} ${st.waiting === 1 ? 'person who is' : 'people who are'} also looking ${st.waiting === 1 ? 'has' : 'have'} been on Herae this month.`, 'See who', 'social.html#discover']
         : ['You’re meeting people. We’ll notify you the moment someone who shares your taste joins.', 'Invite your person', 'contacts.html'],
       liked: [`${st.likedBy === 1 ? 'Someone wants' : `${st.likedBy} people want`} to watch with you. Say yes back and you’re matched.`, 'See who', 'social.html#discover'],

@@ -59,6 +59,8 @@ export function alertPanel(box, film, back, canBack) {
 /** One person at a time. */
 export async function openFindSheet({ film = null, from = 'sheet', cards = null, at = 0, over = false, ask = '', who = '' } = {}) {
   if (document.querySelector('.ww-wrap')) return;
+  // no film in question: New people is the place for that, never a sheet over the page (founder 12-26)
+  if (!(film && film.id) && !ask) { location.href = `/social.html#discover${cards && cards[at] ? `/${encodeURIComponent(cards[at].username)}` : ''}`; return; }
   const wrap = document.createElement('div'); wrap.className = `ss2-wrap ww-wrap${over ? ' is-over' : ''}`;
   wrap.innerHTML = `<div class="ss2 ww-sheet" role="dialog" tabindex="-1" aria-modal="true" aria-label="Find someone to watch with"><div class="rl-grab" aria-hidden="true"></div>
     <div class="ss2-head"><b>${film && film.title ? `Watch <i>${esc(film.title)}</i>` : 'Find someone to watch with'}</b><button type="button" class="ss2-x" aria-label="Close">${icon('x', 20)}</button></div>

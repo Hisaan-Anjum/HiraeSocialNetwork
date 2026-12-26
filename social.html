@@ -562,7 +562,7 @@
 
     // ── Discover ──
     let more = false; let coming = null; const dealtTo = new Set();   // nobody comes round twice; the next ones are fetched before these run out (founder 12-24)
-    let deck = []; let likedYou = 0; let widen = 0;   // how many in this deck already said yes to me (a count, never who)
+    let deck = []; let noCard = false; let likedYou = 0; let widen = 0;   // how many in this deck already said yes to me (a count, never who)
     // #discover/<username>: a "new people" email about this person — their card comes first (if they're still in my deck).
     let emailOpenSent = false;
     // kind: which email brought them — like / match (sent the moment it happened) or the daily digest (alerts plan A4).
@@ -573,8 +573,8 @@
     emailOpen(!location.hash.startsWith('#discover'));   // every email counts, whichever tab it opens (12-24: message emails land in Chats)
     async function renderDiscover(first) {
       const v = $('v-discover'); v.innerHTML = ''; v.append(el('div', { class: 'h-skeleton', style: 'height:360px', 'aria-hidden': 'true' }));
-      let r; try { r = await apiRequest('/api/discover/deck' + (first ? `?first=${encodeURIComponent(first)}` : '')); } catch (e) { v.innerHTML = ''; v.append(el('p', { class: 'h-empty' }, e.message || 'Could not load.')); return; }
-      deck = r.cards; more = !!r.more; dealtTo.clear(); likedYou = r.likedYou || 0; widen = r.widen || 0; v.innerHTML = '';
+      let r; try { r = await apiRequest('/api/discover/deck?look=1' + (first ? `&first=${encodeURIComponent(first)}` : '')); } catch (e) { v.innerHTML = ''; v.append(el('p', { class: 'h-empty' }, e.message || 'Could not load.')); return; }
+      deck = r.cards; noCard = r.ready === false; more = !!r.more; dealtTo.clear(); likedYou = r.likedYou || 0; widen = r.widen || 0; v.innerHTML = '';
       // First visit: a tutorial card leads the deck (founder 10-23: "the tutorial card should just be the tutorial") —
       // swiping or tapping it only dismisses it; it is never a person.
       let coached = true; try { coached = !!localStorage.getItem('hz_swipe_coach'); } catch (e) { /* storage blocked: no tutorial */ }
@@ -590,11 +590,13 @@
         const drafted = d && (d.favorite_titles.length || d.genres.length || d.watchlist.length);
         // A2: proof that people are here, from 3 up (real counts, never names).
         const here = cs && cs.waiting >= 3 ? el('p', { class: 'muted', style: 'margin:0' }, `${cs.waiting} people who love films were meeting people on Herae this month${cs.online > 0 ? `, ${cs.online} online now` : ''}.`) : null;
-        // Newcomers see people before anything is asked of them (founder 12-24, as on a film page): real cards, then one tap to who they are (meet.html:
+        // Newcomers see people before anything is asked of them (founder 12-24, as on a film page): real cards, then one tap to swiping, right here (their card:
         // 18+, a person, and only once they want one, a photo and a line). A finished profile keeps its one-tap switch.
         if (!ready) { const w = await folkP, folk = (w && w.cards.length ? (await Promise.all(w.cards.slice(0, 5).map(async (p) => ({ ...p, pic: p.photo ? await apiImage(p.photo).catch(() => null) : null })))).map((p) => ({ ...p, i: p.name[0], poster: (p.films[0] || {}).poster, line: p.films[0] ? `${p.films[0].loves ? 'Loves' : 'Wants to watch'} ${p.films[0].title}` : p.say, photo: p.pic, tags: p.genres })) : w && w.people) || [];
-          if (folk.length > 1 && window.heraeFan) { const fan = el('div', {}), see = () => { location.href = 'meet.html?from=people&back=' + encodeURIComponent('/social.html'); }; v.innerHTML = '';
-            v.append(el('div', { class: 'h-stack', style: 'text-align:center;padding-top:8px' }, el('h2', { style: 'margin:0' }, 'Someone to watch with'), el('p', { class: 'muted', style: 'margin:0' }, 'Real members, looking for a watch buddy. You only talk if you both say yes.'), fan)); document.body.classList.add('new-here'); window.heraeFan(fan, folk, see); return; } }
+          if (folk.length > 1 && window.heraeFan) { const fan = el('div', {}), said = (() => { try { return sessionStorage.getItem('herae_meet_adult') === '1'; } catch (e) { return false; } })(), msg = el('p', { class: 'muted', role: 'status', style: 'margin:0' }), b = el('button', { type: 'button', class: 'hb hb-primary', style: 'align-self:center' }, 'I’m 18 or older, show me'),
+            see = async () => { b.disabled = true; try { await apiRequest('/api/profile/watch', { method: 'PUT', body: JSON.stringify({ confirm_adult: true }) }); try { sessionStorage.removeItem('herae_meet_adult'); } catch (e) { /* fine */ } renderDiscover(first); } catch (e) { b.disabled = false; msg.textContent = e.message || 'That didn’t work. Try again.'; } };
+            b.onclick = see; if (said) return see(); v.innerHTML = '';   // the sign-up said it above its button
+            v.append(el('div', { class: 'h-stack', style: 'text-align:center;padding-top:8px' }, el('h2', { style: 'margin:0' }, 'Someone to watch with'), el('p', { class: 'muted', style: 'margin:0' }, 'Real members, looking for a watch buddy. You only talk if you both say yes.'), fan, b, msg)); document.body.classList.add('new-here'); window.heraeFan(fan, folk, see); return; } }
         v.innerHTML = '';
         const go = el('button', { type: 'button', class: 'hb hb-primary' }, 'Start meeting people');
         const age = el('p', { class: 'muted', style: 'font-size:13px;margin:0' }, 'By turning it on, you confirm you’re 18 or older.');
@@ -608,7 +610,7 @@
             : drafted ? 'We filled it in from the films you’ve watched on Herae. Check it, fix anything, then choose whether to start meeting people. Nobody can message you until you both say yes.'
             : 'Tell Herae what you love to watch (it takes about a minute), then you’ll see people with similar taste. Nobody can message you until you both say yes.'),
           ready ? (prof.adult_confirmed_at ? null : age) : null,
-          ready ? go : el('a', { class: 'hb hb-primary', href: 'watch-profile.html?start=public&meet=1' }, drafted ? 'See my card' : 'Set up my profile')));
+          ready ? go : el('a', { class: 'hb hb-primary', href: 'meet.html?card=1&from=people&back=/social.html' }, drafted ? 'See my card' : 'Set up my profile')));
         return;
       }
       if (r.reason === 'groups_only') {
@@ -623,7 +625,7 @@
     function ahead() {
       if (!more || coming || deck.length > 4) return coming;
       deck.forEach((c) => dealtTo.add(c.username));
-      coming = apiRequest(`/api/discover/deck?seen=${[...dealtTo].slice(-200).map(encodeURIComponent).join(',')}`).then((r) => { coming = null; const n = r.cards.filter((c) => !dealtTo.has(c.username)); more = !!r.more && n.length > 0; deck.push(...n); return true; }).catch(() => { coming = null; return false; });
+      coming = apiRequest(`/api/discover/deck?look=1&seen=${[...dealtTo].slice(-200).map(encodeURIComponent).join(',')}`).then((r) => { coming = null; const n = r.cards.filter((c) => !dealtTo.has(c.username)); more = !!r.more && n.length > 0; deck.push(...n); return true; }).catch(() => { coming = null; return false; });
       return coming;
     }
     function showCard() {
@@ -765,7 +767,10 @@
     async function skip() { const c = deck[0]; if (!c) return; try { localStorage.setItem('hz_skipped', '1'); } catch (e) { /* fine */ } next(); announce(`Skipped ${c.name}`); apiRequest('/api/discover/skip', { method: 'POST', body: JSON.stringify({ username: c.username }) }).catch(() => {}); }
     async function undo() { try { const r = await apiRequest('/api/discover/skip/undo', { method: 'POST' }); if (r.username) { toast('Brought back the last person you skipped.'); renderDiscover(); } else toast('Nothing to undo.'); } catch (e) { toast('Could not undo.'); } }
     async function interested() {
-      const c = deck[0]; if (!c) return; const likedBefore = likedYou; next();   // optimistic: the next card is already up while this sends
+      const c = deck[0]; if (!c) return;
+      // their first yes, and no card yet: that first, on one screen, then this yes goes out (meet.html)
+      if (noCard) { location.href = `meet.html?from=people&yes=${encodeURIComponent(c.username)}`; return; }
+      const likedBefore = likedYou; next();   // optimistic: the next card is already up while this sends
       try {
         const r = await apiRequest('/api/discover/interest', { method: 'POST', body: JSON.stringify({ username: c.username }) });
         if (r.matched) { refreshBadges(); matchMoment(c, r.conversationId, r.why); return; }
