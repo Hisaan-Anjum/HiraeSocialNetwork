@@ -146,7 +146,7 @@ export async function mountPlanNext(anchor, { partner, startedAt, via = 'review'
   function renderAsk() {
     const o = options[0];
     card.innerHTML = `${countLine}
-      <div class="plan-next-title">${icon('calendar', 18)} ${first ? 'Watch' : 'Again'} ${o.label.toLowerCase()} with ${escapeHtml(partner)}?</div>
+      <div class="plan-next-title">${icon('calendar', 18)} ${first || !n ? 'Watch' : 'Again'} ${o.label.toLowerCase()} with ${escapeHtml(partner)}?</div>
       <div class="plan-next-sub">${escapeHtml(fmt(o.when))}. You both get a reminder an hour before.</div>
       <div class="plan-next-row">
         <button type="button" class="btn btn-primary plan-next-ask">Ask ${escapeHtml(partner)}</button>
