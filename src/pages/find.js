@@ -11,12 +11,17 @@ import { icon } from '../lib/icons.js';
   var root = document.getElementById('v'), qs = new URLSearchParams(location.search), auth = window.getAuth && window.getAuth(), KEY = 'herae_finder';
   if (auth && location.pathname === '/what-to-watch') { location.replace('/find.html' + location.search); return; }   // that address is for visitors and Google
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }, $ = function (q) { return root.querySelector(q); };
+  // one browser, several people: what a visitor tapped goes to the first account they open, and never on to the next one; the day's count starts fresh with an account (12-26)
+  try { var me0 = auth ? auth.username : '', was = localStorage.getItem(KEY + '_who');
+    if (was && was !== me0) [localStorage, sessionStorage].forEach(function (s) { Object.keys(s).forEach(function (k) { if (k.indexOf(KEY) === 0) s.removeItem(k); }); });
+    if (me0 && was !== me0) { localStorage.removeItem(KEY + '_day'); localStorage.setItem(KEY + '_who', me0); } } catch (e) { /* storage blocked: nothing is kept anyway */ }
   var acts = []; try { acts = JSON.parse(localStorage.getItem(KEY) || '[]').filter(function (a) { return a && Number.isInteger(a.id); }); } catch (e) { acts = []; }
   // a visitor taps on herae.app and signs up on app.herae.app, where storage doesn't follow: the last taps cross in a short cookie (film numbers only, one day)
   var CODE = { l: 'love', n: 'no', t: 'notNow', s: 'seen', v: 'saved' }, ours = /(^|\.)herae\.app$/.test(location.hostname);
   ((document.cookie.match(/(?:^|; )herae_fd=([\w.]*)/) || [])[1] || '').split('.').forEach(function (x) { var m = /^(\d{1,9})([lntsv])$/.exec(x), id = m && Number(m[1]); if (m && !acts.some(function (a) { return a.id === id; })) acts.push({ id: id, kind: CODE[m[2]], at: Date.now() }); });
   var keep = function () { try { localStorage.setItem(KEY, JSON.stringify(acts.slice(-120))); } catch (e) { /* storage blocked: this visit only */ }
     if (!auth) document.cookie = 'herae_fd=' + acts.slice(-40).map(function (a) { var c = Object.keys(CODE).find(function (k) { return CODE[k] === a.kind; }); return c ? a.id + c : ''; }).filter(Boolean).join('.') + '; path=/; max-age=86400; samesite=lax' + (ours ? '; domain=.herae.app; secure' : ''); };
+  if (auth && /herae_fd=/.test(document.cookie)) { keep(); document.cookie = 'herae_fd=; path=/; max-age=0' + (ours ? '; domain=.herae.app; secure' : ''); }   // they're this account's now
   var DAY = 864e5, wire = function () { return acts.map(function (a) { return { id: a.id, kind: a.kind, days: (Date.now() - (a.at || Date.now())) / DAY }; }); };
   var track = function (step) { try { window.trackEvent && window.trackEvent('finder_step', { step: step, from: String(qs.get('from') || '').replace(/[^a-z_-]/g, '').slice(0, 20) }); } catch (e) { /* best effort */ } };
   // a bad line (founder 12-24): each try has an end, three tries, then the page says so with a button
