@@ -82,8 +82,12 @@ function setAuth(auth) {
   redeemPendingInvite();
 }
 
-function clearAuth() {
+// Signed out, or the account is gone: the next account here starts as a new one, even under the same name (founder 12-26). An expired sign-in keeps
+// them: the same person comes back, and answers that never got through still go.
+const PERSON_KEYS = /^herae_(home_full|with|finder|get_started_hidden|found_via|seen_play|setup_skipped|post_audience|posted_once|chat_filter|strength_hidden_until|nudge_seen|nudge_pop_at|fork|card_step)/;
+function clearAuth(expired) {
   localStorage.removeItem(AUTH_KEY);
+  if (!expired) try { [localStorage, sessionStorage].forEach((s) => Object.keys(s).filter((k) => PERSON_KEYS.test(k)).forEach((k) => s.removeItem(k))); } catch (e) { /* storage blocked */ }
   try { Object.keys(sessionStorage).filter((k) => k.startsWith('herae_stay_')).forEach((k) => sessionStorage.removeItem(k)); } catch (e) { /* storage blocked */ }   // the lists kept for Back are this account's
   setAuthHintCookie(false);
   broadcastAuthChange(null);
@@ -463,7 +467,7 @@ async function apiRequest(path, options = {}) {
       const now = getAuth()?.token || null;
       if (now && now !== sent) return apiRequest(path, { ...options, __retried: true });
     }
-    if (sent && getAuth()?.token === sent) clearAuth();
+    if (sent && getAuth()?.token === sent) clearAuth(true);
     // a public page someone is reading signed out (the film page, 12-17): nothing to expire, they stay where they are
     if (!sent && window.heraePublic) throw new Error('Sign in to do that.');
     window.location.href = '/index.html';
