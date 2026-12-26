@@ -490,8 +490,8 @@
     } else {   // iPhone: Safari's Share button
       const no = () => { try { localStorage.setItem('herae_install_no', String(Date.now())); } catch (e) { /* storage blocked */ }
         trackEvent('web_push', { action: 'install_no' }); pushBanner(st, text); };
-      say('phone', 'Get the Herae app', 'Never miss a like or a message.');
-      button('Install app', runInstall, 'is-primary');
+      say('phone', 'Add Herae to your Home Screen', 'So your iPhone can tell you about messages and likes.');   // not "the app": the iPhone app isn't out yet
+      button('Show me how', runInstall, 'is-primary');
       button('Not now', no, 'is-quiet');
     }
     // Desktop can tuck it away for this page; on phones, once the install was turned down, it stays (founder 11-02).

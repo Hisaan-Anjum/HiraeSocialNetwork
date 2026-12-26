@@ -69,7 +69,7 @@ function openPeople(people, current, done) {
     if (o.dataset.u) { close(); if (o.dataset.u !== current) done(o.dataset.u); return; }
     const msg = wrap.querySelector('.pp-msg'); msg.hidden = false;   // someone new: their own invite link, shared or copied
     try { const inv = await window.getMyInvite(); const text = `Watch something with me on Herae: ${inv.url}`;
-      if (navigator.share) { try { await navigator.share({ title: 'Herae', text, url: inv.url }); } catch (y) { if (y && y.name === 'AbortError') { msg.hidden = true; return; } } }
+      if (navigator.share) { try { await navigator.share({ title: 'Herae', text }); } catch (y) { if (y && y.name === 'AbortError') { msg.hidden = true; return; } } }
       else await navigator.clipboard.writeText(text);
       msg.textContent = navigator.share ? 'Sent. When they join, you can watch together.' : 'Link copied. Send it to them: when they join, you can watch together.';
       try { window.trackEvent && window.trackEvent('partner_invite_sent', { via: navigator.share ? 'share' : 'copy' }); } catch (y) { /* fine */ }
