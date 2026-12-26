@@ -4789,7 +4789,7 @@ html[data-theme="dark"] .pc-rv-ico:hover { background: rgba(255, 255, 255, .08);
 html.emb-hq herae-embed[data-p="youtube"]:not([data-tall="1"]) iframe { width: 200%; height: calc(var(--yt-h, 100%) * 2); transform: scale(.5); transform-origin: 0 0; }
 
 /* suggest a watch, right where they are (suggestFilm.js, founder 12-17): above Reels and the send sheet */
-.sg-overlay { z-index: 10030; } .sg-card { display: grid; gap: 12px; max-width: 420px; width: 100%; max-height: 88vh; overflow: auto; }
+.sg-overlay, .wp-overlay { z-index: 10030; } .sg-card { display: grid; gap: 12px; max-width: 420px; width: 100%; max-height: 88vh; overflow: auto; }
 .sg-film { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 12px; background: var(--field, #f4f4f5); font-weight: 700; }
 .sg-set { border: 0; padding: 0; margin: 0; display: grid; gap: 2px; } .sg-set legend { font-size: 13px; font-weight: 700; color: var(--muted, #6b6475); margin-bottom: 4px; }
 .sg-opt { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 15px; cursor: pointer; } .sg-opt input { width: 18px; height: 18px; accent-color: var(--accent, #d61f69); }
