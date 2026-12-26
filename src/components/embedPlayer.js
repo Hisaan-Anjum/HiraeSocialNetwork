@@ -146,7 +146,10 @@ class HeraeEmbed extends HTMLElement {
   get videoWidth() { return this._e && this._e.tall ? 9 : 16; }
   get videoHeight() { return this._e && this._e.tall ? 16 : 9; }
   play() { this._want = 'play'; this._mount(); this._apply(); return Promise.resolve(); }
-  pause() { this._want = 'pause'; this._apply(); }
+  pause() {
+    this._want = 'pause'; this._apply();
+    if (this._lastState === 3 && !this._paused) { this._paused = true; clearTimeout(this._liveT); this._liveT = 0; this.classList.remove('is-live'); this._fire('pause'); }   // stopped while loading: the player may never say so (12-26); if it starts after all, _state and the watchdog stop it
+  }
   /** Far off screen: its player goes (a long feed on a slow phone kept dozens alive); the picture stays, and it comes back near. */
   unload() {
     if (!this._f) return; clearTimeout(this._readyT); clearTimeout(this._liveT); byWindow.delete(this._f.contentWindow); this._f.remove(); this._f = null;
@@ -157,6 +160,7 @@ class HeraeEmbed extends HTMLElement {
   load() { this._ccOff = 0; this._fbAct = false; if (this._f) { byWindow.delete(this._f.contentWindow); this._f.remove(); this._f = null; } this._ready = false; this._sentMute = true; this._mount(); }
 
   _watchdog() {
+    if (this._f && this._ready && this._want === 'pause' && this._lastState === 1) { this._cmd('pause'); return; }   // it ignored a stop (told while still loading) and says nothing more: asked until it does (12-26: two videos heard at once)
     // "playing" with a clock that doesn't move is stuck too (12-16: after a drop a player said playing, frozen at 0.39 s)
     const frozen = this._lastState === 1 && this._t === this._wdT; this._wdT = this._t;
     if (!this._f || !this._ready || this._want !== 'play' || (this._lastState === 1 && !frozen) || this._e.p === 'tiktok' || document.hidden) { this._stuck = 0; return; }
@@ -250,7 +254,7 @@ class HeraeEmbed extends HTMLElement {
     if (s === 1 && this._unmuteOnPlay) { this._unmuteOnPlay = false; if (!this._muted && this._sentMute !== false) { this._sentMute = false; this._unmutedAt = Date.now(); this._retried = false; this._cmd('unmute'); } }
     // captions again once it plays: YouTube turns an uploader's default captions on at playback, after the ready-time "off" (12-16, a trailer)
     if (s === 1 && this._e.p === 'youtube' && !this._ccOff) { this._ccOff = 1; for (const a of [['unloadModule', ['captions']], ['unloadModule', ['cc']], ['setOption', ['captions', 'track', {}]]]) this._post({ event: 'command', func: a[0], args: a[1], id: 1, channel: 'widget' }); }   // playing again: a later hiccup gets its fresh player too
-    if (s === 1 || s === 2 || s === 0) this._sentWant = s === 1 ? 'play' : 'pause';   // what the player really does now
+    if (s === 1 || s === 2 || s === 0) this._sentWant = s === 1 && this._want === 'play' ? 'play' : 'pause';   // what the player really does now (playing against our word: a stop is on its way, so the next play must be sent)
     // playing while Herae wants it stopped (a platform that starts or resumes by itself, a late answer to an old play): stopped again
     // (founder 12-17: "scrolling or sliding the carousel, earlier videos still play")
     if (s === 1 && this._want === 'pause' && Date.now() - (this._enfAt || 0) > 700) { this._enfAt = Date.now(); this._cmd('pause'); }
