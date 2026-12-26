@@ -340,6 +340,8 @@ function gate() {
   const waitedFor = params.get('in') === '1' || params.get('from') === 'push';
   if (waitedFor || /HeraeAndroid\//.test(UA)) return Promise.resolve(true);
   return new Promise(async (pass) => {
+    // However they came (bell, Friends, Home): with Herae in Chrome they were sent Home while their person sat here on an iPhone (12-26)
+    if (auth && other && await request('/api/contacts').then((d) => ((d && d.contacts) || []).some((c) => c.username === other && c.inRoom), () => false)) return pass(true);
     const screen = (h, p, buttons) => { root.innerHTML = `<section class="rm-lobby"><h1>${h}</h1><p>${p}</p>${buttons}<p class="rm-line" role="status" id="rmLine"></p>${HELP}</section>`; };
     const later = (el, path) => { el.onclick = () => { root.querySelector('.rm-lobby').insertAdjacentHTML('beforeend', `<form id="rmMail" class="rm-mail"><input type="email" required placeholder="your email" aria-label="Your email" autocomplete="email"><button class="rm-btn" type="submit">Email me the link</button></form>`); el.remove();
       $('rmMail').onsubmit = async (e) => { e.preventDefault(); const r = await fetch('/api/handoff', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $('rmMail').querySelector('input').value.trim(), src: 'room-gate', path }) }).catch(() => null);
