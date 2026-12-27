@@ -1217,7 +1217,7 @@
             try { await apiRequest(granted ? `/api/photos/grants/${encodeURIComponent(other)}` : '/api/photos/grants', granted ? { method: 'DELETE' } : { method: 'POST', body: JSON.stringify({ username: other }) });
               toast(granted ? `${otherName} can no longer see your photos (unless your photo setting allows matches/friends).` : `${otherName} can now see your photos.`); photoInfo.delete(other); renderThread(id); }
             catch (e) { toast(e.message || 'Could not change that.'); } }],
-          ['Add as friend', () => addFriend(other)], ...(page.relation === 'match' ? [['Unmatch', () => unmatchWith(other, otherName)]] : []),
+          ...(page.relation === 'friends' ? [] : [['Add as friend', () => addFriend(other)]]), ...(page.relation === 'match' ? [['Unmatch', () => unmatchWith(other, otherName)]] : []),
           ['Report', () => reportPerson(other, 'user')], ['Block', async () => { if (await blockPerson(other)) location.hash = 'chats'; }, true]]));
       // One visible way into a night from every chat: friends go straight in, a match is asked first (they accept, then it opens)
       const askWatch = async () => {
