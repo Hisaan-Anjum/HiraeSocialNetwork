@@ -146,14 +146,14 @@ export async function mountPlanNext(anchor, { partner, startedAt, via = 'review'
   // With a reason when there is one (12-27): the next part, the next episode, the film they saved, or one that fits them both.
   const ideas = stats.ideas || []; let turn = 0;
   function renderAsk() {
-    const o = options[0], idea = ideas[turn] || null;
+    const o = options[0], idea = ideas[turn] || null, half = !idea && stats.half;
     card.innerHTML = `${countLine}
       ${idea ? `<div class="plan-next-idea">${idea.poster ? `<img src="${escapeHtml(idea.poster)}" alt="" width="64" height="96" onerror="this.remove()">` : ''}<div>
         <div class="plan-next-title">${escapeHtml(idea.title)} ${o.label.toLowerCase()} with ${escapeHtml(partner)}?</div>
         <div class="plan-next-sub">${escapeHtml(idea.line)}</div><div class="plan-next-sub">${escapeHtml(fmt(o.when))}</div>
         ${ideas.length > 1 ? '<button type="button" class="link-btn plan-next-swap">Another film</button>' : ''}</div></div>`
-    : `<div class="plan-next-title">${icon('calendar', 18)} ${first || !n ? 'Watch' : 'Again'} ${o.label.toLowerCase()} with ${escapeHtml(partner)}?</div>
-      <div class="plan-next-sub">${escapeHtml(fmt(o.when))}. You both get a reminder an hour before.</div>`}
+    : `<div class="plan-next-title">${icon('calendar', 18)} ${half ? 'Finish it' : first || !n ? 'Watch' : 'Again'} ${o.label.toLowerCase()} with ${escapeHtml(partner)}?</div>
+      ${half ? `<div class="plan-next-sub">You two stopped at ${half.pct}%.</div>` : ''}<div class="plan-next-sub">${escapeHtml(fmt(o.when))}. You both get a reminder an hour before.</div>`}
       <div class="plan-next-row">
         <button type="button" class="btn btn-primary plan-next-ask">Ask ${escapeHtml(partner)}</button>
         <button type="button" class="btn btn-ghost plan-next-other">Another day</button>
