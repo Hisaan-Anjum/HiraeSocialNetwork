@@ -378,7 +378,8 @@ function gate() {
     }
     if (await hasExtension()) return extensionNight(false);
     note('gate_laptop');
-    screen(other ? `Watch with ${esc(name)}` : 'Watch together', 'Add Herae to Chrome: Netflix, YouTube, Prime and more play for you both at the same second, with your call beside it. Free, about a minute.',
+    const waits = !!auth && !!other && await request('/api/notifications/count').then((d) => !!(d.waiting && d.waiting.who === other), () => false);
+    screen(waits ? `${esc(cap(name))} is waiting for you` : other ? `Watch with ${esc(name)}` : 'Watch together', 'Add Herae to Chrome: Netflix, YouTube, Prime and more play for you both at the same second, with your call beside it. Free, about a minute.',
       `<a class="rm-btn" href="${STORE}" target="_blank" rel="noopener">Add Herae to Chrome</a><button type="button" class="rm-btn quiet" id="rmNoExt"${CHROMIUM ? ' hidden' : ''}>It won’t add? Watch YouTube here</button>`);
     // 12-26: the only two people who ever saw "I can't add it here" both took it, played nothing in the room, and added Herae minutes later
     root.querySelector('.rm-lobby > a').onclick = () => { $('rmNoExt').hidden = false; };

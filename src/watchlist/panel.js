@@ -50,7 +50,7 @@ export function handOffToExtension(url, target, { timeoutMs = 900, title = '' } 
       if (d && d.__heraeStartSessionAck === true) {
         acked = true;   // the partner check below must not lose the race to the no-extension timer
         const r = { handled: true, switched: !!d.switched, busy: !!d.busy, error: d.error || null, autoStart: !!d.offline, offline: !!d.offline };
-        if (!r.error && !r.switched && !r.offline) r.offline = (await partnerOnline(target)) === false;
+        if (!r.error && !r.switched) { const c = await partner(target); if (c) { r.offline = r.offline || !c.online; r.needsHerae = r.offline && !!c.needsHerae; } }
         done(r);
       }
     }
@@ -62,17 +62,17 @@ export function handOffToExtension(url, target, { timeoutMs = 900, title = '' } 
   });
 }
 
-async function partnerOnline(username) {
+async function partner(username) {
   if (!getAuth()) return null;   // a guest pass: the friends call would send them to the front page (12-26)
   try {
-    const c = (((await window.getContacts()) || {}).contacts || []).find((x) => x.username === username);
-    return c ? !!c.online : null;
+    return (((await window.getContacts()) || {}).contacts || []).find((x) => x.username === username) || null;
   } catch (e) { return null; }
 }
 
 export function offlineNote(who, r) {
+  if (r.needsHerae) return `${who} hasn't added Herae yet, so the film can't open for them.${r.autoStart ? ` We've told them, and your night starts by itself once they have it.` : ''}`;
   return r.autoStart
-    ? `${who} isn't online right now. Herae starts your night the moment ${who} is back.`
+    ? `${who} isn't online right now. We've told them, and your night starts by itself the moment they're back. No need to press again.`
     : `${who} isn't online right now, so the invite didn't reach them. Try again once ${who} has Chrome open.`;
 }
 

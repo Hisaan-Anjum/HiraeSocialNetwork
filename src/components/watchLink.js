@@ -68,6 +68,14 @@ export async function mountWatchLink(anchor, { inviteBox = true } = {}) {
   return box;
 }
 
+/** The one thing missing is Herae on their side: the page that adds it and comes back to this night, ready to send. */
+function offerLink(note) {
+  const link = `${location.origin}/room.html?with=${encodeURIComponent(getAuth().username)}`;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-primary'; b.textContent = 'Copy a link for them';
+  b.onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(link); ok = true; } catch (e) { /* no clipboard: show it */ } if (ok) b.textContent = 'Copied. Send it to them'; else b.replaceWith(link); };
+  const row = document.createElement('div'); row.style.marginTop = '10px'; row.append(b); note.append(row);
+}
+
 /** Open a link for two (the existing hand-off: the extension opens it, starts the night and invites `who`); `note` says
  *  what happened in words. Shared by this box and a post's video link (linkMenu.js). */
 export async function startTogether(url, who, note) {
@@ -99,7 +107,7 @@ export async function startTogether(url, who, note) {
   }
   if (r.busy) { track('busy'); note.textContent = 'You\'re already in a movie night with someone else. Finish it first, then try again.'; return; }
   if (r.error) { track('error'); note.textContent = 'That didn\'t start: ' + r.error; return; }
-  if (r.offline) { track('offline'); note.textContent = offlineNote(who, r); return; }
+  if (r.offline) { track('offline'); note.textContent = offlineNote(who, r); if (r.needsHerae) offerLink(note); return; }
   track('ok');
   // Already watching together: it's on both screens now — "gets your invite" was wrong there (ui-start-paths U3).
   note.textContent = r.switched

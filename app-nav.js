@@ -641,6 +641,7 @@
     if (page === 'social.html' && /^#chats\/./.test(location.hash)) return;   // in a conversation the conversation is the next step (12-24: "a match is waiting" sat over that very match)
     if (page === 'find.html') return;   // one decision on that page: the film
     if (page === 'watch-profile.html' && /[?&](gate=1|start=public)/.test(location.search)) return;   // the form it asks them to fill in, and the first question stands alone (12-25: this bar and an empty profile card pushed it off a phone's screen)
+    if (document.querySelector('.an-connect[data-step="waiting"]')) return;   // someone is waiting right now: that alone
     if (step === 'connected' && page === 'memories.html') return;   // home says it itself, bigger (tonight.js)
     if (!MSG || (step === 'connected' && st.planned)) return;   // a planned night: the bell reminds them
     const [text, cta, href] = MSG; const key = `hz-connect-${step}`;
@@ -663,6 +664,21 @@
       links.forEach((a, k) => { if (defs[k][3]()) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     }
   }
+  // Their person pressed Watch and is there now: said on whatever page they're on, with the way in. The bell alone was missed (12-27)
+  function waitingBar(w) {
+    const old = document.querySelector('.an-connect[data-step="waiting"]');
+    if (!w || page === 'room.html') { if (old) old.remove(); return; }
+    let hid = 0; try { hid = Number(sessionStorage.getItem('hz-waiting') || 0); } catch (e) { /* storage blocked */ }
+    if ((old && old.dataset.who === w.who) || Date.now() - hid < 10 * 60e3) return;
+    document.querySelectorAll('.an-connect:not(.an-push)').forEach((b) => b.remove());
+    const bar = document.createElement('div'); bar.className = 'an-connect'; bar.dataset.step = 'waiting'; bar.dataset.who = w.who; bar.setAttribute('role', 'status');
+    bar.innerHTML = `<span></span><a class="an-connect-cta">Join now</a><button type="button" class="an-connect-x" aria-label="Hide for now">${svg('x')}</button>`;
+    bar.querySelector('span').textContent = `${/^friend\d*(_\w{4})?$/.test(w.who) ? 'Your person' : w.who} is waiting to watch with you now.`;
+    const track = (action) => { if (typeof trackEvent === 'function') trackEvent('connect_nudge', { step: 'waiting', action }); };
+    const a = bar.querySelector('a'); a.href = `room.html?with=${encodeURIComponent(w.who)}`; a.onclick = () => track('open');
+    bar.querySelector('button').onclick = () => { try { sessionStorage.setItem('hz-waiting', String(Date.now())); } catch (e) { /* fine */ } bar.remove(); track('hide'); };
+    document.querySelector('.an-top').after(bar); track('shown');
+  }
   async function badges() {
     try {
       const [c, f, nt, mt] = await Promise.all([apiRequest('/api/chats'), apiRequest('/api/contacts'), apiRequest('/api/notifications/count').catch(() => ({ unread: 0 })),
@@ -670,7 +686,7 @@
       const unread = (c.conversations || []).reduce((s, x) => s + (x.unread || 0), 0); const reqs = (f.incoming || []).length;
       const set = (key, n) => document.querySelectorAll(`[data-key="${key}"]`).forEach((a) => { let b = a.querySelector('.an-badge'); if (!n) { if (b) b.remove(); return; }
         if (!b) { b = document.createElement('span'); b.className = 'an-badge'; a.append(b); } b.textContent = n > 9 ? '9+' : String(n); b.setAttribute('aria-label', `${n} new`); });
-      set('chats', unread); set('friends', reqs); set('bell', page === 'notifications.html' ? 0 : nt.unread);
+      waitingBar(nt.waiting); set('chats', unread); set('friends', reqs); set('bell', page === 'notifications.html' ? 0 : nt.unread);
       set('newpeople', (mt.matches || []).filter((x) => x.isNew).length);
     } catch (e) { /* badges are a convenience */ }
   }
