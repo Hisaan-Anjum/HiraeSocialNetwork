@@ -3002,6 +3002,9 @@ body.cd-open { overflow: hidden; }
 
 /* ── Plan your next movie night (src/components/planNext.js) ── */
 .plan-next { margin: 14px 16px 18px; padding: 16px; border-radius: 16px; border: 1px solid rgba(var(--accent-rgb),0.35); background: rgba(var(--accent-rgb),0.07); }
+.plan-next-idea { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 12px; }
+.plan-next-idea img { width: 64px; height: 96px; object-fit: cover; border-radius: 10px; flex: none; }
+.plan-next-idea .plan-next-sub { margin-bottom: 4px; }
 .plan-next-title { font-weight: 800; font-size: 16px; margin-bottom: 4px; }
 .plan-next-count { font-size: 12.5px; font-weight: 700; letter-spacing: .02em; color: #DB2777; margin-bottom: 6px; }
 .plan-next-film { margin: 4px 0 12px; font-size: 14px; }

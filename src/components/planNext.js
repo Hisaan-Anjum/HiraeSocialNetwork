@@ -37,11 +37,11 @@ export async function mountPlanNext(anchor, { partner, startedAt, via = 'review'
 
   let existing = null; let stats = {};
   try {
-    stats = await apiRequest(`/api/night-plans/next?partner=${encodeURIComponent(partner)}${session ? `&session=${encodeURIComponent(session)}` : ''}`) || {};
+    stats = await apiRequest(`/api/night-plans/next?ideas=1&partner=${encodeURIComponent(partner)}${session ? `&session=${encodeURIComponent(session)}` : ''}`) || {};
     existing = stats.plan;
   } catch (e) { /* show the planner */ }
   const n = stats.night || stats.nights || 0;
-  const countLine = n ? `<div class="plan-next-count">${stats.night ? `Night ${n} together` : `${n} night${n === 1 ? '' : 's'} together`}${stats.weeks >= 2 ? ` · ${stats.weeks} weeks in a row` : ''} 💜</div>` : '';
+  const countLine = n ? `<div class="plan-next-count">${stats.night ? `Night ${n} together` : `${n} night${n === 1 ? '' : 's'} together`}${stats.weeks >= 2 ? ` · ${stats.weeks} weeks in a row` : ''}${stats.week ? ` · ${stats.week >= 2 ? `${stats.week} evenings this week` : '1 of 2 this week'}` : ''} 💜</div>` : '';
 
   // Before a first night (via 'first', from the first-night card): no "same time" to repeat yet, so offer tonight
   // (or tomorrow, once it's late) at 9 pm and the coming Saturday at 8 pm — "we haven't had a free evening" was a
@@ -143,34 +143,41 @@ export async function mountPlanNext(anchor, { partner, startedAt, via = 'review'
   }
 
   // One question and one button (12-27: 15 plans in three months from the full picker); the other days are one tap away.
+  // With a reason when there is one (12-27): the next part, the next episode, the film they saved, or one that fits them both.
+  const ideas = stats.ideas || []; let turn = 0;
   function renderAsk() {
-    const o = options[0];
+    const o = options[0], idea = ideas[turn] || null;
     card.innerHTML = `${countLine}
-      <div class="plan-next-title">${icon('calendar', 18)} ${first || !n ? 'Watch' : 'Again'} ${o.label.toLowerCase()} with ${escapeHtml(partner)}?</div>
-      <div class="plan-next-sub">${escapeHtml(fmt(o.when))}. You both get a reminder an hour before.</div>
+      ${idea ? `<div class="plan-next-idea">${idea.poster ? `<img src="${escapeHtml(idea.poster)}" alt="" width="64" height="96" onerror="this.remove()">` : ''}<div>
+        <div class="plan-next-title">${escapeHtml(idea.title)} ${o.label.toLowerCase()} with ${escapeHtml(partner)}?</div>
+        <div class="plan-next-sub">${escapeHtml(idea.line)}</div><div class="plan-next-sub">${escapeHtml(fmt(o.when))}</div>
+        ${ideas.length > 1 ? '<button type="button" class="link-btn plan-next-swap">Another film</button>' : ''}</div></div>`
+    : `<div class="plan-next-title">${icon('calendar', 18)} ${first || !n ? 'Watch' : 'Again'} ${o.label.toLowerCase()} with ${escapeHtml(partner)}?</div>
+      <div class="plan-next-sub">${escapeHtml(fmt(o.when))}. You both get a reminder an hour before.</div>`}
       <div class="plan-next-row">
         <button type="button" class="btn btn-primary plan-next-ask">Ask ${escapeHtml(partner)}</button>
         <button type="button" class="btn btn-ghost plan-next-other">Another day</button>
       </div>
       <div class="plan-next-msg" aria-live="polite"></div>`;
-    card.querySelector('.plan-next-ask').addEventListener('click', (e) => save(o.when, e.currentTarget));
+    card.querySelector('.plan-next-ask').addEventListener('click', (e) => save(o.when, e.currentTarget, idea && idea.title));
+    const swap = card.querySelector('.plan-next-swap'); if (swap) swap.addEventListener('click', () => { turn = (turn + 1) % ideas.length; renderAsk(); });
     card.querySelector('.plan-next-other').addEventListener('click', renderPicker);
   }
 
-  async function save(when, btn) {
+  async function save(when, btn, title = '') {
     const msg = card.querySelector('.plan-next-msg');
     btn.disabled = true; msg.textContent = 'Saving…';
     try {
       const r = await apiRequest('/api/night-plans', {
         method: 'POST',
-        body: JSON.stringify({ partner, at: when.toISOString(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, via }),
+        body: JSON.stringify({ partner, at: when.toISOString(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, via, ...(title ? { film: title } : {}) }),
       });
       // extension / push = the bell reaches them; sent = the ask went by email. Anything else: they won't hear from us.
       const reachable = ['extension', 'push', 'sent'].includes(r.sent && r.sent.partner);
       if (!reachable && !shareLink && window.getMyInvite) {
         try { shareLink = ((await window.getMyInvite()) || {}).url || ''; } catch (e) { /* the time alone still helps */ }
       }
-      film = ''; filmBy = null;
+      film = title || ''; filmBy = null;
       renderPlanned(new Date(r.at), { reachable, id: r.id });
     } catch (e) {
       btn.disabled = false; msg.textContent = (e && e.message) || 'Could not save it. Try again.';

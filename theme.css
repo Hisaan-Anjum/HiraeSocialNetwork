@@ -272,7 +272,6 @@ main > h2, .ms-block-head h2, .section-title, .chats-title, .h2 h2 { font-family
 :root:not([data-theme="dark"]) body .price-badge, :root:not([data-theme="dark"]) body .plan-badge, :root:not([data-theme="dark"]) body .founding-badge,
 :root:not([data-theme="dark"]) body .cycle-toggle button.active { background: var(--ink-strong); color: #FFFFFF; }
 :root:not([data-theme="dark"]) body .price-badge, :root:not([data-theme="dark"]) body .plan-badge { border-radius: 6px; letter-spacing: .04em; }
-:root:not([data-theme="dark"]) body .cycle-save { color: var(--brand); }
 :root:not([data-theme="dark"]) body #btnPlus { background: #FFFFFF; border: 1px solid rgba(22, 18, 26, .22); color: var(--ink); box-shadow: inset 0 -2px 0 rgba(22, 18, 26, .06); }
 :root:not([data-theme="dark"]) body #btnPlus:hover:not(:disabled) { background: #F4F4F5; color: var(--ink); border-color: rgba(22, 18, 26, .34); }
 :root:not([data-theme="dark"]) body .founding { background: var(--tint); border-color: rgba(214, 31, 105, .25); }
@@ -341,7 +340,6 @@ body .dz-btn svg { stroke-width: 1.75; }
 :root:not([data-theme="dark"]) .wp-me-meta b, :root:not([data-theme="dark"]) .profile-online, :root:not([data-theme="dark"]) .status-online { color: #047857 !important; }
 :root:not([data-theme="dark"]) .pill-count { background: #FDECF3 !important; color: #9C134C !important; }
 :root:not([data-theme="dark"]) .mf-caret { color: var(--ink-faint) !important; }
-:root:not([data-theme="dark"]) body .cycle-save { color: #9C134C; }
 :root:not([data-theme="dark"]) .ms-action-primary .ms-action-sub, :root:not([data-theme="dark"]) .ms-action-tile.ms-action-primary * { color: #FFFFFF !important; }
 :root:not([data-theme="dark"]) .ms-featured-kicker { color: #B8185A !important; }
 :root:not([data-theme="dark"]) .star-picker-btn { color: #7C7682; }
