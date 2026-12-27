@@ -255,7 +255,7 @@ const seek = (t, soon) => { last = null; fixAt = soon ? now() - fixGap + 2 : now
     const t = cur(), at = now();
     if (S.hold) {
       if (!sentReady && state === 1 && t > S.pos + 0.05) { sentReady = true; P.pauseVideo(); P.seekTo(S.pos, true); tell({ type: 'ready', id: S.video.id }); }
-      else if (!sentReady && at - startAt > 5) line('Tap the video if it hasn’t started');
+      else if (!sentReady && at - startAt > 2.5) line('Tap the red ▶ in the middle to start. It plays right here, for both of you.');   // iPhones refuse to start it themselves, and YouTube's own button there leaves Herae (12-27)
       return;
     }
     if ((state === 1 || state === 3) && last) {   // 3: buffering, which every scrub starts with
