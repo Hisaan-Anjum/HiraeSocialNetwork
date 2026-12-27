@@ -71,10 +71,6 @@ export async function refreshAvailability(rec, root) {
   } catch (e) { /* the labels just stay as they were */ }
 }
 
-export function hasWatchLinks(movie) {
-  return Array.isArray(movie?.watchLinks) && movie.watchLinks.length > 0;
-}
-
 // Opens the picker. `onPick(link)` receives { provider, name, url }.
 export function openWatchPicker(movie, { onPick }) {
   const links = (movie.watchLinks || []).filter((l) => l && l.url);

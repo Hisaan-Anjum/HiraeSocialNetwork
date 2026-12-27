@@ -71,7 +71,7 @@ function openPeople(people, current, done) {
     try { const inv = await window.getMyInvite(); const text = `Watch something with me on Herae: ${inv.url}`;
       if (navigator.share) { try { await navigator.share({ title: 'Herae', text }); } catch (y) { if (y && y.name === 'AbortError') { msg.hidden = true; return; } } }
       else await navigator.clipboard.writeText(text);
-      msg.textContent = navigator.share ? 'Sent. When they join, you can watch together.' : 'Link copied. Send it to them: when they join, you can watch together.';
+      msg.textContent = navigator.share ? 'Sent. Most who join do it within the hour, so stay close: Herae tells you the moment they’re here.' : 'Link copied. Send it to them now if they’re around: most who join do it within the hour, and Herae tells you the moment they’re here.';
       try { window.trackEvent && window.trackEvent('partner_invite_sent', { via: navigator.share ? 'share' : 'copy' }); } catch (y) { /* fine */ }
     } catch (y) { msg.textContent = 'Your link didn’t load. Open My friends to copy it.'; }
   });

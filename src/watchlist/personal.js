@@ -43,7 +43,7 @@ export function mountPersonalWatchlist(container, { username, isMe, name, data }
             ${isMe ? `<div class="wl-actions">
               <button class="wl-chip" data-pw="watched" data-i="${i}">${it.watched ? icon('check', 14) + ' Watched' : 'Mark watched'}</button>
               <button class="wl-chip" data-pw="note" data-i="${i}">${it.note ? 'Edit note' : 'Add note'}</button>
-              ${m && (m.watchLinks || []).length ? `<button class="wl-chip wl-chip-go" data-pw="watch" data-i="${i}">${icon('play', 14)} Watch now</button>` : ''}
+              ${m ? `<button class="wl-chip wl-chip-go" data-pw="watch" data-i="${i}">${icon('play', 14)} Watch now</button>` : ''}
               <button class="wl-chip" data-pw="remove" data-i="${i}">Remove</button></div>` : ''}
           </div></li>`;
       }).join('')}</ul>${moreSpot(v.more)}`
@@ -75,7 +75,7 @@ export function mountPersonalWatchlist(container, { username, isMe, name, data }
     const act = e.target.closest('[data-pw="watched"], [data-pw="rate"], [data-pw="note"], [data-pw="watch"]');
     if (act && isMe) {
       const it = items[Number(act.dataset.i)]; if (!it) return;
-      if (act.dataset.pw === 'watch') { const { openWatchPicker } = await import('./providers.js'); openWatchPicker(it.film, { onPick: (l) => window.open(l.url, '_blank', 'noopener') }); return; }
+      if (act.dataset.pw === 'watch') { const { openWatchSheet } = await import('../components/sendSheet.js'); openWatchSheet({ film: it.film }); return; }
       let body = null;
       if (act.dataset.pw === 'watched') body = { watched: !it.watched };
       if (act.dataset.pw === 'rate') { const r = Number(act.dataset.rating); body = { rating: it.rating === r ? 0 : r }; }

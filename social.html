@@ -211,6 +211,32 @@
   .c-msg.mine { align-self: flex-end; background: linear-gradient(135deg, var(--x4f46e5, #B8185A), #D61F69); color: #fff; border-radius: 20px; border-bottom-right-radius: 6px; }
   .c-msg.failed { outline: 2px solid var(--h-danger); }
   .c-msg time { display: block; font-size: 11px; opacity: .7; margin-top: 2px; text-align: right; }
+  /* answer or react to one message (founder 12-27, "like on Instagram"): hold it, swipe it right, or the buttons beside it with a mouse */
+  .c-view [data-act] { position: relative; touch-action: pan-y; transition: transform .18s var(--h-ease, ease); }
+  .c-view [data-act].has-re { margin-bottom: 16px; } .c-view [data-act].is-drag { transition: none; } .c-view [data-act].is-seen { animation: c-seen 1.4s ease; }
+  @keyframes c-seen { 20%, 60% { filter: brightness(.86); } }
+  @media (pointer: coarse) { .c-view [data-act] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
+  .c-quote { display: block; width: 100%; margin: 0 0 6px; padding: 6px 10px; border: 0; border-left: 3px solid currentColor; border-radius: 8px; background: rgba(127, 127, 140, .18); color: inherit; font: inherit; font-size: 13px; line-height: 1.35; text-align: left; cursor: pointer; }
+  .c-quote b { display: block; font-size: 12px; } .c-quote span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
+  .c-view .c-msg.mine .c-quote { background: rgba(255, 255, 255, .2); }
+  .c-re { position: absolute; bottom: -14px; right: 8px; z-index: 2; display: flex; align-items: center; min-height: 24px; padding: 1px 7px; border: 2px solid var(--h-bg); border-radius: 999px; background: var(--surface-post, #fff); color: var(--h-text); font-size: 14px; line-height: 1.2; cursor: pointer; box-shadow: 0 1px 4px rgba(0, 0, 0, .14); }
+  .c-tools { position: absolute; top: 50%; left: calc(100% + 6px); display: flex; gap: 2px; transform: translateY(-50%); opacity: 0; pointer-events: none; } .mine > .c-tools { left: auto; right: calc(100% + 6px); }
+  .c-tools button { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: transparent; color: var(--h-text-3); cursor: pointer; } .c-tools button:hover { background: var(--h-surface-2); color: var(--h-text); }
+  @media (hover: hover) and (pointer: fine) { .c-view [data-act]:hover > .c-tools, .c-view [data-act]:focus-within > .c-tools { opacity: 1; pointer-events: auto; } }
+  .c-next { order: 1; flex: 1 0 100%; box-sizing: border-box; display: flex; align-items: center; gap: 10px; margin: 0; padding: 6px 6px 6px 12px; min-height: 40px; border-radius: 14px; background: rgba(214, 31, 105, .1); font-size: 14px; line-height: 1.35; } .c-next[hidden] { display: none; }
+  .c-next span:nth-child(2) { flex: 1; min-width: 0; } .c-next b { font-weight: 700; } .c-next .hb { min-height: 40px; padding: 0 16px; flex: none; }
+  .c-find { order: 2; flex: 1 0 100%; margin: 4px 0 0; } .c-find[hidden] { display: none; } .c-view .c-head:has(.c-find:not([hidden]), .c-next:not([hidden])) { flex-wrap: wrap; }
+  .c-view .c-head .c-who { flex: 1; min-width: 0; } @media (max-width: 760px) { .c-head .c-iconb { display: none; } }
+  .c-iconb { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: var(--h-text-2); cursor: pointer; } .c-iconb:hover { background: var(--h-surface-2); } .c-head .c-iconb { margin-left: auto; } .c-head .c-iconb ~ .c-watch { margin-left: 0; }
+  .c-view .c-post.c-film { width: 190px; color: var(--h-text); } .c-film > span:last-child { display: block; padding: 10px 12px; font-size: 14px; font-weight: 700; line-height: 1.3; }
+  .c-results .c-in { padding: 10px var(--h-2) 4px; font-size: 12px; font-weight: 700; color: var(--h-text-3); } .c-results mark { background: rgba(214, 31, 105, .2); color: inherit; border-radius: 3px; }
+  .c-menu { position: fixed; z-index: 400; display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 20px; background: var(--surface-post, #fff); color: var(--h-text); box-shadow: 0 12px 40px rgba(0, 0, 0, .28); }
+  .c-menu-e { display: flex; gap: 2px; } .c-menu-e button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; font-size: 25px; line-height: 1; cursor: pointer; } .c-menu-e button:hover, .c-menu-e .on { background: rgba(214, 31, 105, .14); }
+  .c-menu > button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: inherit; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; } .c-menu > button:hover { background: var(--h-surface-2); }
+  .c-replying { flex: 1 0 100%; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 6px 8px 12px; border-left: 3px solid var(--h-brand, #D61F69); border-radius: 10px; background: var(--h-surface-2); } .c-replying[hidden] { display: none; }
+  .c-replying div { flex: 1; min-width: 0; font-size: 13px; line-height: 1.35; } .c-replying b { display: block; } .c-replying span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--h-text-3); }
+  .c-replying button { width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: var(--h-text-2); cursor: pointer; } .c-view .c-compose:has(.c-replying:not([hidden])) { flex-wrap: wrap; }
+  @media (prefers-reduced-motion: reduce) { .c-view [data-act] { transition: none; animation: none !important; } }
   /* a shared post: a card, as on Instagram */
   .c-share { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: min(72%, 300px); } .c-share.mine { align-self: flex-end; align-items: flex-end; }
   .c-share > time { font-size: 11px; opacity: .7; display: flex; gap: 3px; align-items: center; }
@@ -936,14 +962,20 @@
     // Founder 11-02: one search for everyone you can message. Your matches' chats first, then friends' chats, then friends you
     // haven't messaged yet; filters as you type; the list scrolls without a scroll ever counting as a tap. Friends are
     // fetched only once someone searches (lazy). Only your own matches and friends are ever searched.
-    let friendsOnce = null;
+    let friendsOnce = null, jumpTo = null;   // jumpTo: { conv, id } — a found message the chat opens at
+    // What was said (founder 12-27): asked once they pause, never per keystroke; an older answer never replaces a newer one.
+    let saidN = 0;
+    const saidSearch = (q, conversation, done) => { const n = ++saidN; if (q.length < 2) return done([]);
+      setTimeout(async () => { if (n !== saidN) return; const r = await apiRequest('/api/chats/search', { method: 'POST', body: JSON.stringify({ q, conversation }) }).catch(() => ({ messages: [] })); if (n === saidN) done(r.messages); }, 250); };
+    const marked = (text, q) => { const i = text.toLowerCase().indexOf(q.toLowerCase()); return i < 0 ? [text] : [text.slice(0, i), el('mark', {}, text.slice(i, i + q.length)), text.slice(i + q.length)]; };
     function chatSearch(conversations) {
-      const input = el('input', { class: 'hi c-search-in', id: 'chatSearch', type: 'search', placeholder: 'Search your matches and friends', autocomplete: 'off',
+      const input = el('input', { class: 'hi c-search-in', id: 'chatSearch', type: 'search', placeholder: 'Search people and messages', autocomplete: 'off',
         role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'chatResults', 'aria-autocomplete': 'list' });
       const list = el('ul', { class: 'c-results', id: 'chatResults', role: 'listbox', hidden: '' });
       const box = el('div', { class: 'c-search', role: 'search' }, el('label', { class: 'sr-only', for: 'chatSearch' }, 'Search chats'), input, list);
       let items = [], active = -1, down = null;
       const pick = async (x) => {
+        if (x.msg) jumpTo = { conv: x.conversationId, id: x.msg };
         if (x.conversationId) { location.hash = `chats/${x.conversationId}`; return; }
         try { await openChatWith(x.username); } catch (e) { toast(e.message || 'Couldn’t open that chat.'); }
       };
@@ -958,15 +990,19 @@
       };
       const draw = async () => {
         const q = input.value.trim().toLowerCase();
-        if (!q) { list.hidden = true; input.setAttribute('aria-expanded', 'false'); return; }
+        if (!q) { saidN++; list.hidden = true; input.setAttribute('aria-expanded', 'false'); return; }
         const pool = await all(); if (q !== input.value.trim().toLowerCase()) return;   // a newer keystroke won
         const hit = (x) => [x.name, x.username].some((t) => String(t || '').toLowerCase().includes(q));
         const starts = (x) => [x.name, x.username].some((t) => String(t || '').toLowerCase().startsWith(q));
         items = pool.filter(hit).sort((a, b) => Number(starts(b)) - Number(starts(a)));   // stable: group order kept within each
         active = items.length ? 0 : -1; list.textContent = '';
-        if (!items.length) list.append(el('li', { class: 'c-results-empty' }, 'No match or friend by that name.'));
-        items.forEach((x, i) => list.append(el('li', { role: 'option', id: `cr-${i}`, 'aria-selected': String(i === active), 'data-i': String(i) },
-          photoAvatar(x.username, x.person), el('div', { class: 'row-main' }, el('strong', {}, x.name), el('div', { class: 'sub' }, x.sub)))));
+        const row = (x, i) => list.append(el('li', { role: 'option', id: `cr-${i}`, 'aria-selected': String(i === active), 'data-i': String(i) },
+          photoAvatar(x.username, x.person), el('div', { class: 'row-main' }, el('strong', {}, x.name), el('div', { class: 'sub' }, ...(x.msg ? marked(x.sub, q) : [x.sub])))));
+        items.forEach(row);
+        const none = el('li', { class: 'c-results-empty' }, q.length < 2 ? 'No one by that name.' : 'Looking through your messages…'); if (!items.length) list.append(none);
+        saidSearch(q, 0, (found) => { if (!items.length && !found.length) { none.textContent = 'No person or message like that.'; return; } none.remove(); if (!found.length) return;
+          const from = items.length; items = items.concat(found.map((m) => ({ username: m.with.username, name: m.with.name, person: m.with, conversationId: m.conversationId, msg: m.id, sub: `${m.mine ? 'You: ' : ''}${m.text}` })));
+          if (active < 0) active = 0; list.append(el('li', { class: 'c-in', role: 'presentation' }, 'Messages')); items.slice(from).forEach((x, i) => row(x, from + i)); });
         list.hidden = false; input.setAttribute('aria-expanded', 'true');
       };
       input.oninput = draw;
@@ -989,16 +1025,19 @@
     }
     async function renderThread(id) {
       const v = $('v-chats'); v.innerHTML = '';
-      let page; try { page = await apiRequest(`/api/chats/${id}/messages`); } catch (e) { v.append(el('p', { class: 'h-empty' }, 'This conversation isn’t available.'), el('a', { class: 'hb hb-secondary', href: '#chats' }, 'Back to chats')); return; }
+      const found = jumpTo && Number(jumpTo.conv) === Number(id) ? jumpTo.id : 0; jumpTo = null; clearInterval(pollTimer);
+      let page; try { page = await apiRequest(`/api/chats/${id}/messages${found ? `?to=${found}` : ''}`); } catch (e) { v.append(el('p', { class: 'h-empty' }, 'This conversation isn’t available.'), el('a', { class: 'hb hb-secondary', href: '#chats' }, 'Back to chats')); return; }
       const other = page.with;
       const otherName = page.withName || other;   // what people read; `other` (the username) is what the API takes
       const thread = el('div', { class: 'c-thread', role: 'log', 'aria-label': `Conversation with ${otherName}` });
       let oldest = null, newest = 0;
       let proposals = new Map();
       const loadProposals = async () => { const r = await apiRequest(`/api/chats/${id}/proposals`).catch(() => ({ proposals: [] })); proposals = new Map(r.proposals.map((p) => [p.id, p])); };
-      await loadProposals();
-      const msgEl = (m, pending) => {
+      if (page.messages.some((m) => m.kind === 'proposal')) await loadProposals();
+      const msgEl = (m, pending) => { const n = drawMsg(m, pending); if (!['proposal', 'system', 'plan'].includes(m.kind)) { n.__m = m; dress(n, m, pending); } return n; };
+      const drawMsg = (m, pending) => {
         if (m.kind === 'proposal') return proposalCard(proposals.get(m.refId), m);
+        if (m.kind === 'plan') return planCard(m);
         if (m.kind === 'system') return el('div', { class: 'c-sys', 'data-id': m.id }, `${m.sender === me ? 'You' : otherName} ${m.body === 'accepted' ? 'accepted the watch suggestion' : 'declined the watch suggestion'} · ${when(m.createdAt)}`);
         const stamp = () => el('time', {}, pending === 'sending' ? 'Sending…' : pending === 'failed' ? 'Not sent' : msgTime(m.createdAt), m.sender === me && !pending ? ic('check', 13) : null);
         if (m.kind === 'sticker') return el('div', { class: `c-sticker${m.sender === me ? ' mine' : ''}`, 'data-id': m.id || '', role: 'img', 'aria-label': `Sticker ${m.body}` }, STICKERS[m.body] || '🎬', stamp());
@@ -1011,12 +1050,40 @@
         }
         const shared = /https?:\/\/(?:(?:app\.)?herae\.app|127\.0\.0\.1:8080|localhost:8080)\/post\.html\?type=post&id=(\d{1,10})\b/.exec(m.body || '');
         if (shared) return postCardMsg(Number(shared[1]), (m.body || '').replace(shared[0], '').replace(/^Look at this on Herae:\s*$/i, '').trim(), m, stamp);
+        const film = /https?:\/\/(?:(?:app\.)?herae\.app|127\.0\.0\.1:8080|localhost:8080)\/(?:f\/|film\/|movie\.html\?id=)(\d{1,9})[\w-]*/.exec(m.body || '');
+        if (film && !pending) return filmCardMsg(Number(film[1]), m.body.replace(film[0], '').trim(), m, stamp);
         return el('div', { class: `c-msg${m.sender === me ? ' mine' : ''}${pending === 'failed' ? ' failed' : ''}`, 'data-id': m.id || '' },
           m.body, el('time', {}, pending === 'sending' ? 'Sending…' : pending === 'failed' ? 'Not sent — tap to retry' : msgTime(m.createdAt), m.sender === me && !pending ? ic('check', 13) : null));   // one tick = sent (no read receipts)
       };
       // A post sent from Herae (founder 12-14, "like Instagram"): a card with its author, its picture or video, a play button — not a
       // raw link. The words sent with it sit above it. A tap opens the post. Fetched once per post; a post this person can't see says so.
       const sharedPosts = new Map();
+      // A film sent in a chat: its poster and name, as in the app (it was a bare link here)
+      function filmCardMsg(fid, note, m, stamp) {
+        const card = el('a', { class: 'c-post c-film', href: `film/${fid}`, 'aria-label': 'A film on Herae' }, el('span', { class: 'c-post-skel' }));
+        const wrap = el('div', { class: `c-share${m.sender === me ? ' mine' : ''}`, 'data-id': m.id || '' }, note ? el('div', { class: `c-msg${m.sender === me ? ' mine' : ''}` }, note) : null, card, stamp());
+        if (!sharedPosts.has(`f${fid}`)) sharedPosts.set(`f${fid}`, apiRequest(`/api/public/film/${fid}`).then((r) => r.recommendation).catch(() => null));
+        sharedPosts.get(`f${fid}`).then((f) => { card.setAttribute('aria-label', f ? `Film: ${f.title}` : 'A film on Herae');
+          card.replaceChildren(...[f && f.posterUrl ? el('span', { class: 'c-post-media', style: 'aspect-ratio:2/3' }, el('img', { class: 'c-post-img', src: mediaUrl(f.posterUrl), alt: '', loading: 'lazy' })) : null, el('span', {}, f ? [f.title, f.releaseYear].filter(Boolean).join(' · ') : 'See this film')].filter(Boolean)); });
+        return wrap;
+      }
+      // A suggested movie night, as it stands now (founder 12-27): answered here, by the one who was asked.
+      const PLAN = { waiting: 'Waiting for an answer', in: 'You’re both in', no: 'Can’t make it', changed: 'Changed' };
+      const planPage = `memories.html?plan=1&with=${encodeURIComponent(other)}`, passed = (p) => Date.parse(p.at) <= Date.now();
+      async function answerPlan(p, verb, btn) { btn.disabled = true;
+        try { await apiRequest(`/api/night-plans/${p.id}/${verb}`, { method: 'POST' }); toast(verb === 'confirm' ? 'You’re both in. We’ll remind you an hour before.' : `We’ll tell ${otherName}.`); } catch (e) { toast(e.message || 'Could not save it.'); } btn.disabled = false; pull(); }
+      const planButtons = (p) => (passed(p) || p.state === 'changed' ? [] : p.state === 'waiting' && p.by !== me ? [el('button', { type: 'button', class: 'hb hb-primary', onclick: (e) => answerPlan(p, 'confirm', e.currentTarget) }, 'I’m in')] : p.state === 'no' ? [el('a', { class: 'hb hb-quiet', href: planPage }, 'Pick another time')] : []);
+      function planCard(m) {
+        const p = m.plan, mine = m.sender === me; if (!p) return el('div', { class: 'c-sys', 'data-id': m.id }, 'A movie night');
+        const state = passed(p) && p.state !== 'in' ? 'Passed' : PLAN[p.state], more = planButtons(p); if (more.length && p.state === 'waiting') more.push(el('button', { type: 'button', class: 'hb hb-quiet', onclick: (e) => answerPlan(p, 'decline', e.currentTarget) }, 'Can’t make it'));
+        const n = el('div', { class: `p-card c-plan${mine ? ' mine' : ''}`, 'data-id': m.id, 'data-plan': JSON.stringify(p), role: 'group', 'aria-label': `Movie night, ${when(p.at)}` },
+          el('div', { class: 'h-row', style: 'justify-content:space-between' }, el('span', { class: 'faint', style: 'font-size:var(--h-size-xs)' }, mine ? 'You suggested a movie night' : `${otherName} suggests a movie night`), el('span', { class: 'p-state' }, state)),
+          el('div', { class: 'p-title' }, when(p.at)), el('div', { class: 'p-meta' }, p.film || 'Pick the film together'), more.length ? el('div', { class: 'h-row', style: 'flex-wrap:wrap' }, ...more) : null);
+        n.__plan = m; return n;
+      }
+      const nextBar = el('div', { class: 'c-next', role: 'status', hidden: true });
+      const paintNext = (p) => { nextBar.hidden = !p; if (!p) return; const key = JSON.stringify(p); if (nextBar.dataset.k === key) return; nextBar.dataset.k = key;
+        nextBar.replaceChildren(ic('calendar', 18), el('span', {}, el('b', {}, `Movie night ${when(p.at)}`), `${p.film ? ` · ${p.film}` : ''} · ${p.state === 'in' ? 'you’re both in' : p.by === me ? `waiting for ${otherName}` : 'are you in?'}`), ...planButtons(p)); };
       function postCardMsg(id, note, m, stamp) {
         const wrap = el('div', { class: `c-share${m.sender === me ? ' mine' : ''}`, 'data-id': m.id || '' });
         if (note) wrap.append(el('div', { class: `c-msg${m.sender === me ? ' mine' : ''}` }, note));
@@ -1053,6 +1120,61 @@
         });
         return wrap;
       }
+      // ── Answer or react to one message (founder 12-27) ──
+      const REACTIONS = ['❤️', '😂', '😮', '😢', '🔥', '👍'], canReact = () => page.canSend && !page.request && !input.disabled;
+      const said = (m) => (m.kind === 'photo' ? 'Photo' : m.kind === 'video' ? 'Video' : m.kind === 'sticker' ? STICKERS[m.body] || 'Sticker' : /\/post\.html\?type=post&id=/.test(m.body || '') ? 'A post' : /^https?:\/\/\S*\/(?:f|film)\/\d+\S*$/.test((m.body || '').trim()) ? 'A film' : (m.body || '').slice(0, 120));
+      const whose = (u) => (u === me ? 'You' : otherName);
+      function dress(n, m, pending) {
+        if (m.reply) n.prepend(el('button', { type: 'button', class: 'c-quote', 'aria-label': `Answering ${whose(m.reply.sender)}: ${m.reply.text}`, onclick: (e) => { e.stopPropagation(); const at = thread.querySelector(`[data-id="${m.reply.id}"]`);
+          if (at) { at.scrollIntoView({ block: 'center', behavior: 'smooth' }); at.classList.remove('is-seen'); void at.offsetWidth; at.classList.add('is-seen'); } } }, el('b', {}, whose(m.reply.sender)), el('span', {}, m.reply.text)));
+        if (!m.id || pending) return;
+        n.dataset.act = '1';
+        n.append(el('div', { class: 'c-tools' }, el('button', { type: 'button', 'aria-label': 'React', title: 'React', onclick: () => openMenu(n) }, ic('smile', 19)), el('button', { type: 'button', 'aria-label': 'Reply', title: 'Reply', onclick: () => setReply(m) }, ic('reply', 19))));
+        paintRe(n);
+      }
+      function paintRe(n) {
+        const m = n.__m, r = m.reactions || []; n.querySelectorAll(':scope > .c-re').forEach((x) => x.remove()); n.classList.toggle('has-re', !!r.length); if (!r.length) return;
+        const kinds = [...new Set(r.map((x) => x.emoji))];
+        n.append(el('button', { type: 'button', class: 'c-re', 'aria-label': r.map((x) => `${whose(x.by)}: ${x.emoji}`).join(', '), onclick: (e) => { e.stopPropagation(); openMenu(n); } }, kinds.join('') + (r.length > 1 && kinds.length === 1 ? ' 2' : '')));
+      }
+      async function react(n, emoji) {
+        const m = n.__m, was = m.reactions || [], mine = was.find((x) => x.by === me); if (!canReact()) return;
+        const to = mine && mine.emoji === emoji ? null : emoji;   // the same one again takes it back
+        m.reactions = [...was.filter((x) => x.by !== me), ...(to ? [{ emoji: to, by: me }] : [])]; paintRe(n); m.reacting = (m.reacting || 0) + 1;
+        try { const r = await apiRequest(`/api/chats/${id}/messages/${m.id}/reaction`, { method: 'PUT', body: JSON.stringify({ emoji: to }) }); if (m.reacting === 1) { m.reactions = r.reactions; paintRe(n); } }
+        catch (e) { m.reactions = was; paintRe(n); toast(e.message || 'Could not do that.'); } finally { m.reacting -= 1; }
+      }
+      let replying = null, menu = null;
+      const setReply = (m) => { replying = m ? { id: m.id, sender: m.sender, text: said(m) } : null; replyBar.hidden = !replying; if (replying) { replyBar.firstChild.replaceChildren(el('b', {}, replying.sender === me ? 'Replying to yourself' : `Replying to ${otherName}`), el('span', {}, replying.text)); input.focus(); } };
+      const takeReply = () => { const r = replying; if (r) setReply(null); return r; };
+      const closeMenu = () => { if (!menu) return; menu.remove(); menu = null; document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', esc); window.removeEventListener('scroll', closeMenu); };
+      const away = (e) => { if (menu && !menu.contains(e.target)) closeMenu(); }, esc = (e) => { if (e.key === 'Escape') closeMenu(); };
+      function openMenu(n) {
+        closeMenu(); const m = n.__m; if (!page.canSend || input.disabled) return; const mine = (m.reactions || []).find((x) => x.by === me);
+        menu = el('div', { class: 'c-menu', role: 'dialog', 'aria-label': 'React or reply' },
+          canReact() ? el('div', { class: 'c-menu-e' }, ...REACTIONS.map((e) => el('button', { type: 'button', class: mine && mine.emoji === e ? 'on' : '', 'aria-label': `React with ${e}`, onclick: () => { closeMenu(); react(n, e); } }, e))) : null,
+          el('button', { type: 'button', onclick: () => { closeMenu(); setReply(m); } }, ic('reply', 19), 'Reply'),
+          (m.kind || 'text') === 'text' ? el('button', { type: 'button', onclick: async () => { closeMenu(); try { await navigator.clipboard.writeText(m.body || ''); toast('Copied'); } catch (e) { toast('Could not copy.'); } } }, ic('copy', 19), 'Copy') : null);
+        document.body.append(menu);
+        const b = n.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight, x = m.sender === me ? b.right - w : b.left, top = b.top - h - 8;
+        menu.style.left = `${Math.max(8, Math.min(x, innerWidth - w - 8))}px`; menu.style.top = `${Math.max(8, Math.min(top > 130 ? top : b.bottom + 8, innerHeight - h - 8))}px`;
+        menu.querySelector('button').focus({ preventScroll: true });
+        setTimeout(() => { document.addEventListener('pointerdown', away, true); document.addEventListener('keydown', esc); window.addEventListener('scroll', closeMenu, { passive: true }); }, 0);
+      }
+      // A finger: hold = the menu, right = reply, two taps = a heart. The tap that ends any of them opens nothing.
+      let hold = null, eat = 0, tapped = { at: 0, id: 0 };
+      thread.addEventListener('pointerdown', (e) => { const n = e.target.closest('[data-act]'); if (!n || e.pointerType === 'mouse' || !e.isPrimary || e.target.closest('.c-re,.c-tools')) return;
+        hold = { n, x: e.clientX, y: e.clientY, dx: 0, t: setTimeout(() => { if (!hold || hold.drag) return; eat = Date.now() + 1200; hold = null; if (navigator.vibrate) navigator.vibrate(10); openMenu(n); }, 420) }; });
+      thread.addEventListener('pointermove', (e) => { if (!hold) return; const dx = e.clientX - hold.x, dy = e.clientY - hold.y;
+        if (!hold.drag) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; clearTimeout(hold.t); if (dx < 10 || Math.abs(dy) > dx) { hold = null; return; } hold.drag = true; hold.n.classList.add('is-drag'); }
+        hold.dx = Math.max(0, Math.min(dx, 84)); hold.n.style.transform = `translateX(${hold.dx}px)`; });
+      const letGo = (e) => { if (!hold) return; const { n, dx, drag, t } = hold; hold = null; clearTimeout(t); n.classList.remove('is-drag'); n.style.transform = '';
+        if (drag) { eat = Date.now() + 400; if (e.type === 'pointerup' && dx >= 52 && page.canSend && !input.disabled) setReply(n.__m); return; }
+        if (e.type !== 'pointerup' || e.target.closest('a,button,video,img')) return;
+        if (tapped.id === n.__m.id && Date.now() - tapped.at < 320) { tapped = { at: 0, id: 0 }; if (!(n.__m.reactions || []).some((x) => x.by === me)) react(n, '❤️'); } else tapped = { at: Date.now(), id: n.__m.id }; };
+      thread.addEventListener('pointerup', letGo); thread.addEventListener('pointercancel', letGo);
+      thread.addEventListener('click', (e) => { if (Date.now() < eat) { e.preventDefault(); e.stopPropagation(); } }, true);
+      thread.addEventListener('contextmenu', (e) => { if (e.target.closest('[data-act]') && matchMedia('(pointer: coarse)').matches) e.preventDefault(); });
       const STATE = { pending: 'Waiting for an answer', accepted: 'Accepted', declined: 'Declined', cancelled: 'Cancelled', expired: 'Expired', completed: 'Done' };
       function proposalCard(p, m) {
         if (!p) return el('div', { class: 'c-sys', 'data-id': m.id }, 'A watch suggestion');
@@ -1087,7 +1209,7 @@
         (() => { const a = photoAvatar(other, { name: otherName, avatarUrl: page.withAvatar }); a.style.cursor = 'pointer'; a.onclick = () => showPhotos(other, otherName); return a; })(),
         (() => { const w = el('div', { class: 'c-who', role: 'link', tabindex: '0', 'aria-label': `${otherName}: open their page`, style: 'cursor:pointer' }, el('h1', { class: 'sr-only' }, `Chat with ${otherName}`), el('b', { 'aria-hidden': 'true' }, otherName), el('span', {}, page.relation === 'match' ? 'Match' : page.relation === 'friends' ? 'Friend' : page.request ? 'Message request' : ''));
           w.onclick = openWho; w.onkeydown = (e) => { if (e.key === 'Enter') openWho(); }; return w; })(),
-        moreMenu([['See their photos', () => showPhotos(other, otherName)],
+        moreMenu([['Search this chat', () => openFind()], ['See their photos', () => showPhotos(other, otherName)],
           ...(page.withPage ? [['See their Herae page', () => { location.href = `user.html?u=${encodeURIComponent(other)}`; }]] : []),
           [granted ? 'Stop showing my photos' : 'Show my photos', async () => {
             try { await apiRequest(granted ? `/api/photos/grants/${encodeURIComponent(other)}` : '/api/photos/grants', granted ? { method: 'DELETE' } : { method: 'POST', body: JSON.stringify({ username: other }) });
@@ -1105,7 +1227,17 @@
         try { await apiRequest(`/api/chats/${id}/proposals`, { method: 'POST', body: JSON.stringify({ title: PICK_TOGETHER, when }) }); location.hash = `chats/${id}`; pull(); toast(`Asked ${otherName}.`); }
         catch (e) { toast(e.message || 'Could not ask.'); }
       };
-      if (page.canSend && ['friends', 'match'].includes(page.relation)) head.insertBefore(el('button', { type: 'button', class: 'hb hb-primary c-watch', onclick: askWatch }, 'Watch'), head.lastChild);
+      // Search this chat (founder 12-27)
+      const fIn = el('input', { class: 'hi c-search-in', type: 'search', placeholder: 'Search this chat', 'aria-label': 'Search this chat', autocomplete: 'off', maxlength: '80' }), fList = el('ul', { class: 'c-results', hidden: true });
+      const fBox = el('div', { class: 'c-search c-find', role: 'search', hidden: true }, fIn, fList), openFind = () => { fBox.hidden = false; fIn.focus(); }, closeFind = () => { saidN++; fBox.hidden = true; fIn.value = ''; fList.hidden = true; };
+      const flash = (n) => { n.scrollIntoView({ block: 'center' }); n.classList.remove('is-seen'); void n.offsetWidth; n.classList.add('is-seen'); };
+      const goTo = (mid) => { closeFind(); const n = thread.querySelector(`[data-id="${mid}"]`); if (n) return flash(n); jumpTo = { conv: id, id: mid }; renderThread(id); };
+      fIn.oninput = () => { const q = fIn.value.trim(); if (!q) { saidN++; fList.hidden = true; return; } saidSearch(q, Number(id), (ms) => { if (q.length < 2) { fList.hidden = true; return; } fList.hidden = false;
+        fList.replaceChildren(...(ms.length ? ms.map((m) => { const go = () => goTo(m.id); return el('li', { role: 'option', tabindex: '0', onclick: go, onkeydown: (e) => { if (e.key === 'Enter') go(); } }, el('div', { class: 'row-main' }, el('strong', {}, `${m.mine ? 'You' : otherName} · ${when(m.createdAt)}`), el('div', { class: 'sub' }, ...marked(m.text, q)))); }) : [el('li', { class: 'c-results-empty' }, 'Nothing like that in this chat.')])); }); };
+      fIn.onkeydown = (e) => { if (e.key === 'Escape') closeFind(); };
+      head.insertBefore(el('button', { type: 'button', class: 'c-iconb', 'aria-label': 'Search this chat', title: 'Search this chat', onclick: () => { if (fBox.hidden) openFind(); else closeFind(); } }, ic('search', 20)), head.lastChild);
+      head.append(nextBar, fBox); paintNext(page.plan);
+      if (page.canSend && ['friends', 'match'].includes(page.relation)) head.insertBefore(el('button', { type: 'button', class: 'hb hb-primary c-watch', onclick: askWatch }, 'Watch'), nextBar.previousSibling);
       const whyBox = page.why && page.why.length ? el('div', { class: 'c-why' }, el('b', {}, 'Why you matched'), ...page.why.map((w) => el('span', {}, w))) : null;
       v.append(head, older, ...(whyBox && page.messages.length && !page.hasMore ? [(whyBox.classList.add('is-top'), whyBox)] : []), thread);
       if (!page.messages.length) {
@@ -1131,7 +1263,8 @@
         el('div', { class: 'c-tray-h' }, 'Emoji'),
         el('div', { class: 'c-emo-grid' }, ...EMOJI.map((e) => el('button', { type: 'button', class: 'c-emo', 'aria-label': e, onclick: () => { const at = input.selectionStart ?? input.value.length; input.value = input.value.slice(0, at) + e + input.value.slice(at); grow(); input.focus(); } }, e))));
       const stickBtn = el('button', { type: 'button', class: 'c-ico', disabled: !page.canSend, onclick: () => { tray.hidden = !tray.hidden; if (!tray.hidden) requestAnimationFrame(() => window.scrollTo({ top: document.documentElement.scrollHeight })); }, 'aria-label': 'Stickers and emoji', title: 'Stickers and emoji' }, ic('smile', 22));
-      const form = el('form', { class: 'c-compose' }, suggest, attach, stickBtn, input, send, fileIn);
+      const replyBar = el('div', { class: 'c-replying', hidden: true }, el('div', {}), el('button', { type: 'button', 'aria-label': 'Stop replying', onclick: () => setReply(null) }, ic('x', 18)));
+      const form = el('form', { class: 'c-compose' }, replyBar, suggest, attach, stickBtn, input, send, fileIn);
       fileIn.onchange = async () => {
         const f = fileIn.files && fileIn.files[0]; fileIn.value = ''; if (!f) return;
         const isVideo = /^video\//.test(f.type);
@@ -1143,9 +1276,9 @@
         } catch (e) { node.remove(); toast(e.message || 'Couldn’t send that.'); }
       };
       async function sendKind(payload, node, media) {
-        const clientId = 'c' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
-        if (!node) { node = msgEl({ sender: me, ...payload }, 'sending'); thread.hidden = false; thread.append(node); toBottom(); }
-        try { const r = await apiRequest(`/api/chats/${id}/${media ? 'media' : 'messages'}`, { method: 'POST', body: JSON.stringify({ ...payload, clientId }) });
+        const clientId = 'c' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36), reply = takeReply();
+        if (!node) { node = msgEl({ sender: me, reply, ...payload }, 'sending'); thread.hidden = false; thread.append(node); toBottom(); }
+        try { const r = await apiRequest(`/api/chats/${id}/${media ? 'media' : 'messages'}`, { method: 'POST', body: JSON.stringify({ ...payload, clientId, replyTo: reply ? reply.id : undefined }) });
           node.replaceWith(msgEl(r.message)); newest = Math.max(newest, r.message.id); markRead(); toBottom();
           if (page.request === 'out') { page.left = Math.max(0, (page.left || 0) - 1); paintReqOut(); }
           v.querySelectorAll('.c-starters').forEach((x) => x.remove());
@@ -1218,39 +1351,41 @@
       // The PAGE scrolls (the compose bar is sticky at its bottom), so "the last message into view" left it behind the
       // compose bar — every new message needed a manual scroll (founder 10-23). The true bottom is the page's.
       const toBottom = () => requestAnimationFrame(() => window.scrollTo({ top: document.documentElement.scrollHeight }));
-      toBottom();
+      const at = found && thread.querySelector(`[data-id="${found}"]`); if (at) requestAnimationFrame(() => flash(at)); else toBottom();
       // Arrived from "Add to… → Suggest it in a chat": open the suggest dialog with that film already picked.
       let handed = null; try { handed = JSON.parse(sessionStorage.getItem('herae_suggest_film') || 'null'); sessionStorage.removeItem('herae_suggest_film'); } catch (e) { /* none */ }
       if (handed && handed.title && page.canSend) setTimeout(() => suggestWatch(handed), 300);
       const markRead = () => { if (page.request === 'in') return;   // reading a request stays private until they answer
         if (newest) apiRequest(`/api/chats/${id}/read`, { method: 'POST', body: JSON.stringify({ lastId: newest }) }).then(refreshBadges).catch(() => {}); };
       markRead();
-      async function deliver(body, node, clientId) {
-        try { const r = await apiRequest(`/api/chats/${id}/messages`, { method: 'POST', body: JSON.stringify({ body, clientId }) });
+      async function deliver(body, node, clientId, reply) {
+        try { const r = await apiRequest(`/api/chats/${id}/messages`, { method: 'POST', body: JSON.stringify({ body, clientId, replyTo: reply ? reply.id : undefined }) });
           node.replaceWith(msgEl(r.message)); newest = Math.max(newest, r.message.id); markRead();
           if (page.request === 'out') { page.left = Math.max(0, (page.left || 0) - 1); paintReqOut(); }
           v.querySelectorAll('.c-starters').forEach((x) => x.remove());   // the conversation has started
-        } catch (e) { const failed = msgEl({ sender: me, body }, 'failed'); failed.tabIndex = 0; failed.setAttribute('role', 'button');
-          failed.onclick = () => { const again = msgEl({ sender: me, body }, 'sending'); failed.replaceWith(again); deliver(body, again, clientId); };
+        } catch (e) { const failed = msgEl({ sender: me, body, reply }, 'failed'); failed.tabIndex = 0; failed.setAttribute('role', 'button');
+          failed.onclick = () => { const again = msgEl({ sender: me, body, reply }, 'sending'); failed.replaceWith(again); deliver(body, again, clientId, reply); };
           node.replaceWith(failed); toast(e.message || 'Not sent.'); if (e.message && /can’t|can't/.test(e.message)) { input.disabled = true; send.disabled = true; } }
       }
       form.onsubmit = (e) => { e.preventDefault(); const body = input.value.trim(); if (!body) return; input.value = '';
         const clientId = 'c' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
         thread.hidden = false; grow();
-        const node = msgEl({ sender: me, body }, 'sending'); thread.append(node); toBottom(); deliver(body, node, clientId); };
+        const reply = takeReply(), node = msgEl({ sender: me, body, reply }, 'sending'); thread.append(node); toBottom(); deliver(body, node, clientId, reply); };
       input.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } };
       // shortcut: polls every 3 s while the thread is open and on screen (an accepted suggestion shows within seconds —
       // founder 10-23 "make sure acceptance is real time"), and at once on coming back to the tab; switch to a site
       // WebSocket when the site gets one.
-      let pulling = false;
+      let pulling = false, rev = page.rev, looks = 0;   // rev: the server says "same" in one small answer; every 20th look reads it all (a block, an ended match)
       async function pull() {
         if (location.hash !== `#chats/${id}`) { clearInterval(pollTimer); document.removeEventListener('visibilitychange', onVis); return; }
         if (pulling) return; pulling = true;
         try {
-          const p = await apiRequest(`/api/chats/${id}/messages`).catch(() => null); if (!p) return;
+          const p = await apiRequest(`/api/chats/${id}/messages${++looks % 20 ? `?rev=${rev}` : ''}`).catch(() => null); if (!p || p.same) return; rev = p.rev;
           // Theirs, and my own non-text ones (a suggestion I just sent); my texts arrive through deliver().
-          const fresh = p.messages.filter((m) => m.id > newest && (m.sender !== me || m.kind === 'proposal' || m.kind === 'system'));
-          await loadProposals();
+          const fresh = p.messages.filter((m) => m.id > newest && (m.sender !== me || ['proposal', 'system', 'plan'].includes(m.kind)));
+          paintNext(p.plan); for (const m of p.messages) if (m.kind === 'plan') { const n = thread.querySelector(`[data-id="${m.id}"]`); if (n && n.dataset.plan !== JSON.stringify(m.plan)) n.replaceWith(planCard(m)); }
+          for (const m of p.messages) { const n = thread.querySelector(`[data-id="${m.id}"]`), old = n && n.__m; if (!old || !n.dataset.act || old.reacting || JSON.stringify(old.reactions || []) === JSON.stringify(m.reactions || [])) continue; old.reactions = m.reactions; paintRe(n); }
+          if (proposals.size || fresh.some((m) => m.kind === 'proposal')) await loadProposals();
           thread.querySelectorAll('.p-card').forEach((cardNode) => { const m = cardNode.__m; const pr = m && proposals.get(m.refId);
             if (pr && cardNode.dataset.state !== pr.state) cardNode.replaceWith(proposalCard(pr, m)); });
           if (fresh.length) { thread.hidden = false; v.querySelectorAll('.c-starters').forEach((x) => x.remove()); addPage(fresh, false); toBottom();

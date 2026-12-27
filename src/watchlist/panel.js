@@ -15,7 +15,8 @@ import { icon } from '../lib/icons.js';
 import { escapeHtml, formatDate } from '../lib/util.js';
 import { openAddMovie } from './addMovie.js';
 import { openMovieModal } from '../components/movieDetail.js';
-import { openWatchPicker, hasWatchLinks } from './providers.js';
+import { openWatchSheet } from '../components/sendSheet.js';
+import { chooseWith } from '../components/personPick.js';
 
 const {
   getWatchlist, addToWatchlist, updateWatchlistItem, removeFromWatchlist, reorderWatchlist,
@@ -143,7 +144,7 @@ export function mountWatchlist(container, { profile }) {
           <div class="wl-actions">
             <button class="wl-chip" data-wl="watched" data-id="${it.id}">${it.watched ? icon('check', 14) + ' Watched' : 'Mark watched'}</button>
             <button class="wl-chip" data-wl="comment" data-id="${it.id}">${it.comment ? 'Edit note' : 'Add note'}</button>
-            ${hasWatchLinks(m) ? `<button class="wl-chip wl-chip-go" data-wl="start" data-id="${it.id}">${icon('play', 14)} Watch now</button>` : ''}
+            ${m && m.id ? `<button class="wl-chip wl-chip-go" data-wl="start" data-id="${it.id}">${icon('play', 14)} Watch now</button>` : ''}
             <button class="wl-chip wl-chip-danger" data-wl="remove" data-id="${it.id}" aria-label="Remove">${icon('x', 14)}</button>
           </div>
         </div>
@@ -251,41 +252,8 @@ export function mountWatchlist(container, { profile }) {
       return;
     }
     if (act === 'start') {
-      // Pick a service, open the title there, and pin the film to the top of
-      // the list as what's up next. The extension is what actually runs a watch
-      // party and exposes no "start a session" hook to this page, so the last
-      // step is theirs: hit Herae in the new tab.
-      return openWatchPicker(it.movie, {
-        onPick: async (link) => {
-          // Ask the extension to open the title in its sync window AND invite
-          // them, in one click. It only accepts this on a trusted Herae page
-          // (content.js's isTrustedMomentsPage guard) and acknowledges when it
-          // does — so a browser WITHOUT the extension falls back to simply
-          // opening the link, and one WITH it never gets a duplicate tab.
-          const r = await handOffToExtension(link.url, username, { title: it.movie.title });
-
-          // Already in a session with someone else — the extension refuses
-          // rather than hijacking it, and nothing else should happen either.
-          if (r.handled && r.error) return toast(r.error);
-
-          // A phone can't run Herae: opening the film alone isn't watching together. Email this page to their computer.
-          if (!r.handled && window.heraeSendToLaptop) window.heraeSendToLaptop({ path: location.pathname + location.search });
-          else if (!r.handled) window.open(link.url, '_blank', 'noopener');
-          try {
-            const ids = [id, ...items.filter((x) => x.id !== id).map((x) => x.id)];
-            const { items: updated } = await reorderWatchlist(username, ids);
-            items = updated; render();
-          } catch (err) { /* pinning is a nicety, not the point */ }
-
-          if (r.handled && r.offline) return toast(offlineNote(username, r));
-          if (!r.handled && window.heraeSendToLaptop) return;   // its sheet says what happens next
-          toast(
-            r.switched ? `Switched you both to “${it.movie.title}” on ${link.name}`
-              : r.handled ? `Opening “${it.movie.title}” on ${link.name} — inviting ${username}`
-                : `Opening “${it.movie.title}” on ${link.name} — start the party from the Herae extension`,
-          );
-        },
-      });
+      // the same sheet as Reels (founder 12-27), this person already picked: add, suggest, or watch now
+      chooseWith(username); return openWatchSheet({ film: it.movie });
     }
   });
 
