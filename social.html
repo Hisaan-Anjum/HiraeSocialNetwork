@@ -485,6 +485,8 @@
     const rowGo = (hash) => (e) => { if (!e.target.closest('a, button, menu')) location.hash = hash; };
     const L = (xs) => (xs || []).map((x) => LABEL[x] || x).join(', ');
     const when = (s) => { const d = new Date(String(s).replace(' ', 'T') + (String(s).includes('Z') ? '' : 'Z')); return isNaN(d) ? '' : d.toLocaleString(undefined, { hour: 'numeric', minute: '2-digit', month: 'short', day: 'numeric' }); };
+    const nightWhen = (s) => { const d = new Date(s), t = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }), on = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x.toDateString() === d.toDateString(); };
+      return on(0) ? `${d.getHours() >= 17 ? 'Tonight' : 'Today'}, ${t}` : on(1) ? `Tomorrow, ${t}` : when(s); };
 
     // The extension hand-off (content.js __heraeStartSession). Resolves { handled:false } when no extension answers.
     const handOff = async (payload) => (payload.mode !== 'add' && await sendBlockedToPlans()) ? { handled: true } : new Promise((resolve) => {
@@ -1076,14 +1078,14 @@
       function planCard(m) {
         const p = m.plan, mine = m.sender === me; if (!p) return el('div', { class: 'c-sys', 'data-id': m.id }, 'A movie night');
         const state = passed(p) && p.state !== 'in' ? 'Passed' : PLAN[p.state], more = planButtons(p); if (more.length && p.state === 'waiting') more.push(el('button', { type: 'button', class: 'hb hb-quiet', onclick: (e) => answerPlan(p, 'decline', e.currentTarget) }, 'Can’t make it'));
-        const n = el('div', { class: `p-card c-plan${mine ? ' mine' : ''}`, 'data-id': m.id, 'data-plan': JSON.stringify(p), role: 'group', 'aria-label': `Movie night, ${when(p.at)}` },
+        const n = el('div', { class: `p-card c-plan${mine ? ' mine' : ''}`, 'data-id': m.id, 'data-plan': JSON.stringify(p), role: 'group', 'aria-label': `Movie night, ${nightWhen(p.at)}` },
           el('div', { class: 'h-row', style: 'justify-content:space-between' }, el('span', { class: 'faint', style: 'font-size:var(--h-size-xs)' }, mine ? 'You suggested a movie night' : `${otherName} suggests a movie night`), el('span', { class: 'p-state' }, state)),
-          el('div', { class: 'p-title' }, when(p.at)), el('div', { class: 'p-meta' }, p.film || 'Pick the film together'), more.length ? el('div', { class: 'h-row', style: 'flex-wrap:wrap' }, ...more) : null);
+          el('div', { class: 'p-title' }, nightWhen(p.at)), el('div', { class: 'p-meta' }, p.film || 'Pick the film together'), more.length ? el('div', { class: 'h-row', style: 'flex-wrap:wrap' }, ...more) : null);
         n.__plan = m; return n;
       }
       const nextBar = el('div', { class: 'c-next', role: 'status', hidden: true });
       const paintNext = (p) => { nextBar.hidden = !p; if (!p) return; const key = JSON.stringify(p); if (nextBar.dataset.k === key) return; nextBar.dataset.k = key;
-        nextBar.replaceChildren(ic('calendar', 18), el('span', {}, el('b', {}, `Movie night ${when(p.at)}`), `${p.film ? ` · ${p.film}` : ''} · ${p.state === 'in' ? 'you’re both in' : p.by === me ? `waiting for ${otherName}` : 'are you in?'}`), ...planButtons(p)); };
+        nextBar.replaceChildren(ic('calendar', 18), el('span', {}, el('b', {}, nightWhen(p.at)), ` · ${p.film || 'Movie night'} · ${p.state === 'in' ? 'you’re both in' : p.by === me ? `waiting for ${otherName}` : 'are you in?'}`), ...planButtons(p)); };
       function postCardMsg(id, note, m, stamp) {
         const wrap = el('div', { class: `c-share${m.sender === me ? ' mine' : ''}`, 'data-id': m.id || '' });
         if (note) wrap.append(el('div', { class: `c-msg${m.sender === me ? ' mine' : ''}` }, note));

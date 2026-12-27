@@ -183,6 +183,7 @@ function room() {
   function who() {
     $('rmDot').classList.toggle('on', together());
     $('rmWho').textContent = together() ? `You and ${name}` : `Waiting for ${name}`;
+    if ($('rmShare')) $('rmShare').hidden = together();   // 12-27: tapped with both in the room; on a phone it put the page to sleep and ended the night
     if (!S || !S.video) emptyCover();
   }
   function emptyCover() {
