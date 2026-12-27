@@ -51,5 +51,7 @@ export async function mountStart(me, full) {
     if (k === 'meet') location.href = 'social.html#discover'; else if (k === 'film') location.href = 'find.html?from=home';
     else { draw('know'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
   });
+  // "Get my link" (the bar, the notices): the link itself, not the question again (12-27)
+  if (/[?&]do=invite\b/.test(location.search)) { if (st.start === 'ask') tell('know'); return draw('know'); }
   draw(DOORS[st.start] || st.start === 'ask' ? st.start : 'ask');
 }
