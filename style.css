@@ -1871,7 +1871,7 @@ html { scroll-behavior: smooth; }
 /* ── Relationship timeline (horizontal scroll) ── */
 .ms-timeline { display: flex; gap: 14px; overflow-x: auto; padding: 4px 2px 12px; scroll-snap-type: x proximity; }
 .ms-timeline::-webkit-scrollbar { height: 8px; }
-.ms-timeline::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+.ms-timeline::-webkit-scrollbar-thumb { background: #D61F69; border-radius: 999px; }
 .ms-tl-card {
   flex: 0 0 auto; width: 180px; scroll-snap-align: start;
   border-radius: 16px; padding: 18px; background: var(--card); border: 1px solid var(--border);
@@ -1904,12 +1904,12 @@ html { scroll-behavior: smooth; }
 .ms-sel-head { flex: 0 0 auto; }
 .ms-sel-body {
   overflow-y: auto; min-height: 0; padding-right: 6px;
-  scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+  scrollbar-width: thin; scrollbar-color: #D61F69 transparent;
 }
 .ms-sel-body::-webkit-scrollbar { width: 8px; }
 .ms-sel-body::-webkit-scrollbar-track { background: transparent; }
-.ms-sel-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
-.ms-sel-body::-webkit-scrollbar-thumb:hover { background: var(--purple); }
+.ms-sel-body::-webkit-scrollbar-thumb { background: #D61F69; border-radius: 999px; }
+.ms-sel-body::-webkit-scrollbar-thumb:hover { background: #D61F69; }
 .ms-sel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
 .ms-sel-head h2 { font-family: var(--font-sans); letter-spacing: -0.02em; margin: 0; font-size: 24px; }
 .ms-sel-types { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
@@ -2126,12 +2126,12 @@ html { scroll-behavior: smooth; }
 .wl-list {
   list-style: none; margin: 0; padding: 0 6px 2px 0; display: flex; flex-direction: column; gap: 12px;
   overflow-y: auto; min-height: 0; /* min-height:0 is what lets a flex child actually shrink and scroll */
-  scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+  scrollbar-width: thin; scrollbar-color: #D61F69 transparent;
 }
 .wl-list::-webkit-scrollbar { width: 8px; }
 .wl-list::-webkit-scrollbar-track { background: transparent; }
-.wl-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
-.wl-list::-webkit-scrollbar-thumb:hover { background: var(--purple); }
+.wl-list::-webkit-scrollbar-thumb { background: #D61F69; border-radius: 999px; }
+.wl-list::-webkit-scrollbar-thumb:hover { background: #D61F69; }
 .wl-item {
   display: flex; gap: 12px; padding: 12px; border-radius: 14px;
   background: var(--bg-2); border: 1px solid var(--border);
@@ -2309,9 +2309,9 @@ html { scroll-behavior: smooth; }
   background: var(--bg-1); border: 1px solid var(--border); color: var(--ink); font-size: 14px; font-family: inherit;
 }
 .pc-search:focus { outline: none; border-color: var(--purple); }
-.pc-body { overflow-y: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.pc-body { overflow-y: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: #D61F69 transparent; }
 .pc-body::-webkit-scrollbar { width: 8px; }
-.pc-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+.pc-body::-webkit-scrollbar-thumb { background: #D61F69; border-radius: 999px; }
 .pc-list { display: flex; flex-direction: column; gap: 8px; }
 .pc-row {
   display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px;
@@ -4947,3 +4947,26 @@ span.pp.pp { display: inline; font-size: inherit; font-weight: inherit; line-hei
 [data-start=ask] .sh-door { min-height: 92px; } .sh-all { display: block; margin: 18px auto 30px; min-height: 44px; padding: 0 16px; border: 0; background: none; color: var(--ink-faint); font: 600 14.5px/1 Inter, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 #startHome .gs-hide, #startHome .gs-email { display: none; }
 #startHome .gs-share-btn { flex: 1 1 auto; justify-content: center; } #startHome .pick-home, #startHome .tonight, #startHome .gs-card { margin: 0; }
+
+/* What scrolls shows it (founder 12-28). Sideways rows hide their bar: the edge with more behind it fades instead, and stops
+   fading at the end. Browsers without scroll-driven animations keep the plain row. Paged carousels have their dots. */
+@property --more-a { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --more-b { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@keyframes more-edges { 0% { --more-a: 0px; --more-b: 28px; } 8% { --more-a: 28px; } 92% { --more-b: 28px; } 100% { --more-a: 28px; --more-b: 0px; } }
+@supports (animation-timeline: scroll(self inline)) {
+  .pick-home-moods, .nav-links, .search-tabs, .ms-timeline, .pg-favs, .tc-row, .pymk-row, .rs-row, .ss2-acts, .ww-row, .pp-more, .mx-new, .ph-strip, .c-seg, .rm-row, .roll, .reel, .table-wrap {
+    animation: more-edges linear both; animation-timeline: scroll(self inline);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--more-a), #000 calc(100% - var(--more-b)), transparent); mask-image: linear-gradient(to right, transparent, #000 var(--more-a), #000 calc(100% - var(--more-b)), transparent); }
+  .wl-add-grid, .mm-list, .rl-sh-list, .pl-list, .ss2-people, .pp-list, .cmp-filmres, .cmp-emoji, .search-results, .ms-dates-body, .c-tray, .fd-many, .fd-back2 .bd, .fd-sheet .bd, .rm-log {
+    animation: more-edges linear both; animation-timeline: scroll(self block);
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--more-a), #000 calc(100% - var(--more-b)), transparent); mask-image: linear-gradient(to bottom, transparent, #000 var(--more-a), #000 calc(100% - var(--more-b)), transparent); }
+}
+/* Every bar is the primary button's pink (founder 12-28). Phones hide theirs until something moves: a thin one stays inside
+   panels, and the page itself gets one at its edge (it shows only where the page is longer than the screen). */
+@media (pointer: fine) { html { scrollbar-color: #D61F69 transparent; } }
+@keyframes page-mark { from { opacity: 1; transform: none; } to { opacity: 1; transform: translateY(calc(100dvh - 220px)); } }
+@media (pointer: coarse) {
+  @supports (animation-timeline: scroll(root)) { html::after { content: ""; position: fixed; top: 70px; right: 2px; width: 3px; height: 72px; border-radius: 3px; background: #D61F69; opacity: 0; z-index: 30; pointer-events: none; animation: page-mark linear both; animation-timeline: scroll(root); } }
+  body *::-webkit-scrollbar { width: 4px; height: 4px; }
+  body *::-webkit-scrollbar-thumb { background: #D61F69; border-radius: 4px; }
+}
