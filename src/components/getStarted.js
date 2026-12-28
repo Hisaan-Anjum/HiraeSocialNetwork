@@ -138,6 +138,8 @@ export async function mountGetStarted(el, asked = false) {   // asked: they tapp
   // "nobody connected" could not be read as "they never tried" or "they tried and their person never arrived" (10-21).
   const sent = (via) => { try { window.trackEvent && window.trackEvent('partner_invite_sent', { via }); } catch (e) { /* never block */ } };
 
+  // WhatsApp is the big button and was never counted (12-29): someone who used it looked like someone who gave up
+  for (const [q, via] of [['[href^="https://wa.me/"]', 'whatsapp'], ['[href^="mailto:"]', 'email']]) { const a = el.querySelector('.gs-share ' + q); if (a) a.addEventListener('click', () => sent(via)); }
   const native = el.querySelector('.gs-native');
   if (native && navigator.share) {
     native.hidden = false; if (onPhone) el.querySelector('.gs-share [href^="mailto:"]').remove();   // a phone's Share has mail in it
