@@ -57,6 +57,7 @@
   .fn-box > p { margin: 0 0 8px; font-size: var(--h-size-sm); }
   .fn-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--h-line); }
   .fn-row .hb { flex: none; }
+  .p-ready { background: #fff; border: 1px solid var(--h-line-strong); border-radius: 18px; padding: 16px 18px; margin: var(--h-4) 0 0; } .p-ready strong { font-size: 18px; } .p-ready p { margin: 4px 0 14px; }
   .fn-alone { border: 1px dashed var(--h-line-strong); border-radius: 12px; padding: 12px 14px; }
   /* deck */
   #v-discover { overflow-x: clip; }   /* a card mid-swipe must not make the page scroll sideways */
@@ -1585,6 +1586,20 @@
       };
       await page();
     }
+    // In, and it hasn't started: the one thing this device needs beforehand, and the link for someone else (12-29, the finale's fans are new here)
+    async function partyReady(p) {
+      const day = new Date(String(p.startsAt).replace(' ', 'T') + 'Z').toLocaleDateString(undefined, { weekday: 'long' }), ua = navigator.userAgent;
+      const [text, label, href] = /Android/i.test(ua) ? [`You watch in the Herae app. Get it before ${day}: Google takes a few minutes to let you in.`, 'Get the app on this phone', `/android?utm_source=party&utm_medium=ready&from=${encodeURIComponent(location.hash)}`]
+        : /iPhone|iPad/i.test(ua) ? [`Herae isn’t on iPhone yet. On ${day}, sign in on a laptop with Chrome or on an Android phone.`, window.heraeSendToLaptop && 'Email it to my laptop', '']
+        : (await extVersion) ? [`This computer is ready. On ${day}, open this page a little before it starts.`]
+        : [`Add Herae to Chrome on this computer before ${day}. It’s free.`, 'Add Herae to Chrome', 'https://chromewebstore.google.com/detail/kadhimjoddiaenogicbdnejoabdiimgn?utm_source=party'];
+      const link = p.groupSlug ? `https://herae.app/${p.groupSlug === 'dar-e-nijaat-watch-parties' ? 'finale' : `g/${p.groupSlug}`}` : '';
+      return el('div', { class: 'p-ready' }, el('strong', {}, 'You’re in'), el('p', {}, text), el('div', { class: 'h-row', style: 'flex-wrap:wrap' }, label && !href ? el('button', { type: 'button', class: 'hb hb-primary', onclick: () => window.heraeSendToLaptop({ path: location.pathname + location.hash }) }, label)
+        : label ? el('a', { class: 'hb hb-primary', href, ...(/^https/.test(href) ? { target: '_blank', rel: 'noopener' } : {}) }, label) : null,
+        link ? el('button', { type: 'button', class: 'hb hb-secondary', onclick: async () => { const t = `Watch this with me, online, from home: ${p.title}`;
+          if (navigator.share) return navigator.share({ text: t, url: link }).catch(() => {});
+          try { await navigator.clipboard.writeText(`${t} ${link}`); toast('Copied. Now send it to them.'); } catch (e) { prompt('Copy this link:', link); } } }, 'Bring family or a friend') : null));
+    }
     async function renderParty(id, token) {
       const v = $('v-parties'); v.innerHTML = '';
       const back = el('a', { class: 'hb hb-quiet', href: '#parties' }, '← Watch parties');
@@ -1638,6 +1653,7 @@
       }
       if (!team && p.role !== 'owner' && p.hostWatching) actions.prepend(el('button', { type: 'button', class: 'hb hb-primary', onclick: () => partyHandOff({ target: p.owner, mode: 'join' }, `Asked ${p.owner} to let you in. When they do, Herae asks you to confirm — keep its window open.`) }, 'Join the watch'));
       if (!team && p.role !== 'owner' && !p.hostWatching) {
+        if (p.status === 'scheduled') v.insertBefore(await partyReady(p), actions);
         actions.append(el('span', { class: 'muted', style: 'font-size:var(--h-size-sm)' }, `${p.owner} hasn’t started watching yet. The button to join appears here by itself.`));
         // someone here early gets the button when the host starts, without reloading (finale rehearsal, 12-29)
         const wait = setInterval(async () => {

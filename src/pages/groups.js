@@ -34,6 +34,9 @@ const W = KIND === 'page'
       start: 'Start a group', create: 'Create group', yours: 'Your groups', forYou: 'Groups for you', noun: 'group', join: 'Join group', joined: 'Joined',
       members: 'Members', search: 'Search groups: a film, a genre, a language…', none: 'No groups yet.', write: (n) => `Write something to ${n}…`, leave: 'Leave group', remove: 'Delete group' };
 const CATEGORIES = ['Film club', 'Cinema', 'Creator', 'Fan page', 'Festival', 'Podcast', 'Critic', 'Community', 'Other'];
+// "Save my place" (herae.app/finale, save=1) puts them in the party too; a plain link only opens it
+const toParty = async (id) => { if (new URLSearchParams(location.search).get('save') === '1') await apiRequest(`/api/parties/${id}/join`, { method: 'POST', body: '{}' }).catch(() => {});   // full or over: the party's page says so
+  location.href = `social.html#parties/${id}`; };
 const api = (path, opts) => apiRequest(`/api/${pub ? 'public/' : ''}groups${path}${KIND === 'page' && /^(\?|$)/.test(path) ? `${path.includes('?') ? '&' : '?'}kind=page` : ''}`, opts);
 // Groups v2 (founder 12-06): who can join, the themes, the roles
 const VIS = { public: ['globe', 'Public', 'Anyone can see the posts, also from Google; people on Herae can join'], private: ['lock', 'Private', 'Listed in Groups; only members see inside; you approve who joins'],
@@ -312,7 +315,7 @@ async function renderGroup() {
   { const qp = new URLSearchParams(location.search), party = /^\d{1,9}$/.test(qp.get('party') || '') ? qp.get('party') : null;
     if (qp.get('joined') === '1') { toast(`You're in ${g.name}`); const j = root.querySelector('.gr-joined'); if (j) { j.scrollIntoView({ block: 'center' }); j.classList.add('gr-flash'); }
       history.replaceState(history.state, '', `${W.file}?g=${encodeURIComponent(g.slug)}`); }
-    else if (member && party) location.href = `social.html#parties/${party}`;
+    else if (member && party) toParty(party);
     else if (qp.get('in') === '1' && !member) { const b = root.querySelector('[data-g="join"]'); if (b) b.click(); } }
   // from the bell: a moderator's queue, or the requests to join
   if (mod && location.hash === '#queue') openModTools(g, 'queue');
@@ -499,7 +502,7 @@ async function onGroupClick(e, g) {
     try { const r = await api(`/${enc}/join`, { method: 'POST', body: JSON.stringify(linkToken ? { t: linkToken } : {}) });
       // from the public page (signed up for it): a watch party it pointed at opens next; otherwise back here, saying it's done (founder 12-17)
       const qp = new URLSearchParams(location.search), party = /^\d{1,9}$/.test(qp.get('party') || '') ? qp.get('party') : null;
-      if (r.state === 'member') location.href = party ? `social.html#parties/${party}` : `${W.file}?g=${enc}${qp.get('in') === '1' ? '&joined=1' : ''}`; else { t.textContent = 'Requested'; toast('Asked. A moderator will let you in.'); } }
+      if (r.state === 'member') { if (party) await toParty(party); else location.href = `${W.file}?g=${enc}${qp.get('in') === '1' ? '&joined=1' : ''}`; } else { t.textContent = 'Requested'; toast('Asked. A moderator will let you in.'); } }
     catch (x) { toast(x.message || 'Could not join.'); t.disabled = false; }
   } else if (act === 'decline') {
     await api(`/${enc}/invites/decline`, { method: 'POST' }).catch(() => {}); location.href = W.file;
@@ -537,7 +540,7 @@ if (auth || pub) (slug ? renderGroup() : renderIndex()).catch(() => { root.inner
 
 function mountPublic() {
   try { sessionStorage.setItem('herae_android_pop', '1'); } catch (e) { /* private mode */ }   // someone from a search gets the group, not an app sheet
-  const here = () => { const q = new URLSearchParams(location.search); ['in', 'joined', 'party'].forEach((k) => q.delete(k)); if (slug && !q.has('g')) q.set('g', slug); const s2 = q.toString(); return `${W.file}${s2 ? `?${s2}` : ''}`; };
+  const here = () => { const q = new URLSearchParams(location.search); ['in', 'joined', 'party', 'save'].forEach((k) => q.delete(k)); if (slug && !q.has('g')) q.set('g', slug); const s2 = q.toString(); return `${W.file}${s2 ? `?${s2}` : ''}`; };
   const join = (next) => `/signup.html?next=${encodeURIComponent(next)}`;
   document.querySelector('.s-tabs')?.remove();
   const top = document.createElement('header'); top.className = 'pub-top';
@@ -554,7 +557,7 @@ function mountPublic() {
     let next = here();
     if (pid && ctl.closest('.like-btn')) next = `post.html?id=${pid}&do=like`;
     else if (pid && /comment/.test(`${ctl.className} ${(ctl.parentElement || {}).className || ''}`)) next = `post.html?id=${pid}&do=comment`;
-    else if (ctl.closest('[data-g="join"]') && slug) next = `${W.file}?g=${encodeURIComponent(slug)}&in=1`;
+    else if (ctl.closest('[data-g="join"]') && slug) { const q = new URLSearchParams(location.search); next = `${W.file}?g=${encodeURIComponent(slug)}&in=1${['party', 'save'].map((k) => (/^\d{1,9}$/.test(q.get(k) || '') ? `&${k}=${q.get(k)}` : '')).join('')}`; }   // the watch party they came for survives the sign-up
     else if (ctl.closest('[data-join]')) next = `${W.file}?g=${encodeURIComponent(ctl.closest('[data-join]').dataset.join)}&in=1`;
     location.href = join(next);
   };
