@@ -23,6 +23,7 @@
   }
   if (document.body) bar(); else document.addEventListener('DOMContentLoaded', bar);
   if (/^#chats\/\d/.test(location.hash) || /[?&]plan=1\b/.test(location.search)) return;   // someone is talking to them, or asked them to a night (12-27: the first tap on "I'm in" only closed this): it shows on the next page of the visit instead
+  if (/save(=|%3D)1\b/.test(location.search)) { try { sessionStorage.setItem(KEY, '1'); } catch (e) { /* storage blocked */ } return; }   // saving a place in a watch party (herae.app/finale): the party's page offers the app right after
   try { if (sessionStorage.getItem(KEY)) return; } catch (e) { /* storage blocked: still show */ }
   var track = function (action) {
     try { var a = JSON.parse(localStorage.getItem('moments_auth') || 'null'); if (!a || !a.token) return;   // events are per account
