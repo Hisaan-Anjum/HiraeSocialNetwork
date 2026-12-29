@@ -76,7 +76,7 @@
     // Wording from walking it on a real phone 12-14: Google's pages say nothing when you join, Play says "Item not found"
     // until Google catches up, and the new tab is left with the phone's Back button.
     const STEPS = {
-      1: { title: 'Join the Herae testers', lines: ['Tap the pink button. A Google page opens.', 'Tap <strong>Join group</strong>, under “Herae Android testers”.', 'A box opens. Tap <strong>Join group</strong> again, at the bottom of the box.', 'The Join group button disappears. That means it worked. Press your phone’s <strong>Back</strong> button to come back here.'],
+      1: { title: 'Join the Herae testers', lines: ['Tap the pink button. A Google page opens.', 'Tap <strong>Join group</strong>, then <strong>Join group</strong> again at the bottom of the box.', 'The button disappears: it worked. Press <strong>Back</strong> to come here.'],
            fine: 'Already says “Leave group”? You’re already in. Press Back.', btn: 'Open the testers page', href: GROUP, ev: 'android_group' },
       2: { title: 'Say yes to testing', lines: ['Tap the pink button. A Google Play page opens.', 'Tap <strong>Become a tester</strong>. (If it already says “You are a tester”, that’s fine.)', 'Press your phone’s <strong>Back</strong> button to come back here.'],
            fine: 'It says the app isn’t available? Google is still adding you. Wait 10 minutes and tap the pink button again.', btn: 'Become a tester', href: OPTIN, ev: 'android_optin' },
