@@ -1635,7 +1635,15 @@
         }
       }
       if (!team && p.role !== 'owner' && p.hostWatching) actions.prepend(el('button', { type: 'button', class: 'hb hb-primary', onclick: () => partyHandOff({ target: p.owner, mode: 'join' }, `Asked ${p.owner} to let you in. When they do, Herae asks you to confirm — keep its window open.`) }, 'Join the watch'));
-      if (!team && p.role !== 'owner' && !p.hostWatching) actions.append(el('span', { class: 'muted', style: 'font-size:var(--h-size-sm)' }, `${p.owner} hasn’t started watching yet.`));
+      if (!team && p.role !== 'owner' && !p.hostWatching) {
+        actions.append(el('span', { class: 'muted', style: 'font-size:var(--h-size-sm)' }, `${p.owner} hasn’t started watching yet. The button to join appears here by itself.`));
+        // someone here early gets the button when the host starts, without reloading (finale rehearsal, 12-29)
+        const wait = setInterval(async () => {
+          if (!actions.isConnected || location.hash.replace(/^#/, '').split('/').slice(0, 2).join('/') !== `parties/${id}`) return clearInterval(wait);
+          const n = await apiRequest(`/api/parties/${id}`).catch(() => null);
+          if (n && n.party.hostWatching && actions.isConnected && !document.querySelector('dialog[open]')) { clearInterval(wait); renderParty(id, token); }
+        }, 10000);
+      }
       if (p.role !== 'owner') actions.append(el('button', { type: 'button', class: 'hb hb-quiet', onclick: async () => {
         if (await dialog(`Leave ${p.title}?`, el('p', { class: 'muted' }, 'You can come back with the invite link while there’s room.'), [['Stay', 'hb-quiet', false], ['Leave', 'hb-danger', true]])) { await act('/leave'); location.hash = 'parties'; } } }, 'Leave party'));
       if (mod) {
