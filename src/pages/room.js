@@ -281,7 +281,7 @@ const seek = (t, soon) => { last = null; fixAt = soon ? now() - fixGap + 2 : now
   };
   function say(from, text) { const d = document.createElement('div'); d.className = from === auth.username ? 'me' : ''; const b = document.createElement('b'); b.textContent = from === auth.username ? 'You ' : `${cap(called(from))} `; d.append(b, text); const l = $('rmLog'); l.append(d); while (l.children.length > 200) l.firstChild.remove(); l.scrollTop = l.scrollHeight; }
   $('rmForm').onsubmit = (e) => { e.preventDefault(); const v = $('rmText').value.trim(); if (v) { tell({ type: 'chat', text: v }); $('rmText').value = ''; } };
-  $('rmLeave').onclick = () => { tell({ type: 'leave' }); over = true; stopCall(); pauseVideo(); cover('See you next time', '', isGuest ? '' : 'Back to Herae', () => { location.href = '/memories.html'; }); $('rmLeave').hidden = true; };
+  $('rmLeave').onclick = () => { tell({ type: 'leave' }); over = true; stopCall(); pauseVideo(); if (ANDROID && !/HeraeAndroid\//.test(UA)) cover('See you next time', 'Next time, use the Herae app: Netflix, YouTube and the rest, in sync on this phone, with your call over the film.', 'Get the app', () => { location.href = '/android?utm_source=room_end'; }); else cover('See you next time', '', isGuest ? '' : 'Back to Herae', () => { location.href = '/memories.html'; }); $('rmLeave').hidden = true; };
   const share = $('rmShare'); if (share) share.onclick = async () => { const i = await myLink(); if (i) shareLink(i.url, `Send ${name} the link`); };
 
   function ended(minutes) {

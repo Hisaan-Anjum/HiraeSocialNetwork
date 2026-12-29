@@ -6,6 +6,8 @@
   var ua = navigator.userAgent || '';
   if (!/Android/i.test(ua) || /HeraeAndroid\//.test(ua)) return;
   if (/^\/(android|get)(\.html)?$/.test(location.pathname) || /^\/invite(\/|\.html)/.test(location.pathname) || /^\/(pay|app-google|admin|analytics|room)\.html$/.test(location.pathname)) return;
+  // accepting an invite: nothing over the form, the app is their very next page (founder 12-30: the sheet covered the sign-up)
+  try { if (/^\/(signup|login|forgot)\.html$/.test(location.pathname) && localStorage.getItem('moments_pending_invite')) return; } catch (e) { /* storage blocked: as before */ }
   var KEY = 'herae_android_pop';
   // founder 12-10 ("a one-time popup isn't enough"): a slim bar at the top of every page as well, every visit. App pages
   // (app-nav.js) have their own sticky top bar for this (androidBar), so only the other pages get this one.

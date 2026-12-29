@@ -640,7 +640,7 @@
     }[step];
     if (/^(no_profile|discovery_off|browse)$/.test(step) && page === 'social.html' && /^(#discover.*)?$/.test(location.hash)) return;   // New people shows the people themselves
     if (page === 'social.html' && /^#chats\/./.test(location.hash)) return;   // in a conversation the conversation is the next step (12-24: "a match is waiting" sat over that very match)
-    if (page === 'find.html') return;   // one decision on that page: the film
+    if (page === 'find.html' || /^\/android(\.html)?$/.test(location.pathname)) return;   // one decision on those pages: the film, the app
     if (page === 'watch-profile.html' && /[?&](gate=1|start=public)/.test(location.search)) return;   // the form it asks them to fill in, and the first question stands alone (12-25: this bar and an empty profile card pushed it off a phone's screen)
     if (document.querySelector('.an-connect[data-step="waiting"]')) return;   // someone is waiting right now: that alone
     if (step === 'connected' && page === 'memories.html') return;   // home says it itself, bigger (tonight.js)

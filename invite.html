@@ -585,8 +585,27 @@
       // app for this phone; the laptop link stays as the other way
       const droid = /Android/i.test(navigator.userAgent || '') && !/HeraeAndroid\//.test(navigator.userAgent || '');
       el('panelPhone').querySelector('[data-watch-here]').textContent = `Watch with ${who} now`;
-      if (droid) el('phoneNote').textContent = `Then get the Herae app on this phone: ${who} can be on a phone or a laptop. Or open it on your computer.`;
+      // Android (founder 12-30, "nothing gets broken in between"): the big button said "Watch now, no account needed", made a guest, and the room's door
+      // said "Get the app": 4 of 4 recent ones ended there, with no address to tell them when the app was ready. Now one path: account, then the app.
+      // Only someone already waiting in the web room (room=1) is still joined right here.
+      if (droid && new URLSearchParams(location.search).get('room') !== '1') {
+        el('panelPhone').querySelector('[data-watch-here]').hidden = true;
+        el('phoneAccept').className = 'btn btn-primary invite-cta'; el('phoneAccept').textContent = `Accept and join ${who}`;
+        el('phoneLead').textContent = 'Free. Make your account, then get the Herae app for this phone. We’ll email you the moment your app is ready.';
+        el('panelPhone').insertBefore(el('phoneAccept'), el('phoneLead'));
+        ['phoneEmail', 'phoneNote'].forEach((id) => { el(id).hidden = true; }); el('phoneCopy').parentElement.hidden = true;
+      }
       const after = droid ? '/android' : preview.guest ? '/memories.html' : '/user.html?u=' + encodeURIComponent(who);
+      // The app is public on Play (12-30): one button. The invite goes through Play's own install to the app's first screen, so nothing is made here:
+      // the guest account this page used to make stayed behind in the browser, and the app started them again with nobody.
+      if (droid) fetch('/api/android/public').then((r) => r.json()).then((d) => {
+        if (!d.public) return;
+        const b = el('panelPhone').querySelector('[data-watch-here]'), a = document.createElement('a');
+        b.hidden = false; a.className = b.className; a.id = 'phoneApp'; a.textContent = `Get Herae and join ${who}`;
+        a.href = `${d.link}&referrer=${encodeURIComponent('invite=' + code)}`; a.onclick = () => { try { trackEvent('connect_nudge', { step: 'android_install', action: 'open' }); } catch (e) { /* the link still works */ } };
+        b.replaceWith(a); el('phoneLead').textContent = 'Free on Google Play. Install it, open it, and you’re connected.';
+        ['phoneAccept', 'phoneLogin', 'phoneEmail', 'phoneNote'].forEach((id) => { el(id).hidden = true; }); el('phoneCopy').parentElement.hidden = true;
+      }).catch(() => {});
       const go = (page) => { try { sessionStorage.setItem('moments_return_to', after); } catch (e) { /* lands on home */ } location.href = page + inviteQuery; };
       let accepted = false;
       el('phoneAccept').addEventListener('click', (e) => { if (accepted) return; e.preventDefault(); go('/signup.html'); });
@@ -597,8 +616,8 @@
         el('phoneAccept').textContent = 'Accepting…';
         redeemPendingInvite().then((r) => {
           if (!r || !r.ok || r.self) { el('phoneAccept').textContent = 'Accept: open my account'; return; }
-          el('phoneLead').textContent = `You’re connected to ${who}.${droid ? ' Get the app and you can watch on this phone.' : ''}`;
-          el('phoneAccept').textContent = droid ? 'Get the Herae Android app' : `Open ${who}’s page`;
+          el('phoneLead').textContent = `You’re connected to ${who}.${droid ? ' One thing left: the app for this phone.' : ''}`;
+          el('phoneAccept').textContent = droid ? 'Get the Herae app' : `Open ${who}’s page`;
           el('phoneAccept').href = after; accepted = true;
         });
       }
