@@ -154,3 +154,22 @@
     ev.preventDefault(); ev.stopPropagation(); relabel(); open(a.dataset.handoffEmail || '', a.dataset.handoffPath);
   }, true);
 })();
+
+// ── The Dar-e-Nijaat finale, for people our reels sent (2026-12-29) ──
+// The address inside a reel can't be tapped, so fans use the link in our bio, and that opens the couples' home page, which said nothing
+// about the finale. One line on top for them, until the party starts to end. shortcut: one event, dates inside; change or drop after 1 January 2027.
+(function () {
+  if (Date.now() > Date.parse('2027-01-01T17:30:00Z') || document.getElementById('pushBar')) return;
+  if (/^\/(finale|invite|r|android|get)(\/|$)|\/(signup|login|room|pay|app-google|movie|groups|party)\.html/.test(location.pathname) || /HeraeAndroid\//.test(navigator.userAgent)) return;
+  if (!/Instagram|BytedanceWebview|musical_ly|TikTok|FBAN|FBAV/i.test(navigator.userAgent) && !/(^|\.)(instagram|tiktok|facebook)\.com$/.test((document.referrer.match(/^https?:\/\/([^/]+)/) || [])[1] || '')) return;
+  var tz = '', langs = (navigator.languages || [navigator.language]).join();
+  try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; if (localStorage.getItem('moments_auth')) return; } catch (e) { /* storage blocked: still show */ }
+  if (/^(America|Europe|Australia)\//.test(tz) && !/\b(ur|hi|pa|bn)\b/i.test(langs)) return;   // our couples' reels bring those: nothing about a drama they don't know
+  function show() {
+    var d = document.createElement('div'); d.id = 'pushBar'; d.setAttribute('role', 'region'); d.setAttribute('aria-label', 'Dar-e-Nijaat finale');   // the id android-pop.js looks for: one bar, never two
+    d.style.cssText = 'display:flex;align-items:center;gap:12px;padding:10px 16px;background:linear-gradient(90deg,#D61F69,#B4153A);color:#fff;font:14px/1.35 "DM Sans",system-ui,sans-serif';
+    d.innerHTML = '<span style="flex:1;min-width:0"><b>Dar-e-Nijaat finale, online</b><br>Friday 9 pm, from your home</span><a href="https://herae.app/finale?utm_source=social_bar" style="flex:none;padding:10px 16px;border-radius:999px;background:#fff;color:#B4153A;font-weight:700;text-decoration:none;white-space:nowrap">Save my place</a>';
+    document.body.prepend(d); try { sessionStorage.setItem('herae_android_pop', '1'); } catch (e) { /* fine */ }   // no app sheet over it: the party's page offers the app right after
+  }
+  if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
+})();
