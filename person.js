@@ -37,4 +37,18 @@
     return function (dir) { clearTimeout(timer); first = false; box.classList.remove('pa-go', 'pa-pop', 'pa-hold'); show((i + dir + n) % n); };
   }
   window.heraePerson = { art: art, stage: stage };
+
+  // A yes pressed before they have a card: kept, and sent the moment the card is up (12-30: 4 of 5 turned back at the photo, and going on skipped the very person they'd chosen).
+  // shortcut: kept in this browser only; keep it on the server if people start finishing their card on another device
+  var KEEP = 30 * 864e5, key = function () { var a = window.getAuth && window.getAuth(); return 'herae_yes_kept:' + ((a && a.username) || ''); };
+  var list = function () { try { return (JSON.parse(localStorage.getItem(key())) || []).filter(function (x) { return x && x.u && Date.now() - x.t < KEEP; }); } catch (e) { return []; } };
+  var put = function (l) { try { localStorage.setItem(key(), JSON.stringify(l.slice(-50))); } catch (e) { /* storage blocked: as before */ } };
+  var drop = function (u) { put(list().filter(function (x) { return x.u !== u; })); };
+  window.heraeKept = { list: list, drop: drop,
+    has: function (u) { return list().some(function (x) { return x.u === u; }); },
+    add: function (c, film) { if (c && c.username) put(list().filter(function (x) { return x.u !== c.username; }).concat({ u: c.username, n: String(c.name || c.username).split(' ')[0].slice(0, 24), f: film || undefined, t: Date.now() })); },
+    names: function () { var l = list(); return !l.length ? '' : l.length === 1 ? l[0].n : l.length === 2 ? l[0].n + ' and ' + l[1].n : l[0].n + ' and ' + (l.length - 1) + ' more'; },
+    // every one of them, one after another; someone who has left by now is let go, a dropped connection keeps the rest for next time. Resolves to who said yes back.
+    send: function () { var back = []; return list().reduce(function (p, x) { return p.then(function () { return window.apiRequest('/api/discover/interest', { method: 'POST', body: JSON.stringify({ username: x.u, film: x.f }) })
+      .then(function (r) { drop(x.u); if (r && r.matched) back.push({ username: x.u, name: x.n, id: r.conversationId, why: r.why }); }, function (e) { if (e && e.status >= 400 && e.status < 500 && e.status !== 401 && e.status !== 429) drop(x.u); }); }); }, Promise.resolve()).then(function () { return back; }); } };
 })();

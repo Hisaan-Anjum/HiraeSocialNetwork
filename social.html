@@ -603,7 +603,8 @@
     async function renderDiscover(first) {
       const v = $('v-discover'); v.innerHTML = ''; v.append(el('div', { class: 'h-skeleton', style: 'height:360px', 'aria-hidden': 'true' }));
       let r; try { r = await apiRequest('/api/discover/deck?look=1' + (first ? `&first=${encodeURIComponent(first)}` : '')); } catch (e) { v.innerHTML = ''; v.append(el('p', { class: 'h-empty' }, e.message || 'Could not load.')); return; }
-      deck = r.cards; noCard = r.ready === false; more = !!r.more; dealtTo.clear(); likedYou = r.likedYou || 0; widen = r.widen || 0; v.innerHTML = '';
+      deck = r.cards; noCard = r.ready === false; more = !!r.more; dealtTo.clear(); if (noCard) { const said = heraeKept.list().map((x) => x.u); said.forEach((u) => dealtTo.add(u)); deck = deck.filter((c) => !said.includes(c.username)); } else if (r.ready && heraeKept.list().length) heraeKept.send().then((yes) => { if (yes.length) { refreshBadges(); toast(`You and ${yes[0].name} both said yes. Say hi in Chats.`); } });   // a yes from before they had a card: kept while they look, sent once the card is up
+      likedYou = r.likedYou || 0; widen = r.widen || 0; v.innerHTML = '';
       // First visit: a tutorial card leads the deck (founder 10-23: "the tutorial card should just be the tutorial") —
       // swiping or tapping it only dismisses it; it is never a person.
       let coached = true; try { coached = !!localStorage.getItem('hz_swipe_coach'); } catch (e) { /* storage blocked: no tutorial */ }
@@ -688,12 +689,12 @@
           else fallback();   // blocked or unsupported (iPhone Safari): email is the channel
         }).catch(fallback);
         // Without a card nobody can find them either: that comes first (12-29: someone looked at all 32 people and left with nothing but "we'll tell you").
-        const makeCard = noCard ? el('a', { class: 'hb hb-primary dz-empty-cta', href: 'meet.html?card=1&from=people&back=/social.html' }, 'Make my card') : '';
+        const makeCard = noCard ? el('a', { class: 'hb hb-primary dz-empty-cta', href: 'meet.html?card=1&from=people&back=/social.html' }, heraeKept.list().length ? 'Finish my card' : 'Make my card') : '';
         const partySlot = el('div'); deckParties().then((c) => { if (c) partySlot.append(c); });
         const link = (href, text) => el('a', { href, class: 'dz-empty-link' }, text);
         v.append(el('div', { class: 'h-empty h-stack dz-empty' },
           el('h2', {}, 'You’ve met everyone for now'),
-          el('p', { class: 'dz-empty-lede' }, noCard ? 'Now let them find you. Your card takes about a minute, and nobody can message you until you both say yes.' : 'We’ll tell you the moment someone who likes what you like joins. One tap opens their card.'),
+          el('p', { class: 'dz-empty-lede' }, noCard && heraeKept.list().length ? `Your yes to ${heraeKept.names()} is saved. It goes out with your card, which takes about a minute.` : noCard ? 'Now let them find you. Your card takes about a minute, and nobody can message you until you both say yes.' : 'We’ll tell you the moment someone who likes what you like joins. One tap opens their card.'),
           makeCard, hero, partySlot,
           el('div', { class: 'dz-empty-wait' }, el('span', { class: 'muted' }, 'While you wait'),
             el('div', { class: 'dz-empty-links' }, partyLink, link('contacts.html', 'Invite someone you know'), link('watch-profile.html', 'Add films to your profile'))),

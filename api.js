@@ -473,7 +473,7 @@ async function apiRequest(path, options = {}) {
     window.location.href = '/index.html';
     throw new Error('Session expired — please log in again.');
   }
-  if (!resp.ok) throw new Error(data.error || 'Something went wrong.');
+  if (!resp.ok) throw Object.assign(new Error(data.error || 'Something went wrong.'), { status: resp.status, code: data.code });
   if (reading) heraeStay.note(path, data);
   return data;
 }
