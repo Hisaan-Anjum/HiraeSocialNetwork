@@ -405,10 +405,11 @@
     const until = gift && st.compUntil ? new Date(st.compUntil).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
     const name = gift ? 'Unlimited nights' : st.plan === 'together' ? 'Herae Together' : st.plan === 'plus' ? 'Herae Plus' : 'Herae Unlimited';
     const fmt = (d) => (d % 1 === 0 ? String(d) : d.toFixed(1));
-    const limit = st.hoursLimit > 0 ? st.hoursLimit : 10; const left = Math.max(0, Math.round((limit - (st.hoursUsed || 0)) * 10) / 10); const welcome = st.welcomeNightsLeft || 0;
+    const limit = st.hoursLimit > 0 ? st.hoursLimit : 6; const left = Math.max(0, Math.round((limit - (st.hoursUsed || 0)) * 10) / 10); const welcome = st.welcomeNightsLeft || 0;
     if (!st.unlimited && welcome && welcome === st.welcomeNightsTotal && !st.hoursUsed) return;   // no Upgrade before their first night (12-22)
     const rest = st.unlimited ? (gift ? `a gift${until ? ` until ${until}` : ''}` : st.source === 'partner' ? 'with your partner · unlimited nights' : 'unlimited nights')
       : st.inWelcomeNight && !welcome ? 'tonight is a welcome night' : welcome ? `${welcome} welcome night${welcome === 1 ? '' : 's'} left, then ${fmt(left)} h`
+      : st.nightsLeft ? `${st.nightsLeft} movie night${st.nightsLeft === 1 ? '' : 's'} ready for you both`
       : st.atLimit ? `all ${fmt(limit)} h used this month` : `${fmt(left)} of ${fmt(limit)} h left this month`;
     const bar = document.createElement('div'); bar.className = `an-plan${paid ? ' is-paid' : st.unlimited ? ' is-gift' : ''}`; bar.setAttribute('role', 'status');
     if (paid) { const star = document.createElement('span'); star.className = 'an-plan-star'; star.setAttribute('aria-hidden', 'true'); star.textContent = '★'; bar.append(star); }

@@ -129,14 +129,15 @@
       const left = s.welcomeNightsLeft || 0;
       planStatus.textContent = left > 0
         ? `${left} free welcome night${left === 1 ? '' : 's'} left — they don't count toward your hours.`
-        : `${s.hoursUsed || 0} of ${s.hoursLimit || 4} free hours used this month.`;
+        : `${s.nightsLeft ? `${s.nightsLeft} movie night${s.nightsLeft === 1 ? '' : 's'} ready for you both. ` : ''}${s.hoursUsed || 0} of ${s.hoursLimit || 6} free hours used this month.`;
       // A new account on the same two browsers continues the older account's free plan (server carryAllowance).
       if (s.carried) {
         planStatus.textContent = "You two have already used your free nights and this month's free hours on this browser. A new account doesn't restart them. One Herae Together plan covers both of you, and your free hours come back on the 1st.";
         // shortcut: the Russian line names no price (the ruble price lives in lava's offer, not on this page).
         window.heraeInRussia().then((ru) => { if (ru) planStatus.textContent = 'Вы вдвоём уже использовали бесплатные вечера и бесплатные часы этого месяца в этом браузере. Новый аккаунт их не обнуляет. Одна подписка Herae Together действует на обоих. Бесплатные часы вернутся 1-го числа.'; }).catch(() => {});
       }
-      actions.appendChild(linkButton('See plans', 'upgrade.html', true));
+      if (s.nightsLeft) actions.appendChild(linkButton('Start tonight', 'memories.html', true));
+      actions.appendChild(linkButton('See plans', 'upgrade.html', !s.nightsLeft));
       actions.appendChild(linkButton('Invite another couple', 'refer.html', false));
       return;
     }
@@ -265,11 +266,17 @@
 
   // ── Init ──
   (async () => {
-    const justUpgraded = new URLSearchParams(location.search).has('upgraded');
+    const justUpgraded = new URLSearchParams(location.search).has('upgraded'), justNights = new URLSearchParams(location.search).has('nights');
     let s;
     try { s = await apiRequest('/api/subscription/status'); }
     catch (e) { planName.textContent = 'Something went wrong'; say(e.message || '', 'err'); return; }
 
+    // Bought movie nights (12-30): the same wait, then how many are ready.
+    if (justNights) {
+      planName.textContent = 'Getting your movie nights ready…'; planStatus.textContent = 'This takes a few seconds.';
+      for (let i = 0; i < 45 && !s.nightsLeft; i++) { await sleep(2000); try { s = await apiRequest('/api/subscription/status'); } catch (e) {} }
+      if (!s.nightsLeft) { planName.textContent = 'Payment received'; planStatus.textContent = 'Your movie nights will be here in a minute or two, and we’ll email you a receipt.'; return; }
+    }
     // Just paid? Wait for the (authoritative) webhook rather than flashing "Free".
     if (justUpgraded && !s.unlimited) {
       planName.textContent = 'Finalizing your upgrade…';
