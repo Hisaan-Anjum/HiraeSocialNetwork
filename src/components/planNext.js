@@ -66,6 +66,13 @@ export async function mountPlanNext(anchor, { partner, startedAt, via = 'review'
       { label: 'Same time in 2 days', when: at(2, h, m) },
       { label: 'Same night next week', when: at(7, h, m) },
     ];
+  // New Year's Eve is a reason of its own: offered by name from the 29th
+  const now = new Date();
+  if (!back && now.getMonth() === 11 && now.getDate() >= 29) {
+    const nye = first || h < 12 ? at(31 - now.getDate(), 21, 0) : at(31 - now.getDate(), h, m);
+    const i = options.findIndex((o) => o.when.toDateString() === nye.toDateString());
+    if (nye > now) options[i < 0 ? 1 : i] = { label: 'New Year’s Eve', say: 'on New Year’s Eve', when: nye };
+  }
   const which = first ? 'first' : 'next';
 
   // Habit plan 2: "Next up" — the film for the planned night, or whose turn it is to pick it (whoever didn't start the
@@ -149,10 +156,10 @@ export async function mountPlanNext(anchor, { partner, startedAt, via = 'review'
     const o = options[0], idea = ideas[turn] || null, half = !idea && stats.half;
     card.innerHTML = `${countLine}
       ${idea ? `<div class="plan-next-idea">${idea.poster ? `<img src="${escapeHtml(idea.poster)}" alt="" width="64" height="96" onerror="this.remove()">` : ''}<div>
-        <div class="plan-next-title">${escapeHtml(idea.title)} ${o.label.toLowerCase()} with ${escapeHtml(partner)}?</div>
+        <div class="plan-next-title">${escapeHtml(idea.title)} ${o.say || o.label.toLowerCase()} with ${escapeHtml(partner)}?</div>
         <div class="plan-next-sub">${escapeHtml(idea.line)}</div><div class="plan-next-sub">${escapeHtml(fmt(o.when))}</div>
         ${ideas.length > 1 ? '<button type="button" class="link-btn plan-next-swap">Another film</button>' : ''}</div></div>`
-    : `<div class="plan-next-title">${icon('calendar', 18)} ${half ? 'Finish it' : first || !n ? 'Watch' : 'Again'} ${o.label.toLowerCase()} with ${escapeHtml(partner)}?</div>
+    : `<div class="plan-next-title">${icon('calendar', 18)} ${half ? 'Finish it' : first || !n ? 'Watch' : 'Again'} ${o.say || o.label.toLowerCase()} with ${escapeHtml(partner)}?</div>
       ${half ? `<div class="plan-next-sub">You two stopped at ${half.pct}%.</div>` : ''}<div class="plan-next-sub">${escapeHtml(fmt(o.when))}. You both get a reminder an hour before.</div>`}
       <div class="plan-next-row">
         <button type="button" class="btn btn-primary plan-next-ask">Ask ${escapeHtml(partner)}</button>
