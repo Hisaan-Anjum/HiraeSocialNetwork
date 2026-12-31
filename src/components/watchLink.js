@@ -79,7 +79,7 @@ function offerLink(note) {
 /** Open a link for two (the existing hand-off: the extension opens it, starts the night and invites `who`); `note` says
  *  what happened in words. Shared by this box and a post's video link (linkMenu.js). */
 export async function startTogether(url, who, note) {
-  const track = (result) => { try { window.trackEvent && window.trackEvent('watch_link_start', { result }); } catch (e) { /* best-effort */ } };
+  const track = (result) => { try { window.trackEvent && window.trackEvent('watch_link_start', { result }, { keepalive: true }); } catch (e) { /* best-effort */ } };
   note.textContent = 'Opening it…';
   // They're already sitting in the web room (an iPhone has nothing else): the extension would call them offline (12-26, a first night lost)
   const inRoom = await Promise.resolve(getAuth() && window.getContacts && window.getContacts()).then((d) => ((d && d.contacts) || []).some((c) => c.username === who && c.inRoom && !c.online), () => false);
@@ -93,7 +93,7 @@ export async function startTogether(url, who, note) {
   if (!r.handled) {
     track('no_extension');
     // founder 12-22: an Android phone watches in the Herae app, always
-    if (/Android/i.test(navigator.userAgent)) { note.innerHTML = 'On Android, you watch together in the Herae app. <a href="/android?utm_source=watch_sheet">Get the app</a>'; return; }
+    if (/Android/i.test(navigator.userAgent)) { note.textContent = 'On Android you watch in the Herae app. Opening it…'; location.href = '/android?utm_source=watch_sheet'; return; }   // a small link here was missed ten taps in a row (12-29)
     // A phone can't run Herae: say so, and email this page to their computer in one tap (src-tag.js).
     if (window.heraeSendToLaptop) {
       note.textContent = 'Watching together runs in Chrome on a computer. ';
