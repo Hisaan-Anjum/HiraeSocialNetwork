@@ -35,6 +35,7 @@
   .an-btn { display: inline-flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box; padding: 13px 16px; border-radius: 999px; border: 0;
     background: #D61F69; color: #fff; font-size: 16px; font-weight: 700; text-decoration: none; cursor: pointer; }
   .an-btn, .an-back { font-family: inherit; }
+  .an .an-card .an-btn + .an-fine { margin-top: 12px; }
   .an form label { display: block; margin: 0 0 8px; font-size: 15px; font-weight: 600; }
   .an form[hidden] { display: none; }
   .an input { width: 100%; box-sizing: border-box; margin: 0 0 10px; padding: 13px 16px; border-radius: 14px; border: 1px solid var(--card-line, var(--h-line)); background: transparent; color: inherit; font: inherit; font-size: 16px; }
@@ -147,6 +148,16 @@
         const s = document.createElement('script'); s.src = '/qrcode-generator.js';
         s.onload = () => { const q = window.qrcode(0, 'M'); q.addData(PAGE + '?utm_source=qr'); q.make(); document.getElementById('anQr').innerHTML = q.createSvgTag({ cellSize: 5, margin: 2, scalable: true }); };
         document.head.appendChild(s);
+        return;
+      }
+      // Inside Instagram's, TikTok's or Facebook's own browser nobody is signed in to Google and Google refuses to sign them in: every reel visitor
+      // stopped at step 1 (01-01). The steps are done in Chrome, where the phone's Google account already is.
+      const app = (navigator.userAgent.match(/Instagram|TikTok|musical_ly|BytedanceWebview|FBAN|FBAV/) || [])[0];
+      if (app) {
+        const from = app === 'Instagram' ? 'instagram' : /^FB/.test(app) ? 'facebook' : 'tiktok';
+        card('', `<h2>First, open this page in Chrome</h2><p>Google can’t sign you in here, so the app has to be added from your phone’s own browser.</p>
+          <a class="an-btn" href="intent://herae.app/android?utm_source=${from}_chrome#Intent;scheme=https;package=com.android.chrome;end">Open in Chrome</a>
+          <p class="an-fine">Nothing happens? Tap the <strong>three dots</strong> at the top of this screen, then <strong>Open in browser</strong>.</p>`);
         return;
       }
       const n = saved();
