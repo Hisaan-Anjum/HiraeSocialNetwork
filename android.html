@@ -66,7 +66,8 @@
     // Founder 12-13: one step at a time, only the one needed now, for people who aren't technical. Play's closed test
     // is open to a Google Group anyone can join. Google doesn't tell us who joined, so a step counts as done when it's
     // tapped (remembered on this phone); "Go back a step" is always there. Signed in with the app → straight to the partner.
-    const GROUP = 'https://groups.google.com/g/herae-android-testers/about',   // the group's home says "no permission" (conversations are managers-only); About has the Join button
+    // through Google's sign-in (straight on when signed in): signed out, the group shows no Join button at all, and a real couple walked past it (12-31)
+    const GROUP = 'https://accounts.google.com/ServiceLogin?continue=' + encodeURIComponent('https://groups.google.com/g/herae-android-testers/about'),   // About has the Join button; the group's home says "no permission"
       OPTIN = 'https://play.google.com/apps/testing/app.herae.android';
     const STORE = 'https://play.google.com/store/apps/details?id=app.herae.android', PAGE = 'https://herae.app/android';
     const android = /Android/i.test(navigator.userAgent);
@@ -77,12 +78,12 @@
     // Wording from walking it on a real phone 12-14: Google's pages say nothing when you join, Play says "Item not found"
     // until Google catches up, and the new tab is left with the phone's Back button.
     const STEPS = {
-      1: { title: 'Join the Herae testers', lines: ['Tap the pink button. A Google page opens.', 'Tap <strong>Join group</strong>, then <strong>Join group</strong> again at the bottom of the box.', 'The button disappears: it worked. Press <strong>Back</strong> to come here.'],
+      1: { title: 'Join the Herae testers', lines: ['Tap the pink button. If Google asks, sign in with the account your Play Store uses.', 'Tap <strong>Join group</strong>, then <strong>Join group</strong> again at the bottom of the box.', 'The button disappears: it worked. Press <strong>Back</strong> to come here.'],
            fine: 'Already says “Leave group”? You’re already in. Press Back.', btn: 'Open the testers page', href: GROUP, ev: 'android_group' },
       2: { title: 'Say yes to testing', lines: ['Tap the pink button. A Google Play page opens.', 'Tap <strong>Become a tester</strong>. (If it already says “You are a tester”, that’s fine.)', 'Press your phone’s <strong>Back</strong> button to come back here.'],
-           fine: 'It says the app isn’t available? Google is still adding you. Wait 10 minutes and tap the pink button again.', btn: 'Become a tester', href: OPTIN, ev: 'android_optin' },
+           fine: 'It says the app isn’t available? Google is still adding you. Wait 10 minutes and tap the pink button again. Still the same? Go back a step and join again.', btn: 'Become a tester', href: OPTIN, ev: 'android_optin' },
       3: { title: 'Install Herae', lines: ['Tap the pink button. Google Play opens.', 'Tap <strong>Install</strong>.', 'When it’s done, tap <strong>Open</strong>. Sign in, or make a free account. That’s it.'],
-           fine: 'Play says “Item not found”? Google is still adding you. Wait 10 minutes and tap the pink button again.', btn: 'Install Herae', href: STORE, ev: 'android_install' },
+           fine: 'Play says “Item not found”? Google is still adding you. Wait 10 minutes and tap the pink button again. Still the same? <a href="/android?step=1">Join the testers again</a>.', btn: 'Install Herae', href: STORE, ev: 'android_install' },
     };
     const card = (head, html) => { body.innerHTML = `<div class="an-card an-step">${head ? `<p class="an-count">${head}</p>` : ''}${html}</div>`; };
     const back = (n) => { const b = document.getElementById('anBack'); if (b) b.onclick = () => { save(n); render(); }; };
@@ -128,6 +129,15 @@
         catch (err) { note.textContent = err.message || 'That didn’t send. Try again.'; } };
       document.getElementById('anNow').onclick = () => { try { localStorage.setItem('herae_droid_joined', '1'); } catch (e) { /* fine */ } render(); };
     };
+    // Google never tells us, so we ask: without the join every later step fails with "Item not found"
+    const ask = () => {
+      card('Step 1 of 3', `<h2>Did it work?</h2><p>On the Google page, did <strong>Join group</strong> disappear after you tapped it twice?</p>
+        <button class="an-btn" id="anYes" type="button">Yes, I joined</button>
+        <button class="an-back" id="anBack" type="button">No, or I’m not sure: show me again</button>`);
+      back(1);
+      document.getElementById('anYes').onclick = () => { try { localStorage.setItem('herae_droid_joined', String(Date.now())); } catch (e) { /* no wait shown */ } render(); };
+    };
+    const asking = () => { try { return localStorage.getItem('herae_droid_joined') === 'ask'; } catch (e) { return false; } };
     const render = (st) => {
       if (st && st.public) {   // the app is public on Play (server/src/android-access.js checks): one step, for anyone
         card('', `<h2>Get Herae for Android</h2><p>Tap the button, then tap <strong>Install</strong>. Open Herae and sign in, or make a free account.</p>
@@ -163,6 +173,7 @@
       const n = saved();
       clearInterval(ticker); ticker = null;
       if (n > 3) return partner();
+      if (n === 2 && asking()) return ask();
       if (n === 2 && Date.now() - joinedAt() < WAIT) { waiting(); ticker = setInterval(() => { if ((document.activeElement || {}).id !== 'anTo') render(); }, 30000); return; }
       const d = STEPS[n];
       card(`Step ${n} of 3`, `<h2>${d.title}</h2><ol>${d.lines.map((l) => `<li>${l}</li>`).join('')}</ol>
@@ -173,10 +184,11 @@
       // tapped = done; the next step is waiting when they come back from Google's page
       document.getElementById('anGo').addEventListener('click', () => {
         tap(d.ev); save(n + 1);
-        if (n === 1) try { localStorage.setItem('herae_droid_joined', String(Date.now())); } catch (e) { /* no wait shown */ }
+        if (n === 1) try { localStorage.setItem('herae_droid_joined', 'ask'); } catch (e) { /* no question shown */ }
         setTimeout(render, 1500);
       });
     };
+    if (/[?&]step=1\b/.test(location.search)) { save(1); history.replaceState(null, '', location.pathname); }   // off the address, or a reload on the way back from Google would start over
     const auth = getAuth();
     const pub = await apiRequest('/api/android/public').catch(() => null);
     if (!(pub && pub.public) && auth && android) {
