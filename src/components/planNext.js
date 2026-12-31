@@ -100,7 +100,7 @@ export async function mountPlanNext(anchor, { partner, startedAt, via = 'review'
   // both in → the calendar line. reachable=false: a guest (no account to tell) or someone with Herae's emails off — say so,
   // and hand the planner a one-tap way to tell them, instead of promising an ask that never arrives (2026-10-04).
   function renderPlanned(when, { confirmed = false, theirs = false, id = null, reachable = true } = {}) {
-    const shareText = `Movie night ${fmt(when)} (my time)?${shareLink ? ` Open this on your computer in Chrome when it's time: ${shareLink}` : ''}`;
+    const shareText = `Movie night ${fmt(when)} (my time)?${shareLink ? ` Open this when it's time: ${shareLink}` : ''}`;
     if (theirs && !confirmed) {
       card.innerHTML = `${countLine}
         <div class="plan-next-title">${icon('calendar', 18)} ${escapeHtml(partner)} suggests a movie night: ${escapeHtml(fmt(when))}</div>
