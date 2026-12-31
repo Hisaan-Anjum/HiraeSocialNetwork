@@ -41,6 +41,15 @@
   .an input { width: 100%; box-sizing: border-box; margin: 0 0 10px; padding: 13px 16px; border-radius: 14px; border: 1px solid var(--card-line, var(--h-line)); background: transparent; color: inherit; font: inherit; font-size: 16px; }
   .an ol { margin: 0 0 12px; padding-left: 20px; font-size: 15px; line-height: 1.6; }
   .an a.an-btn, .an a.an-btn:visited { color: #fff; }   /* the site link colour otherwise wins on the <a> buttons */
+  /* what Google's page looks like, one picture for each line, an arrow on the button to press (founder 01-01) */
+  .an-pic { position: relative; aspect-ratio: 320 / 156; margin: 0 0 14px; border-radius: 16px; background: #fff; border: 1px solid var(--card-line, var(--h-line)); overflow: hidden; }
+  .an-pic svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .25s; }
+  .an-pic svg.on { opacity: 1; }
+  .an-pic text { font-family: Roboto, Arial, sans-serif; }
+  .an-arrow { animation: anTap 1s ease-in-out infinite alternate; }
+  @keyframes anTap { from { transform: translateY(12px); } to { transform: translateY(0); } }
+  @media (prefers-reduced-motion: reduce) { .an-arrow { animation: none; } .an-pic svg { transition: none; } }
+  .an-step li { transition: color .25s; } .an-step li::marker { font-weight: 700; } .an-step li.on::marker { color: #D61F69; }
   @media (max-width: 640px) { main.h-page { padding-bottom: 110px; } }   /* clear of the bottom bar */
 </style>
   <link rel="manifest" href="/manifest.webmanifest">
@@ -85,6 +94,24 @@
       3: { title: 'Install Herae', lines: ['Tap the pink button. Google Play opens.', 'Tap <strong>Install</strong>.', 'When it’s done, tap <strong>Open</strong>. Sign in, or make a free account. That’s it.'],
            fine: 'Play says “Item not found”? Google is still adding you. Wait 10 minutes and tap the pink button again. Still the same? <a href="/android?step=1">Join the testers again</a>.', btn: 'Install Herae', href: STORE, ev: 'android_install' },
     };
+    // Nobody can draw on Google's own pages, so the page to expect is drawn here first. x, y = the button to press.
+    const T = (x, y, t, o = '') => `<text x="${x}" y="${y}" font-size="14" fill="#202124" ${o}>${t}</text>`;
+    const BTN = (x, y, w, t, full) => `<rect x="${x}" y="${y}" width="${w}" height="32" rx="${full === 2 ? 16 : 4}" fill="${full ? '#1a73e8' : '#fff'}" stroke="${full ? '#1a73e8' : '#dadce0'}"/>` + T(x + w / 2, y + 21, t, `text-anchor="middle" font-weight="600" style="fill:${full ? '#fff' : '#1a73e8'}"`);
+    const ARROW = (x, y) => `<g transform="translate(${x} ${y})"><g class="an-arrow"><path d="M0 4 L17 25 H7 V48 H-7 V25 H-17 Z" fill="#D61F69" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></g></g>`;
+    const GREY = (...L) => L.map(([x, y, w]) => `<rect x="${x}" y="${y}" width="${w}" height="8" rx="4" fill="#e8eaed"/>`).join('');
+    const GROUPS = T(16, 26, 'Groups', 'font-size="15" style="fill:#5f6368"') + '<circle cx="298" cy="21" r="11" fill="#dadce0"/>', NAME = T(16, 62, 'Herae Android testers', 'font-weight="600"');
+    const PIC = {
+      1: [GROUPS + NAME + BTN(196, 41, 108, 'Join group') + GREY([16, 100, 90], [16, 118, 130], [16, 136, 70]) + ARROW(250, 78),
+        T(16, 28, 'Join Herae Android testers', 'font-weight="600"') + GREY([16, 46, 150], [16, 62, 110]) + T(152, 98, 'Cancel', 'style="fill:#5f6368"') + BTN(214, 77, 90, 'Join group') + ARROW(259, 107).replace('L17 25 H7 V48 H-7 V25 H-17', 'L15 18 H6 V34 H-6 V18 H-15'),
+        GROUPS + NAME + T(16, 96, '✓ No “Join group” button any more', 'font-weight="600" style="fill:#188038"') + GREY([16, 116, 170], [16, 134, 120])],
+      2: [T(16, 28, 'Google Play', 'style="fill:#5f6368"') + T(16, 54, 'Herae: Watch Movies Together', 'font-weight="600"') + BTN(16, 70, 140, 'Become a tester', 1) + GREY([176, 82, 120], [176, 98, 90]) + ARROW(86, 106).replace('L17 25 H7 V48 H-7 V25 H-17', 'L15 18 H6 V38 H-6 V18 H-15')],
+      3: ['<image href="/apple-touch-icon.png" x="16" y="16" width="44" height="44" style="clip-path: inset(0 round 10px)"/>' + T(72, 34, 'Herae', 'font-weight="600"') + T(72, 52, 'Watch Movies Together', 'font-size="12" style="fill:#5f6368"') + BTN(16, 72, 288, 'Install', 2) + ARROW(160, 106).replace('L17 25 H7 V48 H-7 V25 H-17', 'L15 18 H6 V38 H-6 V18 H-15')],
+    };
+    // which line each picture belongs to; the picture changes by itself and the line it shows is marked
+    const LINE = { 1: [1, 1, 2], 2: [1], 3: [1] }; let reel = null;
+    const picture = (n, only) => `<div class="an-pic" id="anPic" aria-hidden="true">${(only == null ? PIC[n] : [PIC[n][only]]).map((x, i) => `<svg viewBox="0 0 320 156" class="${i ? '' : 'on'}">${x}</svg>`).join('')}</div>`;
+    const playPicture = (n) => { clearInterval(reel); const f = [...document.querySelectorAll('#anPic svg')], li = [...body.querySelectorAll('ol li')]; let i = 0;
+      const show = () => { f.forEach((x, k) => x.classList.toggle('on', k === i)); li.forEach((x, k) => x.classList.toggle('on', k === LINE[n][i])); }; show(); if (f.length > 1) reel = setInterval(() => { i = (i + 1) % f.length; show(); }, 2400); };
     const card = (head, html) => { body.innerHTML = `<div class="an-card an-step">${head ? `<p class="an-count">${head}</p>` : ''}${html}</div>`; };
     const back = (n) => { const b = document.getElementById('anBack'); if (b) b.onclick = () => { save(n); render(); }; };
     const partner = () => {
@@ -131,7 +158,7 @@
     };
     // Google never tells us, so we ask: without the join every later step fails with "Item not found"
     const ask = () => {
-      card('Step 1 of 3', `<h2>Did it work?</h2><p>On the Google page, did <strong>Join group</strong> disappear after you tapped it twice?</p>
+      card('Step 1 of 3', `<h2>Did it work?</h2>${picture(1, 2)}<p>On the Google page, did <strong>Join group</strong> disappear after you tapped it twice?</p>
         <button class="an-btn" id="anYes" type="button">Yes, I joined</button>
         <button class="an-back" id="anBack" type="button">No, or I’m not sure: show me again</button>`);
       back(1);
@@ -176,11 +203,11 @@
       if (n === 2 && asking()) return ask();
       if (n === 2 && Date.now() - joinedAt() < WAIT) { waiting(); ticker = setInterval(() => { if ((document.activeElement || {}).id !== 'anTo') render(); }, 30000); return; }
       const d = STEPS[n];
-      card(`Step ${n} of 3`, `<h2>${d.title}</h2><ol>${d.lines.map((l) => `<li>${l}</li>`).join('')}</ol>
+      card(`Step ${n} of 3`, `<h2>${d.title}</h2>${picture(n)}<ol>${d.lines.map((l) => `<li>${l}</li>`).join('')}</ol>
         <a class="an-btn" id="anGo" href="${d.href}" target="_blank" rel="noopener">${d.btn}</a>
         <p class="an-fine">${d.fine}</p>
         ${n > 1 ? '<button class="an-back" id="anBack" type="button">Go back a step</button>' : ''}`);
-      back(n - 1);
+      back(n - 1); playPicture(n);
       // tapped = done; the next step is waiting when they come back from Google's page
       document.getElementById('anGo').addEventListener('click', () => {
         tap(d.ev); save(n + 1);
