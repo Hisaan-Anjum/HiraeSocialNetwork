@@ -10,7 +10,7 @@
   function art(p, o) { o = o || {};
     var f = filmsOf(p), w = [].concat(p.favoriteTitles || f.map(function (x) { return x.title; }), p.watchlist || [], p.genres || [], p.more || [], (p.line || '').replace(/^(Loves|Wants to watch|Wants|Into) /, '')).filter(Boolean);
     var wall = ((w.length ? w : ['Herae']).join(' · ') + ' · ').repeat(30).slice(0, 420), h = p.username ? hue(p.username) : (hue(p.i + p.line) + (o.k || 0) * 71) % 360, lazy = o.lazy ? ' loading="lazy"' : '';
-    return '<span class="pa' + (f.length ? '' : ' pa-bare') + (o.cls ? ' ' + o.cls : '') + '" style="--hue:' + h + '" aria-hidden="true">' + (f.length ? '<img class="pa-bg" src="' + esc(f[0].poster) + '" alt=""' + lazy + '>' : '') + '<span class="pa-words">' + esc(wall) + '</span>'
+    return '<span class="pa' + (f.length ? '' : ' pa-bare') + (o.cls ? ' ' + o.cls : '') + '" style="--hue:' + h + '" aria-hidden="true">' + (f.length ? '<img class="pa-bg" src="' + esc(f[0].poster) + '" alt=""' + lazy + '>' : '') + '<span class="pa-words" data-w="' + esc(wall) + '"></span>'
       + (f.length ? '<span class="pa-films" data-n="' + f.length + '">' + f.map(function (x) { return '<img src="' + esc(x.poster) + '" alt=""' + lazy + '>'; }).join('') + '</span>' : '')
       + '<i class="pa-face">' + (p.avatarUrl ? '<img src="' + esc(window.mediaUrl ? window.mediaUrl(p.avatarUrl) : p.avatarUrl) + '" alt="">' : esc((p.name || p.i || '?').trim()[0].toUpperCase())) + '</i></span>'; }
   // every film cover here and decoded, or not in time (founder 12-26: the films popped in before their covers had loaded, and the moment was gone); a cover that can't load leaves

@@ -45,3 +45,4 @@ Disallow: /*?*
 
 Sitemap: https://herae.app/sitemap.xml
 Sitemap: https://herae.app/sitemap-videos.xml
+Sitemap: https://herae.app/sitemap-dropped.xml
