@@ -41,6 +41,26 @@
   document.addEventListener('click', function (ev) { var a = ev.target.closest && ev.target.closest('a[href*="chromewebstore.google.com/detail/"]'); if (a) tagLink(a); }, true);
 })();
 
+// ── How many people open a public page, and how many press a button on it (12-31) ──
+// We could see Google's clicks and our sign-ups, and nothing between. One count when a page has been looked at for two seconds, one for the button pressed: the page, the kind of place
+// they came from, the kind of device. The id is made up for this one opening and kept nowhere. Not for members, not for test browsers.
+(function () {
+  try { if (navigator.webdriver || localStorage.getItem('moments_auth') || !/(^|\.)herae\.app$|^127\.0\.0\.1$|^localhost$/.test(location.hostname)) return; } catch (e) { return; }
+  var ua = navigator.userAgent, iid = Array.from(crypto.getRandomValues(new Uint8Array(8)), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+  var page = /^\/(film|p|g|vote|best|clips|u|invite|r)\//.test(location.pathname) ? location.pathname.split('/')[1] : (location.pathname.split('/').pop() || 'home').replace(/\.html$/, '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 44) || 'home';
+  var where = (new URLSearchParams(location.search).get('utm_source') || '') + ' ' + (document.referrer && !/^https?:\/\/([^/]*\.)?herae\.app/.test(document.referrer) ? document.referrer.split('/')[2] : '') + (/Instagram/i.test(ua) ? ' instagram' : /TikTok|musical_ly|Bytedance/i.test(ua) ? ' tiktok' : '');
+  var from = /chatgpt|openai|perplexity|claude|gemini|copilot/i.test(where) ? 'ai' : /chromewebstore/i.test(where) ? 'store' : /google|bing|yahoo|duckduck|ecosia|brave|yandex/i.test(where) ? 'search' : /instagram|tiktok|youtu|facebook|threads|bsky|t\.co|twitter|reddit|discord/i.test(where) ? 'social' : where.trim() ? 'link' : /^https?:/.test(document.referrer) ? 'inside' : 'direct';
+  var dev = /Android/i.test(ua) ? 'android' : /iPhone|iPad|iPod/i.test(ua) ? 'iphone' : 'laptop';
+  var send = function (step, to) { try { navigator.sendBeacon('/api/visit', new Blob([JSON.stringify({ step: step, iid: iid, page: page, from: from, dev: dev, to: to })], { type: 'application/json' })); } catch (e) { /* only a count */ } };
+  setTimeout(function () { if (document.visibilityState === 'visible') send('open'); }, 2000);
+  var done = {};
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest && ev.target.closest('a[href]'); if (!a) return;
+    var h = a.getAttribute('href') || '', to = a.dataset.handoff || /chromewebstore/.test(h) ? (/\/android/.test(h) ? 'app' : 'store') : /\/android|play\.google/.test(h) ? 'app' : /signup/.test(h) ? 'signup' : /login/.test(h) ? 'login' : /room/.test(h) ? 'room' : /what-to-watch|find\.html|\/pick/.test(h) ? 'picker' : /pricing|upgrade/.test(h) ? 'pricing' : '';
+    if (to && !done[to]) { done[to] = 1; send('tap', to); }
+  }, true);
+})();
+
 // ── On a phone, "Add to Chrome" is a dead end: send it to the laptop instead (2026-10-11) ──
 // Search and ChatGPT traffic lands on the guides and signs up on the site — 8 of 10 site sign-ups since 09-20 never
 // used the extension, and the phone path explains it: the Chrome Web Store can't install anything on a phone, and

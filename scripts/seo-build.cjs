@@ -121,10 +121,18 @@ const errors = [];
 const LD_RE = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g;
 const MARK_RE = /\n?<!-- seo-build:start -->[\s\S]*?<!-- seo-build:end -->/g;
 
+// The way in, on a guide's first screen (12-31): each guide explained a countdown and screen sharing first and Herae's button sat below the fold; Google visits to sign-ups were about 3 in 100.
+// Built here so all guides say the same. Not on pages whose own first step is something else.
+const NO_WAY_IN = ['about.html', 'film-night.html', 'find-someone-to-watch-movies-with.html'];
+const wayIn = (file, html) => (NO_WAY_IN.includes(file) || !html.includes('<article class="guide">') ? html : html.replace(/(<p class="lede">(?:(?!<\/p>)[\s\S])*<\/p>)(?![\s\S]{0,300}cta-box)/, `$1
+    <div class="cta-box way-in"><strong>Press play once. It plays for both of you.</strong>
+      <p style="margin:6px 0 0">Same second, in two places, with their face beside the film. Free to start, and they can join from a laptop or an Android phone.</p>
+      <a class="btn btn-gold" href="${facts.chromeWebStore}?utm_source=top-${file.replace('.html', '').slice(0, 40)}" target="_blank" rel="noopener">Add to Chrome — free</a></div>`));
+
 for (const [file, section] of PUBLIC) {
   const p = path.join(DIST, file);
   if (!fs.existsSync(p)) { errors.push(`${file}: listed as public but not in dist/`); continue; }
-  let html = fs.readFileSync(p, 'utf8').replace(MARK_RE, '');
+  let html = wayIn(file, fs.readFileSync(p, 'utf8').replace(MARK_RE, ''));
   const title = (html.match(/<title>([\s\S]*?)<\/title>/) || [])[1];
   const desc = (html.match(/<meta name="description" content="([^"]*)"/) || [])[1];
   const canon = (html.match(/<link rel="canonical" href="([^"]*)"/) || [])[1];
