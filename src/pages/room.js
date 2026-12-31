@@ -163,8 +163,10 @@ function room() {
   // over (12-25, two nights of one couple). Every ping is answered, so silence means it is dead: a new line, at once.
   const alive = (since) => { if (over || document.hidden || !ws || ws.readyState !== 1 || heard >= since) return true; const dead = ws; line('Reconnecting…'); tries = 0; connect(); try { dead.close(); } catch (e) { /* gone already */ } return false; };
   setInterval(() => { if (alive(now() - 19)) tell({ type: 'ping', t: now() }); }, 8000);
+  let closing = false; addEventListener('pageshow', () => { closing = false; });   // closed is not stepped away: the server waits 1 minute for one, 5 for the other
+  addEventListener('pagehide', () => { closing = true; tell({ type: 'away', away: false }); });
   document.addEventListener('visibilitychange', () => {
-    tell({ type: 'away', away: document.hidden });
+    tell({ type: 'away', away: document.hidden && !closing });
     if (document.hidden || over) return;
     if (ws && ws.readyState > 1) { tries = 0; connect(); } else if (alive(now() - 19)) { const asked = now(); tell({ type: 'ping', t: asked }); setTimeout(() => alive(asked), 5000); follow(); }   // the phone paused it in the background: back in step
   });
