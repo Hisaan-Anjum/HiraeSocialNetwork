@@ -361,7 +361,7 @@
     badges(); setInterval(badges, 60000);
     pushLock();
     if (typeof webPushState === 'function') webPushState().catch(() => {});   // warms the push key alongside connect-state
-    connectBanner();
+    if (page !== 'review.html') connectBanner();   // right after a night: that page is about the night alone (founder 12-31)
   }
   // Founder 11-01 (emergency): people in matching weren't hearing about likes. 1 of 12 had push on; 5 had said no to the
   // browser's own box, which a cold prompt on profile save fired, and a "no" there is final. So: a red bar at the very top

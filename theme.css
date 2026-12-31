@@ -243,7 +243,7 @@ main > h2, .ms-block-head h2, .section-title, .chats-title, .h2 h2 { font-family
 :root:not([data-theme="dark"]) .wl-tabs [role=tab][aria-selected="true"], :root:not([data-theme="dark"]) .h2 .wp-vibe .h-chip[aria-pressed="true"] {
   background: var(--ink-strong) !important; color: #FFFFFF !important; box-shadow: none !important; border-color: transparent !important; }
 :root:not([data-theme="dark"]) .at-av, :root:not([data-theme="dark"]) .wp-me-av { background: var(--tint) !important; color: var(--ink-strong) !important; }
-:root:not([data-theme="dark"]) .review-meet, :root:not([data-theme="dark"]) .ms-featured, :root:not([data-theme="dark"]) .ms-type-btn,
+:root:not([data-theme="dark"]) .ms-featured, :root:not([data-theme="dark"]) .ms-type-btn,
 :root:not([data-theme="dark"]) .fn-box, :root:not([data-theme="dark"]) .h2 .wp-golive {
   background: var(--tint) !important; border-color: rgba(214, 31, 105, .2) !important; color: var(--ink) !important; box-shadow: none !important; }
 :root:not([data-theme="dark"]) .fn-hosted { background: #FFF1EA !important; }
@@ -291,7 +291,6 @@ html:root { --h-font-display: var(--font-display); }
 :root:not([data-theme="dark"]) body .an-connect:not(.an-push) .an-connect-cta { color: #FFFFFF; background: var(--brand); }
 .guide h1 { font-size: clamp(32px, 4.4vw, 46px) !important; line-height: 1.08 !important; }
 :root:not([data-theme="dark"]) .avatar, :root:not([data-theme="dark"]) .contact-avatar, :root:not([data-theme="dark"]) .feed-card-avatar { color: var(--brand-deep) !important; box-shadow: 0 0 0 2px #FFFFFF, 0 1px 3px rgba(22, 18, 26, .18); }
-.review-session-title-banner { font-family: var(--font-display) !important; font-weight: 600 !important; }
 /* The match moment sits on its own dark overlay in both themes: light text, a solid headline. */
 .mt { --h-text: #FBF3EE; --h-text-2: #E6D6DF; --h-text-3: #CDB8C6; }
 .mt h2 { background: none !important; color: #FFEDE6 !important; -webkit-text-fill-color: #FFEDE6; }
@@ -342,7 +341,7 @@ body .dz-btn svg { stroke-width: 1.75; }
 :root:not([data-theme="dark"]) .mf-caret { color: var(--ink-faint) !important; }
 :root:not([data-theme="dark"]) .ms-action-primary .ms-action-sub, :root:not([data-theme="dark"]) .ms-action-tile.ms-action-primary * { color: #FFFFFF !important; }
 :root:not([data-theme="dark"]) .ms-featured-kicker { color: #B8185A !important; }
-:root:not([data-theme="dark"]) .star-picker-btn { color: #7C7682; }
+:root:not([data-theme="dark"]) .star-picker-btn:not(.star-picker-btn-active) { color: #7C7682; }
 /* Auth pages: the legal line is small print, centred, AA grey; a little air under "Log in". */
 .login-card .legal, .login-card .login-legal, .login-card .signup-legal { font-size: 13px !important; line-height: 1.6; color: var(--ink-faint); text-align: center; margin-top: 16px; }
 .login-card .legal a, .login-card .login-legal a, .login-card .signup-legal a { color: var(--trust, #2563EB); }

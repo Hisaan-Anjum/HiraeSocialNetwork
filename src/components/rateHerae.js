@@ -22,10 +22,10 @@ export function mountRateHerae(anchor, { durationMs } = {}) {
   card.className = 'rate-herae';
   card.innerHTML = `
     <div class="rate-herae-title">Did Herae make tonight easier?</div>
-    <div class="rate-herae-sub">Ratings are how other long-distance couples find Herae in the Chrome Web Store. If tonight worked, a quick rating helps more than you'd think.</div>
+    <div class="rate-herae-sub">A quick rating in the Chrome Web Store helps other couples find it.</div>
     <div class="rate-herae-row">
-      <a class="btn btn-gold rate-herae-go" href="${STORE_REVIEWS}" target="_blank" rel="noopener">Rate Herae</a>
-      <a class="btn btn-ghost rate-herae-issue" href="${ISSUE}" target="_blank" rel="noopener">Something was off? Tell us</a>
+      <a class="btn btn-ghost rate-herae-go" href="${STORE_REVIEWS}" target="_blank" rel="noopener">Rate Herae</a>
+      <a class="btn btn-ghost rate-herae-issue" href="${ISSUE}" target="_blank" rel="noopener">Something was off</a>
       <button type="button" class="rate-herae-later">Not now</button>
     </div>`;
   anchor.after(card);
