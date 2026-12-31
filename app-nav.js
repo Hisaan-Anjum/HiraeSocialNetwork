@@ -645,7 +645,7 @@
     if (page === 'watch-profile.html' && /[?&](gate=1|start=public)/.test(location.search)) return;   // the form it asks them to fill in, and the first question stands alone (12-25: this bar and an empty profile card pushed it off a phone's screen)
     if (document.querySelector('.an-connect[data-step="waiting"]')) return;   // someone is waiting right now: that alone
     if (step === 'connected' && page === 'memories.html') return;   // home says it itself, bigger (tonight.js)
-    if (!MSG || (step === 'connected' && st.planned)) return;   // a planned night: the bell reminds them
+    if (!MSG || (step === 'connected' && (st.planned || st.inNight))) return;   // a planned night: the bell reminds them; in a night already: nothing to start
     const [text, cta, href] = MSG; const key = `hz-connect-${step}`;
     try { if (Date.now() - Number(localStorage.getItem(key) || 0) < 3600e3) return; } catch (e) { /* storage blocked: still show */ }   // "hide" lasts an hour, then it's back
     const [hPathQ, hTab] = href.split('#'); const hPath = hPathQ.split('?')[0]; const curTab = (location.hash.slice(1) || (hPath === 'social.html' ? 'discover' : '')).split('/')[0];
