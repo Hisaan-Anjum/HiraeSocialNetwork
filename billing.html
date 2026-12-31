@@ -64,6 +64,9 @@
   .cov-msg { font-size: 12.5px; margin-top: 10px; }
   .cov-msg.err { color: #f87171; } .cov-msg.ok { color: #4ade80; }
   .cov-hint { color: var(--ink-dim); font-size: 12.5px; margin-top: 10px; }
+  .why { text-align: left; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .why h2 { font-size: 16px; margin: 0 0 4px; } .why p { color: var(--ink-dim); font-size: 14px; margin: 0 0 10px; }
+  .why button { display: block; width: 100%; text-align: left; margin-top: 6px; }
 </style>
 
   <meta name="description" content="Manage your Herae subscription.">
@@ -90,7 +93,8 @@
       <div class="bill-plan" id="planName">Loading…</div>
       <div class="bill-status" id="planStatus"></div>
       <div class="bill-row" id="actions"></div>
-      <div class="bill-msg" id="msg"></div>
+      <div class="bill-msg" id="msg" role="status"></div>
+      <div class="why" id="why" hidden></div>
     </div>
     <div class="cov" id="coveredSection" hidden></div>
     <div class="bill-note">Payments are processed securely by Paddle, our authorized reseller. · <a href="refund_policy.html">Refund policy</a></div>
@@ -177,8 +181,18 @@
   async function cancelSub() {
     if (!confirm('Cancel your Herae plan? You keep unlimited access until the end of the period you have already paid for.')) return;
     say('Cancelling…');
-    try { await apiRequest('/api/subscription/cancel', { method: 'POST' }); say('Your plan will end when the current period is over. You keep unlimited access until then.', 'ok'); }
+    try { await apiRequest('/api/subscription/cancel', { method: 'POST' }); say('Your plan will end when the current period is over. You keep unlimited access until then.', 'ok'); askWhy(); }
     catch (e) { say(e.message || 'Could not cancel — please try again.', 'err'); }
+  }
+
+  // One optional tap, only once the plan is already cancelled (founder 12-31: a couple left because one of them had had enough of
+  // anime, and nothing here would have told us). The order is the answer number in the reports: add at the end, never reorder.
+  const WHY = ['One of us isn’t into it any more', 'We like different things', 'We can’t find the time', 'I have nobody to watch with', 'It costs too much for how often we watch', 'Something didn’t work', 'We use something else now', 'Just taking a break'];
+  function askWhy() {
+    const box = el('why'); box.hidden = false;
+    box.innerHTML = '<h2>What was the main reason?</h2><p>Optional. It helps us fix the right thing.</p>' + WHY.map((w) => `<button type="button" class="btn btn-ghost">${esc(w)}</button>`).join('');
+    trackEvent('ask_shown', { q: 'cancel' });
+    box.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => { trackEvent('ask_answer', { q: 'cancel', a: i + 1 }); box.innerHTML = '<p style="margin:0">Thank you. You can come back any time.</p>'; }));
   }
 
   // ── Covered-person manager (Together owners) ──
