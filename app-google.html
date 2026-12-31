@@ -15,8 +15,8 @@
 </style>
 </head>
 <body>
-<!-- Google sign-in for the Android app (server/src/app-handoff.js has the whole flow). Opened by the app in Chrome (a Custom
-     Tab), where Google allows sign-in. It never hands back a session: only a 60-second, single-use code that is useless
+<!-- Google sign-in for the apps (server/src/app-handoff.js has the whole flow). Opened by the Android app in Chrome (a Custom
+     Tab) and by the iPhone app (&app=ios) in Apple's own sign-in window, where Google allows sign-in. It never hands back a session: only a 60-second, single-use code that is useless
      without the secret the app kept (PKCE). Always a fresh Google tap — a session left in this browser is never reused. -->
 <div class="ag">
   <img src="herae-symbol.svg" alt="Herae">
@@ -30,23 +30,40 @@
 <script>
 (() => {
   const q = new URLSearchParams(location.search);
-  const state = q.get('state') || '', challenge = q.get('challenge') || '';
+  // iPhone: Google's pop-up can't answer inside Apple's sign-in window, so the whole page goes to Google and comes back here with
+  // the access token after the #. What this sign-in is for waits in sessionStorage; Google's `state` must match it.
+  const KEY = 'herae_ios_google', back = new URLSearchParams(location.hash.slice(1)), returned = back.has('access_token') || back.has('error');
+  let kept = null; if (returned) { try { kept = JSON.parse(sessionStorage.getItem(KEY) || 'null'); sessionStorage.removeItem(KEY); } catch (e) { /* storage blocked */ } history.replaceState(null, '', location.pathname); }
+  const ios = returned || q.get('app') === 'ios', state = (kept ? kept.state : q.get('state')) || '', challenge = (kept ? kept.challenge : q.get('challenge')) || '';
   const msg = document.getElementById('msg');
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(state) || !/^[A-Za-z0-9_-]{43}$/.test(challenge)) { msg.textContent = 'Open this from the Herae app.'; return; }
-  mountGoogleButton(document.getElementById('googleMount'), {
-    label: 'Continue with Google',
-    onToken: async (accessToken) => {
-      msg.textContent = 'Signing you in…';
-      try {
-        const result = await completeGoogleSignIn(accessToken, (token, username) => loginWithGoogle(token, getSavedServerUrl(), username));
-        if (!result) { msg.textContent = 'Continue with Google, and you\'ll be taken back to the app.'; return; }
-        const r = await apiRequest('/api/app-handoff', { method: 'POST', body: JSON.stringify({ challenge }) });
-        if (!r || !r.code) throw new Error('Could not finish signing in.');
-        msg.textContent = 'Done — back to the app…';
-        location.replace('app.herae.android://auth?code=' + encodeURIComponent(r.code) + '&state=' + encodeURIComponent(state));
-      } catch (e) { msg.textContent = e.message || 'Could not finish signing in. Try again.'; }
-    },
-  });
+  const home = `${ios ? 'herae' : 'app.herae.android'}://auth`;
+  const finish = async (accessToken) => {
+    msg.textContent = 'Signing you in…';
+    try {
+      const result = await completeGoogleSignIn(accessToken, (token, username) => loginWithGoogle(token, getSavedServerUrl(), username));
+      if (!result && ios) { location.replace(`${home}?error=1&state=${encodeURIComponent(state)}`); return; }
+      if (!result) { msg.textContent = 'Continue with Google, and you\'ll be taken back to the app.'; return; }
+      const r = await apiRequest('/api/app-handoff', { method: 'POST', body: JSON.stringify({ challenge }) });
+      if (!r || !r.code) throw new Error('Could not finish signing in.');
+      msg.textContent = 'Done — back to the app…';
+      location.replace(home + '?code=' + encodeURIComponent(r.code) + '&state=' + encodeURIComponent(state));
+    } catch (e) { msg.textContent = e.message || 'Could not finish signing in. Try again.'; }
+  };
+  if (returned) {
+    if (back.get('error')) { location.replace(`${home}?error=1&state=${encodeURIComponent(state)}`); return; }   // they said no at Google: back to the app
+    if (back.get('state') !== state) { msg.textContent = 'That sign-in expired. Go back to the app and try again.'; return; }
+    finish(back.get('access_token')); return;
+  }
+  if (ios) {
+    apiRequest('/api/auth/config').then((cfg) => {
+      if (!cfg || !cfg.googleClientId) { msg.textContent = 'Google sign-in is not available right now.'; return; }
+      sessionStorage.setItem(KEY, JSON.stringify({ state, challenge }));
+      location.replace('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: cfg.googleClientId, redirect_uri: location.origin + '/app-google.html', response_type: 'token', scope: 'openid email', state, prompt: 'select_account' }));
+    }).catch(() => { msg.textContent = 'Could not reach Herae. Check your connection and try again.'; });
+    return;
+  }
+  mountGoogleButton(document.getElementById('googleMount'), { label: 'Continue with Google', onToken: finish });
 })();
 </script>
 </body>
