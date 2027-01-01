@@ -121,7 +121,7 @@ export async function openSendSheet(post, { over = false, film = null, note: pri
     // Watch now, with one person: where it plays (the film's services, or the video's own link), then the night starts
     const who = userOf(to[0]); done();
     const start = async (link) => { const { startTogether } = await import('./watchLink.js'); note.classList.remove('is-sent'); await startTogether(link, who, note); };
-    if (!film || /Android/i.test(navigator.userAgent)) { start(url); return; }   // Android: the app comes first, no question about services it can't use yet
+    if (!film || (/Android/i.test(navigator.userAgent) && !window.HERAE_APP)) { start(url); return; }   // Android's browser: the app comes first, no question about services it can't use yet
     try { const { recommendation: rec } = await window.getRecommendationById(film.id); const { openWatchPicker } = await import('../watchlist/providers.js');
       if (!(rec.watchLinks || []).some((l) => l && l.url)) { note.textContent = `We don’t have a link for ${film.title} yet. Suggest it in chat, and pick where to watch there.`; return; }
       openWatchPicker(rec, { onPick: (l) => start(l.url) }); } catch (x) { note.textContent = x.message || 'That didn’t open. Try again.'; }
