@@ -84,7 +84,7 @@ function applySessionLink({ linked, title } = {}) {
   if (head) head.innerHTML = headHtml(detail, partnerNameOf(detail));
 }
 
-// A session review has its own privacy (founder 12-05): "Just us" by default, chosen right here where it's written, and
+// A session review has its own privacy (founder 12-05): everyone by default (founder 01-01; "Just us" until then), chosen right here where it's written, and
 // changeable here any time — one tap, saved at once. Friends or Everyone puts it on your page (and Everyone on the film's
 // page and in For you); the copy says what each one does and why sharing is worth it.
 const REVIEW_AUDIENCES = {
@@ -94,7 +94,7 @@ const REVIEW_AUDIENCES = {
 };
 function privacyHtml(current) {
   return `<div class="rv-privacy" id="reviewPrivacy">
-    <div class="rv-privacy-title">Who can see your review</div>
+    <div class="rv-privacy-title">Who can see it</div>
     <div class="rv-seg" role="radiogroup" aria-label="Who can see your review">
       ${Object.entries(REVIEW_AUDIENCES).map(([k, a]) => `<button type="button" role="radio" class="rv-opt" data-vis="${k}" aria-checked="${k === current}">
         ${icon(a.icon, 18)}<b>${a.label}</b><small>${a.help}</small></button>`).join('')}
@@ -172,17 +172,17 @@ async function loadSession() {
       <div id="reviewForm" ${myReview ? '' : 'hidden'}>
         <div class="field"><textarea id="reviewText" aria-label="What did you think of the film?" placeholder="Add a few words, if you like">${myReview ? escapeHtml(myReview.text) : ''}</textarea></div>
         ${myReview ? '' : `<div class="tg-chips rv-quick">${['Loved it', 'Made me cry', 'So funny', 'Edge of my seat', 'Not for me'].map((q) => `<button type="button" class="tg-chip">${q}</button>`).join('')}</div>`}
+        ${privacyHtml((myReview && myReview.visibility) || 'public')}
         <button class="btn btn-gold" id="saveReviewBtn">${myReview ? 'Update' : 'Save'}</button>
         <div class="save-confirm" id="saveConfirm" aria-live="polite"></div>
         <details class="night-more">
-          <summary>Name the night, or choose who sees it ${icon('chevronDown', 16)}</summary>
+          <summary>Name the night ${icon('chevronDown', 16)}</summary>
           <div class="field">
             <label for="sessionTitleInput">Name this night (you both see it)</label>
             <input type="text" id="sessionTitleInput" maxlength="120" autocomplete="off"
                    placeholder="e.g. Finale night" value="${escapeHtml(detail.sessionTitle || '')}">
             <div id="sessionLinkMount"></div>
           </div>
-          ${privacyHtml((myReview && myReview.visibility) || 'private')}
           ${myReview ? `<button class="btn-inline btn-inline-danger" id="deleteMyReviewBtn">${icon('trash', 15)} Delete my review</button>` : ''}
         </details>
         ${myReview && (myReview.visibility !== 'private' || myReview.likes?.count || myReview.comments?.length) ? renderReactionRow('review', myReview.id, myReview.likes, myReview.comments) : ''}
@@ -272,7 +272,7 @@ async function loadSession() {
   });
 
   // who can see it: before the first save it is part of what Save sends; after, a tap saves it at once
-  let vis = (myReview && myReview.visibility) || 'private';
+  let vis = (myReview && myReview.visibility) || 'public';
   const privacyEl = document.getElementById('reviewPrivacy');
   privacyEl.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-vis]'); if (!b || b.dataset.vis === vis) return;

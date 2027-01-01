@@ -3731,8 +3731,8 @@ h1, h2, h3, .brand { letter-spacing: -0.015em; }
 .ph .pg-strength-steps a, .ph .pg-strength-steps button, .pg-strength-steps .pg-add { color: var(--accent, #d61f69); }
 .ph .pg-taste-off .btn { min-height: 32px; padding: 0 12px; font-size: 13px; border-radius: 999px; }
 /* a session review's own privacy (founder 12-05): three clear choices where the review is written */
-.rv-privacy { margin: 6px 0 16px; }
-.rv-privacy-title { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 8px; }
+.rv-privacy { margin: 22px 0 16px; } .rv-quick .tg-chip { font-family: inherit; }
+.rv-privacy-title { font-size: 14px; font-weight: 600; color: var(--ink-faint); margin-bottom: 10px; }
 .rv-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .rv-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; border: 1.5px solid var(--border); background: var(--card); color: var(--ink);
   font: inherit; padding: 12px; border-radius: 14px; cursor: pointer; transition: border-color .15s, background .15s; }
@@ -4898,11 +4898,19 @@ span.pp.pp { display: inline; font-size: inherit; font-weight: inherit; line-hei
 /* the simple Home for a newcomer (startHome.js, founder 12-25): one thing, two other doors, and the way to everything */
 .home-wait .page-wrap > :not(#content), .home-start .page-wrap > :not(#startHome) { display: none !important; } .home-start .gs-link, .home-start #pushBar, .home-start .an-plan, .home-start .an-connect { display: none !important; }
 #startHome .sh-wait { height: 300px; border-radius: 24px; background: linear-gradient(90deg, rgba(var(--fg-rgb), .05), rgba(var(--fg-rgb), .1), rgba(var(--fg-rgb), .05)); background-size: 200% 100%; animation: sh-wait 1.3s linear infinite; } @keyframes sh-wait { to { background-position: -200% 0; } } @media (prefers-reduced-motion: reduce) { #startHome .sh-wait { animation: none; } }
-#startHome { max-width: 560px; margin: 0 auto; } #startHome h1 { margin: 6px 0 16px; font: 800 30px/1.12 var(--font-display); letter-spacing: -.02em; color: var(--ink); text-align: center; }
+#startHome { max-width: 560px; margin: 0 auto; } #startHome h1 { margin: 6px 0 16px; font: 800 clamp(24px, 7vw, 30px)/1.12 var(--font-display); letter-spacing: -.02em; color: var(--ink); text-align: center; }
 #startHome .sh-main:empty { display: none; } #startHome .sh-main > p { margin: -6px auto 6px; max-width: 420px; text-align: center; font-size: 16px; line-height: 1.45; color: var(--ink-soft, var(--ink)); } #startHome .sh-go { display: flex; align-items: center; justify-content: center; width: 100%; max-width: 360px; min-height: 54px; margin: 0 auto; font-size: 17px; } #startHome [data-fan-box] { overflow: hidden; }
 #startHome .sh-or { margin: 26px 0 12px; text-align: center; font-size: 14px; color: var(--ink-faint); } #startHome .sh-doors { display: grid; gap: 10px; }
 .sh-door { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 76px; padding: 14px 16px; border: 1.5px solid var(--border); border-radius: 20px; background: var(--card); color: var(--ink); font-family: inherit; text-align: left; cursor: pointer; transition: border-color .15s, transform .12s; } .sh-door:hover { border-color: #D61F69; } .sh-door:active { transform: scale(.985); } .sh-door:disabled { opacity: .6; } .sh-door i { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: rgba(214, 31, 105, .12); color: #D61F69; } .sh-door span { flex: 1; min-width: 0; } .sh-door b { display: block; font-size: 16.5px; line-height: 1.25; } .sh-door small { display: block; margin-top: 3px; font-size: 14px; line-height: 1.35; color: var(--ink-faint); } .sh-door > svg { flex: none; color: var(--ink-faint); }
-[data-start=ask] .sh-door { min-height: 92px; } .sh-all { display: block; margin: 18px auto 30px; min-height: 44px; padding: 0 16px; border: 0; background: none; color: var(--ink-faint); font: 600 14.5px/1 Inter, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sh-art { display: none; }
+[data-start=ask] .sh-doors { gap: 12px !important; } [data-start=ask] .sh-door { position: relative; overflow: hidden; min-height: 156px; padding: 20px 156px 20px 20px; border: 0; border-radius: 26px; color: #fff; }
+[data-start=ask] .sh-door[data-door=know] { background: linear-gradient(135deg, #D61F69, #7A1044); } [data-start=ask] .sh-door[data-door=meet] { background: linear-gradient(135deg, #8A1550, #2A0C20); } [data-start=ask] .sh-door[data-door=film] { background: linear-gradient(135deg, #C8402A, #9C134C); }
+[data-start=ask] .sh-door > i, [data-start=ask] .sh-door > svg { display: none; } [data-start=ask] .sh-door b { font: 800 23px/1.12 var(--font-display); letter-spacing: -.02em; } [data-start=ask] .sh-door small { margin-top: 7px; font-size: 14.5px; color: rgba(255, 255, 255, .9); }
+[data-start=ask] .sh-art { display: block; position: absolute; inset: 0 8px 0 auto; width: 144px; } .sh-art img { position: absolute; object-fit: cover; border-radius: 14px; } .sh-art u { position: absolute; left: 9px; bottom: 30px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #fff; color: #D61F69; }
+[data-door=know] .sh-art img { width: 94px; height: 66px; border: 2px solid #fff; } [data-door=know] .sh-art img:nth-child(1) { left: 2px; top: 11px; transform: rotate(-5deg); } [data-door=know] .sh-art img:nth-child(2) { right: 4px; bottom: 11px; transform: rotate(5deg); }
+[data-door=meet] .sh-art img { left: 20px; top: 18px; width: 104px; border: 2px solid #fff; transform: rotate(6deg); }
+[data-door=film] .sh-art img { width: 60px; height: 90px; top: calc(50% - 45px); border-radius: 10px; } [data-door=film] .sh-art img:nth-child(1) { left: 4px; transform: rotate(-10deg); } [data-door=film] .sh-art img:nth-child(2) { right: 4px; transform: rotate(10deg); } [data-door=film] .sh-art img:nth-child(3) { left: 37px; top: calc(50% - 53px); width: 70px; height: 105px; }
+.sh-all { display: block; margin: 18px auto 30px; min-height: 44px; padding: 0 16px; border: 0; background: none; color: var(--ink-faint); font: 600 14.5px/1 Inter, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 #startHome .gs-hide, #startHome .gs-email { display: none; }
 #startHome .gs-share-btn { flex: 1 1 auto; justify-content: center; } #startHome .pick-home, #startHome .tonight, #startHome .gs-card { margin: 0; }
 

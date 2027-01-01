@@ -8,10 +8,12 @@ import { mountTonight } from './tonight.js';
 
 const DONE = 'herae_home_full';   // this person's Home is the whole one: no question to the server next time
 const DOORS = {
-  know: ['heart', 'Watch with someone I know', 'Send one link, press play together'],
-  meet: ['users', 'Meet someone to watch with', 'People who love what you love'],
-  film: ['sparkle', 'Find a film for tonight', 'Tap a few you love, get one pick'],
+  know: ['heart', 'With someone I know', 'Send one link. Same film, same second, their face beside it.'],
+  meet: ['users', 'With someone new', 'Meet people who love the films you love.'],
+  film: ['sparkle', 'Help me pick a film', 'Tap a few you love and get one for tonight.'],
 };
+// what each of the first three gives, as a picture (founder 01-01: "simple but enticing, it looks very boring")
+const ART = { know: `<img src="/img/start-him.jpg" alt=""><img src="/img/start-her.jpg" alt=""><u>${icon('heart', 18)}</u>`, meet: '<img src="/img/people-card.jpg" alt="">', film: '' };
 const cls = document.body.classList, tell = (choice) => window.apiRequest('/api/profile/watch/choice', { method: 'POST', body: JSON.stringify({ choice, via: 'site' }) }).catch(() => null);
 
 /** `full()` draws the whole Home: at once for everyone it is for, else when they ask for it. */
@@ -27,13 +29,14 @@ export async function mountStart(me, full) {
   addEventListener('pageshow', (e) => { if (e.persisted && cls.contains('home-start')) location.reload(); });   // Back to here from the browser's memory: it may have worked meanwhile
   const box = document.createElement('div'); box.id = 'startHome'; document.querySelector('.page-wrap').prepend(box);
   const note = (action, k) => { if (typeof trackEvent === 'function') trackEvent('connect_nudge', { step: `home_${k}`, action }); };
-  const door = (k) => `<button type="button" class="sh-door" data-door="${k}"><i>${icon(DOORS[k][0], 22)}</i><span><b>${DOORS[k][1]}</b><small>${DOORS[k][2]}</small></span>${icon('chevronRight', 18)}</button>`;
+  const door = (k) => `<button type="button" class="sh-door" data-door="${k}"><i>${icon(DOORS[k][0], 22)}</i><span><b>${DOORS[k][1]}</b><small>${DOORS[k][2]}</small></span>${icon('chevronRight', 18)}<em class="sh-art" aria-hidden="true">${ART[k]}</em></button>`;
   const draw = async (k) => {
     cls.remove('home-wait'); cls.add('home-start'); document.body.dataset.start = k; note('shown', k);
     const others = Object.keys(DOORS).filter((x) => x !== k);
-    box.innerHTML = `${k === 'ask' ? '<h1>What brings you to Herae?</h1>' : k === 'meet' ? '<h1>Someone to watch with</h1>' : ''}<div class="sh-main"></div>${k === 'ask' ? '' : '<p class="sh-or">Or</p>'}<div class="sh-doors">${others.map(door).join('')}</div>
+    box.innerHTML = `${k === 'ask' ? '<h1>Make tonight a movie night</h1>' : k === 'meet' ? '<h1>Someone to watch with</h1>' : ''}<div class="sh-main"></div>${k === 'ask' ? '' : '<p class="sh-or">Or</p>'}<div class="sh-doors">${others.map(door).join('')}</div>
       <button type="button" class="sh-all">Show everything on Herae</button>`;
     const main = box.querySelector('.sh-main');
+    if (k === 'ask') fetch('/api/public/finder/start').then((r) => (r.ok ? r.json() : null)).then((d) => { const fan = box.querySelector('[data-door=film] .sh-art'); if (fan && d && d.films && d.films.length > 2) fan.innerHTML = d.films.slice(0, 3).map((x) => `<img src="${escapeHtml(x.poster)}" alt="">`).join(''); }).catch(() => { /* the words are enough */ });
     if (k === 'know') {
       // their person is here already: that card and one tap. Not yet: the steps for this device, with their link
       if (st.partner) { const at = document.createElement('div'); main.append(at); await mountTonight(at, () => {}); } else { const s = document.createElement('div'); s.className = 'sh-wait'; main.append(s); await mountGetStarted(s, true).catch(() => {}); s.className = ''; }
