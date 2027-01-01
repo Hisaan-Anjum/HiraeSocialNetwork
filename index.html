@@ -251,11 +251,11 @@
     <h1 class="hero-title">Watch movies together, wherever you both&nbsp;are.</h1>
     <p class="hero-sub">Press play once and it plays for both of you at the same second, with their face right beside it.</p>
     <div class="hero-actions">
-      <a href="/room.html?go=1" rel="nofollow" class="btn btn-gold hero-cta hero-room-phone">Watch together now</a>
+      <a href="/signup.html?utm_source=home_phone" rel="nofollow" class="btn btn-gold hero-cta hero-room-phone">Start free</a>
       <a href="https://chromewebstore.google.com/detail/kadhimjoddiaenogicbdnejoabdiimgn?utm_source=home" class="btn btn-gold hero-cta hero-laptop" target="_blank" rel="noopener">Add to Chrome &mdash; free &rarr;</a>
       <a href="/what-to-watch?go=1&amp;from=site" class="btn btn-ghost hero-cta">Find me a film</a>
     </div>
-    <p class="hero-note hero-room-phone">You get a link to send; when they tap it, it plays for you both.</p>
+    <p class="hero-note hero-room-phone">Make your account here in a minute, send them your link, and watch on a laptop or an Android phone. The iPhone app is coming.</p>
     <p class="hero-note hero-laptop">Free to start. They can join from a laptop or an Android phone.</p>
     <figure class="hero-visual" aria-label="A real Herae night: the film in sync with a video call beside it, and the moments it kept">
       <div class="hv-screen"><img src="img/night-call.jpg" alt="A film playing in Chrome with Herae's video call in the corner and the chat, photo and clip buttons at the side" width="842" height="506" fetchpriority="high"></div>
@@ -381,7 +381,7 @@
     <h2>Tonight, together.</h2>
     <p class="cta-sub">Free to start. <a href="login.html">Already have Herae? Log in</a></p>
     <div class="cta-actions">
-      <a href="/room.html?go=1" rel="nofollow" class="btn btn-gold hero-cta hero-room-phone">Watch together now</a>
+      <a href="/signup.html?utm_source=home_phone" rel="nofollow" class="btn btn-gold hero-cta hero-room-phone">Start free</a>
       <a href="https://chromewebstore.google.com/detail/kadhimjoddiaenogicbdnejoabdiimgn?utm_source=home" class="btn btn-gold hero-cta hero-laptop" target="_blank" rel="noopener">Add Herae to Chrome — free</a>
     </div>
   </section>
@@ -475,7 +475,6 @@ document.addEventListener('click', function (e) {
 </script>
 <script src="/fan.js" defer></script>
 <script src="/src-tag.js" defer></script>
-<script src="/android-pop.js" defer></script>
-<script>/* founder 12-22: on Android the app, always; the room is the last resort */ if (/Android/i.test(navigator.userAgent)) document.querySelectorAll('a.hero-room-phone').forEach(function (a) { a.href = '/android?utm_source=home'; a.textContent = 'Get the Android app'; a.removeAttribute('rel'); }), document.querySelectorAll('[data-droid]').forEach(function (e) { e.textContent = e.dataset.droid; }), document.querySelectorAll('p.hero-room-phone').forEach(function (p) { p.textContent = 'Free. Netflix, YouTube and more play on both phones at the same second, with your call on top.'; });</script>
+<script>/* Android: the account first, the app right after it (2027-01-02: "Get the app" opened the testers' three steps before anyone had an account, and nobody finished) */ if (/Android/i.test(navigator.userAgent)) document.querySelectorAll('[data-droid]').forEach(function (e) { e.textContent = e.dataset.droid; }), document.querySelectorAll('p.hero-room-phone').forEach(function (p) { p.textContent = 'Free. Netflix, YouTube and more play on both phones at the same second, with your call on top.'; });</script>
 </body>
 </html>

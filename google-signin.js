@@ -175,6 +175,20 @@
       return true;
     }
 
+    // Instagram, Facebook and TikTok open links in their own browser, where Google refuses to sign anyone in (same rule as above):
+    // the button opened Google's error page. Android can hand this page to the real browser; an iPhone gets the email form alone.
+    if (/Instagram|FBAN|FBAV|FB_IAB|musical_ly|BytedanceWebview|TikTok/i.test(navigator.userAgent)) {
+      if (!/Android/i.test(navigator.userAgent)) { mountEl.hidden = true; return false; }
+      let q = location.search;
+      try { const inv = localStorage.getItem('moments_pending_invite'); if (inv && !/[?&]invite=/.test(q)) q += (q ? '&' : '?') + 'invite=' + encodeURIComponent(inv); } catch (e) { /* storage blocked */ }   // their person's invite goes along
+      const a = document.createElement('a');
+      a.className = 'btn btn-google'; a.style.color = '#fff';
+      a.href = 'intent://' + location.host + location.pathname + q + '#Intent;scheme=https;action=android.intent.action.VIEW;S.browser_fallback_url=' + encodeURIComponent(location.href) + ';end';
+      a.innerHTML = googleMark() + '<span>' + label + '</span>';
+      mountEl.textContent = ''; mountEl.appendChild(a); mountEl.hidden = false;
+      return true;
+    }
+
     const base = (window.getSavedServerUrl ? window.getSavedServerUrl() : '').replace(/\/+$/, '');
     // The button shows as soon as a client id is known: from this browser's last visit (cached) or from the server.
     // The GIS script is already downloading (started when this file loaded), so neither waits on the other.

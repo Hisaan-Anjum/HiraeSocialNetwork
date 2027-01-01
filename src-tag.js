@@ -86,9 +86,9 @@
     document.querySelectorAll(SEL).forEach(function (a) {
       if (a.dataset.handoff) return;
       a.dataset.handoff = '1';
-      if (/Android/i.test(navigator.userAgent) && !invite && !ref) {   // founder 12-22/23: Android always gets the app
-        a.href = '/android?utm_source=' + src; a.removeAttribute('target');
-        if (/add to chrome|get herae|install|try herae/i.test(a.textContent)) a.textContent = 'Get the Android app';
+      if (/Android/i.test(navigator.userAgent) && !invite && !ref) {   // the account first, the app when they want to watch (founder 2027-01-02)
+        a.href = '/signup.html?utm_source=' + src; a.removeAttribute('target');
+        if (/add to chrome|get herae|install|try herae/i.test(a.textContent)) a.textContent = 'Start free';
         return;
       }
       if (/add to chrome|get herae|install|try herae/i.test(a.textContent)) a.textContent = 'Send it to my laptop';
@@ -161,9 +161,9 @@
   function bar() {
     if (invite || ref || !document.querySelector('.guide') || /^\/film\//.test(location.pathname) || document.querySelector('[data-waybar]')) return;
     try { if (localStorage.getItem('moments_auth') || sessionStorage.getItem('herae_waybar') === '0') return; } catch (e) { /* storage blocked */ }
-    var droid = /Android/i.test(navigator.userAgent), d = document.createElement('div'); d.setAttribute('data-waybar', '');
+    var d = document.createElement('div'); d.setAttribute('data-waybar', '');
     d.style.cssText = 'position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:900;display:flex;align-items:center;gap:10px;padding:10px 8px 10px 16px;border-radius:16px;background:#17171d;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:15px;line-height:1.3';
-    d.innerHTML = '<span style="flex:1">Watch one together, from two places</span><a href="' + (droid ? '/android?utm_source=' + src : '/room.html?go=1') + '" style="flex:none;padding:12px 16px;border-radius:12px;background:#D61F69;color:#fff;font-weight:700;text-decoration:none">' + (droid ? 'Get the app' : 'Watch now') + '</a><button type="button" aria-label="Close" style="flex:none;width:40px;height:40px;border:0;background:transparent;color:#c9c9d2;font-size:20px;cursor:pointer">×</button>';
+    d.innerHTML = '<span style="flex:1">Watch one together, from two places</span><a href="/signup.html?utm_source=' + src + '" style="flex:none;padding:12px 16px;border-radius:12px;background:#D61F69;color:#fff;font-weight:700;text-decoration:none">Start free</a><button type="button" aria-label="Close" style="flex:none;width:40px;height:40px;border:0;background:transparent;color:#c9c9d2;font-size:20px;cursor:pointer">×</button>';
     d.querySelector('button').addEventListener('click', function () { d.remove(); try { sessionStorage.setItem('herae_waybar', '0'); } catch (e) { /* fine */ } });
     document.body.appendChild(d); document.body.style.paddingBottom = '90px';
   }

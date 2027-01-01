@@ -94,6 +94,6 @@ if ('IntersectionObserver' in window) {
     if (!droid && !done.size) { done.add(holder); holder.before(box()); }   // once, and never on Android: the button above it already says it (founder 12-25)
   });
   const top = document.querySelector('.hero-topbar a[href*="chromewebstore.google.com"]');
-  if (top && droid) { top.textContent = 'Get the app'; top.removeAttribute('target'); top.href = '/android?utm_source=landing_top'; }
+  if (top && droid) { top.textContent = 'Start free'; top.removeAttribute('target'); top.href = '/signup.html?utm_source=landing_top'; }
   else if (top) { top.textContent = 'Send to my laptop'; top.removeAttribute('target'); top.href = '#'; top.addEventListener('click', (e) => { e.preventDefault(); const f = document.querySelector('.handoff input'); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); } }); }
 })();
