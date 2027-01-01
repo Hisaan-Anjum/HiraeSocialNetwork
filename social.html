@@ -217,7 +217,8 @@
   .c-view [data-act].has-re { margin-bottom: 16px; } .c-view [data-act].is-drag { transition: none; } .c-view [data-act].is-seen { animation: c-seen 1.4s ease; }
   @keyframes c-seen { 20%, 60% { filter: brightness(.86); } }
   @media (pointer: coarse) { .c-view [data-act] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
-  .c-quote { display: block; width: 100%; margin: 0 0 6px; padding: 6px 10px; border: 0; border-left: 3px solid currentColor; border-radius: 8px; background: rgba(127, 127, 140, .18); color: inherit; font: inherit; font-size: 13px; line-height: 1.35; text-align: left; cursor: pointer; }
+  .c-quote { display: flex; align-items: center; gap: 9px; width: 100%; margin: 0 0 6px; padding: 6px 10px; border: 0; border-left: 3px solid currentColor; border-radius: 8px; background: rgba(127, 127, 140, .18); color: inherit; font: inherit; font-size: 13px; line-height: 1.35; text-align: left; cursor: pointer; }
+  .c-quote > div { flex: 1; min-width: 0; } .c-qpic { flex: none; display: grid; place-items: center; width: 34px; height: 46px; border-radius: 6px; overflow: hidden; background: #1A1A1F; color: rgba(255, 255, 255, .6); } .c-qpic img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .c-quote b { display: block; font-size: 12px; } .c-quote span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
   .c-view .c-msg.mine .c-quote { background: rgba(255, 255, 255, .2); }
   .c-re { position: absolute; bottom: -14px; right: 8px; z-index: 2; display: flex; align-items: center; min-height: 24px; padding: 1px 7px; border: 2px solid var(--h-bg); border-radius: 999px; background: var(--surface-post, #fff); color: var(--h-text); font-size: 14px; line-height: 1.2; cursor: pointer; box-shadow: 0 1px 4px rgba(0, 0, 0, .14); }
@@ -234,7 +235,7 @@
   .c-menu { position: fixed; z-index: 400; display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 20px; background: var(--surface-post, #fff); color: var(--h-text); box-shadow: 0 12px 40px rgba(0, 0, 0, .28); }
   .c-menu-e { display: flex; gap: 2px; } .c-menu-e button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; font-size: 25px; line-height: 1; cursor: pointer; } .c-menu-e button:hover, .c-menu-e .on { background: rgba(214, 31, 105, .14); }
   .c-menu > button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: inherit; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; } .c-menu > button:hover { background: var(--h-surface-2); }
-  .c-replying { flex: 1 0 100%; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 6px 8px 12px; border-left: 3px solid var(--h-brand, #D61F69); border-radius: 10px; background: var(--h-surface-2); } .c-replying[hidden] { display: none; }
+  .c-replying { box-sizing: border-box; flex: 1 0 100%; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 6px 8px 12px; border-left: 3px solid var(--h-brand, #D61F69); border-radius: 10px; background: var(--h-surface-2); } .c-replying[hidden] { display: none; }
   .c-replying div { flex: 1; min-width: 0; font-size: 13px; line-height: 1.35; } .c-replying b { display: block; } .c-replying span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--h-text-3); }
   .c-replying button { width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: var(--h-text-2); cursor: pointer; } .c-view .c-compose:has(.c-replying:not([hidden])) { flex-wrap: wrap; }
   @media (prefers-reduced-motion: reduce) { .c-view [data-act] { transition: none; animation: none !important; } }
@@ -242,7 +243,7 @@
   .c-share { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: min(72%, 300px); } .c-share.mine { align-self: flex-end; align-items: flex-end; }
   .c-share > time { font-size: 11px; opacity: .7; display: flex; gap: 3px; align-items: center; }
   .c-post { position: relative; display: block; width: 230px; border-radius: 20px; overflow: hidden; background: var(--h-surface-2, #ECEDF3); color: inherit; text-decoration: none; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
-  .c-post-media { position: relative; display: block; aspect-ratio: 9 / 16; max-height: 380px; background: #000; } .c-post-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .c-post-media { position: relative; display: block; width: 100%; aspect-ratio: 9 / 16; max-height: 380px; background: #000; } .c-post-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .c-post-who { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 13.5px; color: var(--ink, #1b1320); }
   .c-post-who img, .c-post-av { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: linear-gradient(135deg, #d61f69, #7c3aed); color: #fff; font-size: 12px; font-weight: 800; flex: none; }
   .c-post-who b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1056,7 +1057,7 @@
         }
         const shared = /https?:\/\/(?:(?:app\.)?herae\.app|127\.0\.0\.1:8080|localhost:8080)\/post\.html\?type=post&id=(\d{1,10})\b/.exec(m.body || '');
         if (shared) return postCardMsg(Number(shared[1]), (m.body || '').replace(shared[0], '').replace(/^Look at this on Herae:\s*$/i, '').trim(), m, stamp);
-        const film = /https?:\/\/(?:(?:app\.)?herae\.app|127\.0\.0\.1:8080|localhost:8080)\/(?:f\/|film\/|movie\.html\?id=)(\d{1,9})[\w-]*/.exec(m.body || '');
+        const film = /https?:\/\/(?:(?:app\.)?herae\.app|127\.0\.0\.1:8080|localhost:8080)\/(?:f\/|film\/|movie\.html\?id=)(\d{1,9})[\w-]*(?:[?&]\S*)?/.exec(m.body || '');
         if (film && !pending) return filmCardMsg(Number(film[1]), m.body.replace(film[0], '').trim(), m, stamp);
         return el('div', { class: `c-msg${m.sender === me ? ' mine' : ''}${pending === 'failed' ? ' failed' : ''}`, 'data-id': m.id || '' },
           m.body, el('time', {}, pending === 'sending' ? 'Sending…' : pending === 'failed' ? 'Not sent — tap to retry' : msgTime(m.createdAt), m.sender === me && !pending ? ic('check', 13) : null));   // one tick = sent (no read receipts)
@@ -1064,12 +1065,28 @@
       // A post sent from Herae (founder 12-14, "like Instagram"): a card with its author, its picture or video, a play button — not a
       // raw link. The words sent with it sit above it. A tap opens the post. Fetched once per post; a post this person can't see says so.
       const sharedPosts = new Map();
+      const getFilm = (fid) => { if (!sharedPosts.has(`f${fid}`)) sharedPosts.set(`f${fid}`, apiRequest(`/api/public/film/${fid}`).then((r) => r.recommendation).catch(() => null)); return sharedPosts.get(`f${fid}`); };
+      const getPost = (id) => { if (!sharedPosts.has(id)) sharedPosts.set(id, apiRequest(`/api/posts/${id}`).then((r) => r.post || r).catch(() => null)); return sharedPosts.get(id); };
+      const postWho = (p) => (p.group && p.group.kind === 'page' ? p.group.name : p.displayName || p.username);
+      const postIsVideo = (p) => !!((p.media || []).some((x) => x.kind === 'video') || (p.embeds || []).some((e) => e.p === 'youtube' || e.p === 'tiktok' || e.p === 'facebook') || p.youtube);
+      const postThumb = (p) => { const vid = (p.media || []).find((x) => x.kind === 'video'), pic = (p.media || []).find((x) => x.kind === 'photo'), yt = (p.embeds || p.youtube && [{ p: 'youtube', id: p.youtube.id }] || []).find((e) => e.p === 'youtube');
+        return vid ? mediaUrl(vid.posterUrl || '') : yt ? `https://i.ytimg.com/vi/${yt.id}/${yt.tall ? 'oardefault' : 'hqdefault'}.jpg` : pic ? mediaUrl(pic.url) : p.film && p.film.posterUrl ? mediaUrl(p.film.posterUrl) : ''; };
+      // What an answer quotes (founder 01-01: a quoted film or reel showed its address): the film or the reel itself, small, with its name.
+      function quoteIn(r, head) {
+        const words = el('span', {}, r.text), box = el('div', {}, el('b', {}, head), words), pic = r.filmId || r.postId || r.thumb ? el('i', { class: 'c-qpic', 'aria-hidden': 'true' }, ic(r.filmId ? 'film' : 'image', 16)) : null;
+        const show = (src) => { if (!src) return; const img = el('img', { src, alt: '', referrerpolicy: 'no-referrer' }); img.onload = () => pic.replaceChildren(img); };
+        const paint = (src, name) => { const own = /^(Sent a|A) (film|post)$/.test(r.text) || r.text === name ? '' : r.text; words.textContent = own ? `${name}: ${own}` : name;
+          show(src); };
+        if (r.thumb) show(r.thumb); else if (r.filmId) getFilm(r.filmId).then((f) => { if (f) paint(f.posterUrl && mediaUrl(f.posterUrl), f.title); });
+        else if (r.postId) getPost(r.postId).then((p) => { if (!p || !p.id) { words.textContent = 'This post isn’t available.'; return; }
+          const emb = (p.embeds || []).find((e) => (e.p === 'tiktok' || e.p === 'facebook') && e.id); paint(postThumb(p) || (emb && mediaUrl(`/api/embed-thumb/${emb.p}/${emb.id}`)), `${postIsVideo(p) ? 'Reel' : 'Post'} by ${postWho(p)}`); });
+        return [pic, box].filter(Boolean);
+      }
       // A film sent in a chat: its poster and name, as in the app (it was a bare link here)
       function filmCardMsg(fid, note, m, stamp) {
         const card = el('a', { class: 'c-post c-film', href: `film/${fid}`, 'aria-label': 'A film on Herae' }, el('span', { class: 'c-post-skel' }));
         const wrap = el('div', { class: `c-share${m.sender === me ? ' mine' : ''}`, 'data-id': m.id || '' }, note ? el('div', { class: `c-msg${m.sender === me ? ' mine' : ''}` }, note) : null, card, stamp());
-        if (!sharedPosts.has(`f${fid}`)) sharedPosts.set(`f${fid}`, apiRequest(`/api/public/film/${fid}`).then((r) => r.recommendation).catch(() => null));
-        sharedPosts.get(`f${fid}`).then((f) => { card.setAttribute('aria-label', f ? `Film: ${f.title}` : 'A film on Herae');
+        getFilm(fid).then((f) => { card.setAttribute('aria-label', f ? `Film: ${f.title}` : 'A film on Herae');
           card.replaceChildren(...[f && f.posterUrl ? el('span', { class: 'c-post-media', style: 'aspect-ratio:2/3' }, el('img', { class: 'c-post-img', src: mediaUrl(f.posterUrl), alt: '', loading: 'lazy' })) : null, el('span', {}, f ? [f.title, f.releaseYear].filter(Boolean).join(' · ') : 'See this film')].filter(Boolean)); });
         return wrap;
       }
@@ -1095,18 +1112,13 @@
         if (note) wrap.append(el('div', { class: `c-msg${m.sender === me ? ' mine' : ''}` }, note));
         const card = el('a', { class: 'c-post', href: `post.html?type=post&id=${id}`, 'aria-label': 'A post on Herae' }, el('span', { class: 'c-post-skel' }));
         wrap.append(card, stamp());
-        if (!sharedPosts.has(id)) sharedPosts.set(id, apiRequest(`/api/posts/${id}`).then((r) => r.post || r).catch(() => null));
-        sharedPosts.get(id).then((p) => {
+        getPost(id).then((p) => {
           card.textContent = '';
           if (!p || !p.id) { card.classList.add('is-gone'); card.append(el('span', { class: 'c-post-gone' }, 'This post isn’t available.')); return; }
-          const hasReel = (p.media || []).some((x) => x.kind === 'video') || (p.embeds || []).some((e) => e.p === 'youtube' || e.p === 'tiktok' || e.p === 'facebook') || !!p.youtube;
-          if (hasReel) card.href = `memories.html#reel-${p.id}`;   // a reel opens in Reels, at it (founder 12-15)
-          const vid = (p.media || []).find((x) => x.kind === 'video'), pic = (p.media || []).find((x) => x.kind === 'photo');
-          const yt = (p.embeds || p.youtube && [{ p: 'youtube', id: p.youtube.id }] || []).find((e) => e.p === 'youtube');
-          const thumb = vid ? mediaUrl(vid.posterUrl || '') : yt ? `https://i.ytimg.com/vi/${yt.id}/${yt.tall ? 'oardefault' : 'hqdefault'}.jpg` : pic ? mediaUrl(pic.url) : p.film && p.film.posterUrl ? mediaUrl(p.film.posterUrl) : '';
-          const isVideo = !!(vid || (p.embeds || []).some((e) => e.p === 'youtube' || e.p === 'tiktok' || e.p === 'facebook') || p.youtube);
+          const isVideo = postIsVideo(p), thumb = postThumb(p);
+          if (isVideo) card.href = `memories.html#reel-${p.id}`;   // a reel opens in Reels, at it (founder 12-15)
           // who posted it (founder 12-15: "include OP"): a Page's post shows the Page, as Instagram shows the account
-          const pg = p.group && p.group.kind === 'page' ? p.group : null, who = pg ? pg.name : (p.displayName || p.username), face = pg ? pg.logoUrl : p.avatarUrl;
+          const pg = p.group && p.group.kind === 'page' ? p.group : null, who = postWho(p), face = pg ? pg.logoUrl : p.avatarUrl;
           const head = el('span', { class: 'c-post-who' }, face ? el('img', { src: mediaUrl(face), alt: '' }) : el('span', { class: 'c-post-av' }, (who || '?')[0].toUpperCase()), el('b', {}, who));
           // the author in a strip above the picture, as Instagram does (over it, they clashed with words in the picture)
           if (thumb) { card.classList.add('has-media'); card.append(head, el('span', { class: 'c-post-media' }, el('img', { class: 'c-post-img', src: thumb, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }),
@@ -1128,11 +1140,12 @@
       }
       // ── Answer or react to one message (founder 12-27) ──
       const REACTIONS = ['❤️', '😂', '😮', '😢', '🔥', '👍'], canReact = () => page.canSend && !page.request && !input.disabled;
-      const said = (m) => (m.kind === 'photo' ? 'Photo' : m.kind === 'video' ? 'Video' : m.kind === 'sticker' ? STICKERS[m.body] || 'Sticker' : /\/post\.html\?type=post&id=/.test(m.body || '') ? 'A post' : /^https?:\/\/\S*\/(?:f|film)\/\d+\S*$/.test((m.body || '').trim()) ? 'A film' : (m.body || '').slice(0, 120));
+      const FILM_LINK = /https?:\/\/[^\s/]+\/(?:f\/|film\/|movie\.html\?id=)(\d{1,9})[\w-]*(?:[?&]\S*)?/, idIn = (m, re) => (m.kind === 'text' ? Number((re.exec(m.body || '') || [])[1]) || 0 : 0);
+      const said = (m) => (m.kind === 'photo' ? m.body || 'Photo' : m.kind === 'video' ? m.body || 'Video' : m.kind === 'sticker' ? STICKERS[m.body] || 'Sticker' : /\/post\.html\?type=post&id=/.test(m.body || '') ? 'A post' : (m.body || '').replace(FILM_LINK, '').trim().slice(0, 120) || 'A film');
       const whose = (u) => (u === me ? 'You' : otherName);
       function dress(n, m, pending) {
         if (m.reply) n.prepend(el('button', { type: 'button', class: 'c-quote', 'aria-label': `Answering ${whose(m.reply.sender)}: ${m.reply.text}`, onclick: (e) => { e.stopPropagation(); const at = thread.querySelector(`[data-id="${m.reply.id}"]`);
-          if (at) { at.scrollIntoView({ block: 'center', behavior: 'smooth' }); at.classList.remove('is-seen'); void at.offsetWidth; at.classList.add('is-seen'); } } }, el('b', {}, whose(m.reply.sender)), el('span', {}, m.reply.text)));
+          if (at) { at.scrollIntoView({ block: 'center', behavior: 'smooth' }); at.classList.remove('is-seen'); void at.offsetWidth; at.classList.add('is-seen'); } } }, ...quoteIn(m.reply, whose(m.reply.sender))));
         if (!m.id || pending) return;
         n.dataset.act = '1';
         n.append(el('div', { class: 'c-tools' }, el('button', { type: 'button', 'aria-label': 'React', title: 'React', onclick: () => openMenu(n) }, ic('smile', 19)), el('button', { type: 'button', 'aria-label': 'Reply', title: 'Reply', onclick: () => setReply(m) }, ic('reply', 19))));
@@ -1151,7 +1164,7 @@
         catch (e) { m.reactions = was; paintRe(n); toast(e.message || 'Could not do that.'); } finally { m.reacting -= 1; }
       }
       let replying = null, menu = null;
-      const setReply = (m) => { replying = m ? { id: m.id, sender: m.sender, text: said(m) } : null; replyBar.hidden = !replying; if (replying) { replyBar.firstChild.replaceChildren(el('b', {}, replying.sender === me ? 'Replying to yourself' : `Replying to ${otherName}`), el('span', {}, replying.text)); input.focus(); } };
+      const setReply = (m) => { replying = m ? { id: m.id, sender: m.sender, text: said(m), postId: idIn(m, /\/post\.html\?type=post&id=(\d{1,10})\b/), filmId: idIn(m, FILM_LINK), thumb: (m.kind === 'photo' ? (m.media || {}).url : m.kind === 'video' ? (m.media || {}).posterUrl : '') || m.preview } : null; replyBar.hidden = !replying; if (replying) { replyBar.replaceChildren(...quoteIn(replying, replying.sender === me ? 'Replying to yourself' : `Replying to ${otherName}`), replyBar.lastChild); input.focus(); } };
       const takeReply = () => { const r = replying; if (r) setReply(null); return r; };
       const closeMenu = () => { if (!menu) return; menu.remove(); menu = null; document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', esc); window.removeEventListener('scroll', closeMenu); };
       const away = (e) => { if (menu && !menu.contains(e.target)) closeMenu(); }, esc = (e) => { if (e.key === 'Escape') closeMenu(); };

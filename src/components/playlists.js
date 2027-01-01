@@ -6,6 +6,7 @@
 import { icon } from '../lib/icons.js';
 import { escapeHtml } from '../lib/util.js';
 import { lockScroll } from '../lib/scrollLock.js';
+import { aboveKeyboard } from '../lib/aboveKeyboard.js';
 
 const lock = icon('lock', 14);
 const globe = icon('globe', 14);
@@ -24,7 +25,7 @@ export async function openSaveSheet(post, { over = false, film = false } = {}) {
     <button type="button" class="pl-add">${icon('plus', 20)}<span>New playlist</span></button>
     <p class="ss2-note" role="status"></p></div>`;
   document.body.appendChild(wrap); requestAnimationFrame(() => wrap.classList.add('is-in'));
-  const release = lockScroll(() => close());
+  const release = lockScroll(() => close()); aboveKeyboard(wrap);
   function close() { wrap.classList.remove('is-in'); setTimeout(() => wrap.remove(), 220); release(); }
   const box = wrap.querySelector('.pl-list'), note = wrap.querySelector('.ss2-note');
   const row = (k, name, on, priv, count) => `<label class="pl-row"><input type="checkbox" data-pl="${k}"${on ? ' checked' : ''}><span class="pl-box" aria-hidden="true">${icon('check', 14)}</span>

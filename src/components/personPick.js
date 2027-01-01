@@ -5,6 +5,7 @@ import { escapeHtml as esc, formatRelative } from '../lib/util.js';
 import { renderAvatar } from './avatar.js';
 import { icon } from '../lib/icons.js';
 import { lockScroll } from '../lib/scrollLock.js';
+import { aboveKeyboard } from '../lib/aboveKeyboard.js';
 
 const KEY = 'herae_with';
 export const chosenWith = () => { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } };
@@ -60,7 +61,7 @@ function openPeople(people, current, done) {
     list.innerHTML = shown.length ? '' : `<p class="ss2-none">${t ? `None of your friends is called “${esc(t)}”. Someone new? Send them your link below.` : 'No friends yet. Send someone your link below.'}</p>`;
     if (shown.length) more(); }
   let qT = 0; input.addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(() => show(input.value), 100); });
-  const release = lockScroll(() => close());
+  const release = lockScroll(() => close()); aboveKeyboard(wrap);
   function close() { io.disconnect(); wrap.classList.remove('is-in'); setTimeout(() => wrap.remove(), 220); release(); document.removeEventListener('keydown', key, true); }
   const key = (e) => { if (e.key === 'Escape') close(); }; document.addEventListener('keydown', key, true);
   wrap.addEventListener('click', async (e) => {

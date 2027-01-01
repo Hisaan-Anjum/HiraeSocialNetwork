@@ -4982,3 +4982,5 @@ span.pp.pp { display: inline; font-size: inherit; font-weight: inherit; line-hei
 }
 /* the sheet's boxes show they are in use on their own round shape, not with a square line inside it */
 .ss2 input:focus-visible { outline: none !important; } .ss2-search:focus-within { box-shadow: 0 0 0 2px var(--h-brand, #d61f69); }
+/* while they type (aboveKeyboard.js): the sheet fits what is left of the screen, and shows the people found, not the rows below them */
+.has-keys .ss2 { max-height: 100%; overflow-y: auto; } .has-keys .ss2-find, .has-keys .ss2-row { display: none; }

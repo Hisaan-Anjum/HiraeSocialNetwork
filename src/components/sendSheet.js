@@ -6,6 +6,7 @@
 import { icon } from '../lib/icons.js';
 import { escapeHtml } from '../lib/util.js';
 import { lockScroll } from '../lib/scrollLock.js';
+import { aboveKeyboard } from '../lib/aboveKeyboard.js';
 import { chosenWith, chooseWith } from './personPick.js';
 import { filmLink } from '../lib/shareFilm.js';
 
@@ -40,7 +41,7 @@ export async function openSendSheet(post, { over = false, film = null, note: pri
       ${navigator.share ? `<button type="button" class="ss2-opt" data-ss="apps">${icon('share', 20)}<span>Other apps</span></button>` : ''}</div>
     <p class="ss2-note" role="status">${escapeHtml(privacy || '')}</p></div>`;
   document.body.appendChild(wrap); requestAnimationFrame(() => wrap.classList.add('is-in'));
-  const release = lockScroll(() => close());
+  const release = lockScroll(() => close()); aboveKeyboard(wrap);
   function close() { wrap.classList.remove('is-in'); setTimeout(() => wrap.remove(), 220); release(); }
   const note = wrap.querySelector('.ss2-note');
   const people = wrap.querySelector('.ss2-people');
