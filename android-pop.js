@@ -26,7 +26,8 @@
   if (document.body) bar(); else document.addEventListener('DOMContentLoaded', bar);
   if (/^#chats\/\d/.test(location.hash) || /[?&]plan=1\b/.test(location.search)) return;   // someone is talking to them, or asked them to a night (12-27: the first tap on "I'm in" only closed this): it shows on the next page of the visit instead
   if (/save(=|%3D)1\b/.test(location.search)) { try { sessionStorage.setItem(KEY, '1'); } catch (e) { /* storage blocked */ } return; }   // saving a place in a watch party (herae.app/finale): the party's page offers the app right after
-  try { if (sessionStorage.getItem(KEY)) return; } catch (e) { /* storage blocked: still show */ }
+  // the cookie: herae.app and app.herae.app each have their own storage, so it came again over the sign-up form (2027-01-02)
+  try { if (sessionStorage.getItem(KEY) || /(?:^|; )herae_ap=1/.test(document.cookie)) return; } catch (e) { /* storage blocked: still show */ }
   var track = function (action) {
     try { var a = JSON.parse(localStorage.getItem('moments_auth') || 'null'); if (!a || !a.token) return;   // events are per account
       fetch('/api/analytics/event', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + a.token },
@@ -34,7 +35,7 @@
   };
   function show() {
     if (document.querySelector('[role=dialog][aria-modal=true]')) return;   // never on top of what they just opened (12-22)
-    try { sessionStorage.setItem(KEY, '1'); } catch (e) { /* fine */ }
+    try { sessionStorage.setItem(KEY, '1'); document.cookie = 'herae_ap=1; path=/; max-age=1800; samesite=lax' + (/(^|\.)herae\.app$/.test(location.hostname) ? '; domain=.herae.app; secure' : ''); } catch (e) { /* fine */ }
     var css = document.createElement('style');
     css.textContent = '.hap-back{position:fixed;inset:0;z-index:2147483000;background:rgba(23,19,28,.42);display:flex;align-items:flex-end;justify-content:center;animation:hapIn .2s ease}'
       + '.hap{width:100%;max-width:520px;box-sizing:border-box;background:#fff;color:#17131C;border-radius:24px 24px 0 0;padding:22px 22px calc(18px + env(safe-area-inset-bottom));font-family:"DM Sans",system-ui,sans-serif;box-shadow:0 -10px 40px rgba(23,19,28,.18)}'
