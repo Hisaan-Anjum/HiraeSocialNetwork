@@ -184,7 +184,7 @@ async function loadPublic() {
   const actionsHtml = `<div class="movie-modal-actions"><a class="btn btn-primary" href="${here}&do=add">${icon('heart', 17)} Add to…</a><a class="btn btn-pick" href="/find.html?like=${rec.id}&from=film">${icon('sparkle', 17)} Similar film</a>
     ${(rec.watchLinks || []).length ? `<a class="btn btn-ghost" href="#where">${icon('play', 16)} Where it’s on</a>` : ''}</div>`;
   if (touched) contentEl.classList.add('film-in');   // taking over from the server's first page: a fade, not a jump
-  contentEl.innerHTML = renderMovieDetail({ ...rec, gallery: rec.gallery || [] }, { similar: [], actionsHtml });
+  contentEl.innerHTML = renderMovieDetail({ ...rec, gallery: rec.gallery || [] }, { similar: [], cast: d.cast, actionsHtml });
   const add = (html, cls) => { const sec = document.createElement('section'); sec.className = cls || ''; sec.innerHTML = html; contentEl.appendChild(sec); return sec; };
   mountHeraeRating(d.herae);
   // under the header, in this order (founder 12-17): the recommendations (the signed-in box), the trailer, the film's reels, its groups,
@@ -374,7 +374,7 @@ async function load() {
         ${(rec.watchLinks || []).length ? `<button class="btn btn-ghost" id="movieFindOn">${icon('play', 16)} Where it’s on</button>` : ''}
         <span class="movie-modal-msg" id="movieActionMsg"></span>
       </div>`;
-    contentEl.innerHTML = renderMovieDetail(rec, { similar: [], actionsHtml });   // recommendations and reviews are mounted below
+    contentEl.innerHTML = renderMovieDetail(rec, { similar: [], cast: res.cast, actionsHtml });   // recommendations and reviews are mounted below
     // the film's trailer (founder 12-15), in Herae's player: a tap plays it with sound
     const tr = res.trailer && checked({ ...res.trailer, start: 0, link: `https://youtu.be/${res.trailer.id}` });
     if (tr) { const sec = document.createElement('section'); sec.className = 'movie-trailer'; sec.innerHTML = `<h2 class="recs-title">Trailer</h2>${renderEmbeds([tr])}`;

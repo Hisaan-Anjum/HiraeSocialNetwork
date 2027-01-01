@@ -1105,6 +1105,15 @@ a.search-result.contact-row { display: flex; padding: 8px 10px; border: none; ba
 }
 .movie-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .movie-credit a:hover { opacity: 1; }
+.cr { margin: 0 0 30px; } .cr-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; } .cr-head h2 { font-size: 20px; margin: 0; } .cr-head a { font-size: 12px; color: var(--ink-faint, var(--ink-dim)); padding: 8px 0; }
+.cr-row { display: flex; align-items: flex-start; gap: 14px; overflow-x: auto; padding: 12px 0 10px; scroll-snap-type: x proximity; } .cr-row::-webkit-scrollbar { height: 4px; } .cr-row::-webkit-scrollbar-thumb { background: #D61F69; border-radius: 4px; } .cr-row::-webkit-scrollbar-track { background: rgba(214, 31, 105, .12); border-radius: 4px; }
+.cr-one { flex: 0 0 84px; border: 0; background: none; padding: 0; color: inherit; font: inherit; cursor: pointer; scroll-snap-align: start; text-align: center; }
+.cr-face { display: grid; place-items: center; width: 76px; height: 76px; margin: 0 auto 8px; border-radius: 50%; overflow: hidden; background: linear-gradient(135deg, #D61F69, #FF6FA8); color: #fff; font-size: 24px; font-weight: 800; } .cr-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cr-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; font-weight: 600; line-height: 1.3; }
+.cr-sheet { display: flex; flex-direction: column; height: min(88dvh, 820px); max-width: 680px; padding-bottom: 0; } .ss2-wrap.has-keys .cr-sheet { height: calc(100% - 12px); }
+.cr-top { display: flex; align-items: center; gap: 14px; position: relative; padding: 14px 44px 14px 0; } .cr-top .cr-face { width: 60px; height: 60px; margin: 0; flex: none; } .cr-top h2 { font-size: 20px; margin: 0; } .cr-top p { margin: 2px 0 0; font-size: 13.5px; color: var(--ink-dim); min-height: 1.4em; } .cr-top .ss2-x { top: 10px; }
+.cr-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 4px -16px 0; padding: 8px 16px calc(24px + env(safe-area-inset-bottom)); outline-offset: -2px; } .cr-list .movie-similar-grid { grid-template-columns: repeat(auto-fill, minmax(min(128px, calc(33.33% - 10px)), 1fr)); gap: 20px 14px; }
+.cr-year { font-size: 12.5px; color: var(--ink-dim); margin-top: 2px; } .cr-end { text-align: center; font-size: 14px; color: var(--ink-dim); padding: 20px 0 8px; } .cr-end:empty:not(.h-load) { display: none; }
 .movie-gallery-title, .movie-similar-title { font-size: 18px; margin-bottom: 14px; }
 .movie-gallery-carousel { margin-bottom: 34px; }
 .movie-gallery-img { height: 220px; border-radius: 14px; display: block; }
@@ -4926,10 +4935,10 @@ span.pp.pp { display: inline; font-size: inherit; font-weight: inherit; line-hei
 @property --more-b { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @keyframes more-edges { 0% { --more-a: 0px; --more-b: 28px; } 8% { --more-a: 28px; } 92% { --more-b: 28px; } 100% { --more-a: 28px; --more-b: 0px; } }
 @supports (animation-timeline: scroll(self inline)) {
-  .pick-home-moods, .nav-links, .search-tabs, .ms-timeline, .pg-favs, .tc-row, .pymk-row, .rs-row, .ss2-acts, .ww-row, .pp-more, .mx-new, .ph-strip, .c-seg, .rm-row, .roll, .reel, .table-wrap {
+  .pick-home-moods, .nav-links, .search-tabs, .ms-timeline, .pg-favs, .tc-row, .pymk-row, .cr-row, .s-tabs, .rs-row, .ss2-acts, .ww-row, .pp-more, .mx-new, .ph-strip, .c-seg, .rm-row, .roll, .reel, .table-wrap {
     animation: more-edges linear both; animation-timeline: scroll(self inline);
     -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--more-a), #000 calc(100% - var(--more-b)), transparent); mask-image: linear-gradient(to right, transparent, #000 var(--more-a), #000 calc(100% - var(--more-b)), transparent); }
-  .wl-add-grid, .mm-list, .rl-sh-list, .pl-list, .ss2-people, .pp-list, .cmp-filmres, .cmp-emoji, .search-results, .ms-dates-body, .c-tray, .fd-many, .fd-back2 .bd, .fd-sheet .bd, .rm-log {
+  .wl-add-grid, .mm-list, .rl-sh-list, .pl-list, .ss2-people, .cr-list, .recs-box, .pp-list, .cmp-filmres, .cmp-emoji, .search-results, .ms-dates-body, .c-tray, .fd-many, .fd-back2 .bd, .fd-sheet .bd, .rm-log {
     animation: more-edges linear both; animation-timeline: scroll(self block);
     -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--more-a), #000 calc(100% - var(--more-b)), transparent); mask-image: linear-gradient(to bottom, transparent, #000 var(--more-a), #000 calc(100% - var(--more-b)), transparent); }
 }

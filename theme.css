@@ -363,3 +363,5 @@ html { touch-action: manipulation; }
 .an-top { view-transition-name: herae-top; }
 .an-bottom, .an-tabbar { view-transition-name: herae-tabs; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+/* the quiet box behind a search field or a grey button in sheets: it had a light colour only, so white words on white in the dark (2027-01-02) */
+[data-theme="dark"] { --field: #262030; }

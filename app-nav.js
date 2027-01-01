@@ -302,9 +302,9 @@
   @media (prefers-reduced-motion: reduce) { .h-loading::before, .h-loading::after { animation: none; } }`;
   const isLoading = (t) => /^Loading(…|\.\.\.)$/.test(t.trim());
   const markLoading = (e) => {
-    if (!e || e.nodeType !== 1) return;
+    if (!e || e.nodeType !== 1 || e.closest('.spinner-text, .h-load')) return;   // those draw the same H themselves (style.css): two turned at once (founder 2027-01-02)
     if (!e.children.length) { e.classList.toggle('h-loading', isLoading(e.textContent)); return; }
-    for (const c of e.querySelectorAll('*')) if (!c.children.length && isLoading(c.textContent)) c.classList.add('h-loading');
+    for (const c of e.querySelectorAll('*')) if (!c.children.length && isLoading(c.textContent) && !c.closest('.spinner-text, .h-load')) c.classList.add('h-loading');
   };
   function watchLoading() {
     const st = document.createElement('style'); st.textContent = LOADER_CSS; document.head.append(st);

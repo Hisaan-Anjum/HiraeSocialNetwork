@@ -10,6 +10,7 @@ import { escapeHtml, formatDuration } from '../lib/util.js';
 import { renderCarousel, attachCarouselHandlers } from './carousel.js';
 import { lockScroll } from '../lib/scrollLock.js';
 import { shareFilm } from '../lib/shareFilm.js';
+import { castRow } from './castRow.js';
 
 const { getRecommendationById } = window;
 
@@ -67,7 +68,7 @@ function renderDataCredit(rec) {
 // passes nothing and looks exactly as it always has.
 // the share button of every film page and film window, signed in or not
 document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-share-film]'); if (b) shareFilm({ id: Number(b.dataset.shareFilm), title: b.dataset.title }, 'film'); });
-export function renderMovieDetail(rec, { similar = [], actionsHtml = '', inModal = false } = {}) {
+export function renderMovieDetail(rec, { similar = [], cast = [], actionsHtml = '', inModal = false } = {}) {
   const bg = rec.backdropUrl || rec.posterUrl;
   const galleryItems = rec.gallery.map((url) => `
     <div class="carousel-item"><img src="${url}" alt="${escapeHtml(rec.title)} gallery image" class="movie-gallery-img" loading="lazy"></div>
@@ -90,6 +91,7 @@ export function renderMovieDetail(rec, { similar = [], actionsHtml = '', inModal
     <div class="page-wrap movie-body">
       ${rec.description ? `<div class="movie-description">${escapeHtml(rec.description)}</div>` : ''}
       ${renderDataCredit(rec)}
+      ${castRow(cast)}
       ${rec.gallery.length ? `<div class="movie-gallery-title">Gallery</div>${renderCarousel(galleryItems, { className: 'movie-gallery-carousel' })}` : ''}
       ${renderSimilarGrid(similar, { inModal })}
     </div>
@@ -132,8 +134,8 @@ export function openMovieModal(recommendationId, { onAdd = null, alreadyAdded = 
   async function show(id) {
     body.innerHTML = '<div class="spinner-text">Loading…</div>';
     body.scrollTop = 0;
-    let rec; let similar = [];
-    try { ({ recommendation: rec, similar } = await getRecommendationById(id)); }
+    let rec; let similar = []; let cast;
+    try { ({ recommendation: rec, similar, cast } = await getRecommendationById(id)); }
     catch (err) {
       body.innerHTML = `<div class="empty-state">${escapeHtml(err.message || 'Could not load that movie.')}</div>`;
       return;
@@ -148,7 +150,7 @@ export function openMovieModal(recommendationId, { onAdd = null, alreadyAdded = 
            ${canWatch ? `<button class="btn btn-ghost" data-mm="watch">${icon('play', 16)} Find it on…</button>` : ''}
            <span class="movie-modal-msg" id="movieModalMsg"></span>
          </div>`;
-    body.innerHTML = renderMovieDetail(rec, { similar, actionsHtml: actions, inModal: true });
+    body.innerHTML = renderMovieDetail(rec, { similar, cast, actionsHtml: actions, inModal: true });
     attachCarouselHandlers(body);
     if (canWatch) import('../watchlist/providers.js').then((m) => m.refreshAvailability(rec, body)).catch(() => {});
 
