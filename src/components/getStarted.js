@@ -97,14 +97,14 @@ export async function mountGetStarted(el, asked = false) {   // asked: they tapp
   const shareText = invite ? `Watch something with me? It plays on both our screens at the same time and we can talk while it's on: ${invite.url}` : '';
   const inviteBody = invite
     ? `<p class="gs-text">They don’t need an account.</p>
+       <div class="gs-link-row">
+         <span class="gs-link">${escapeHtml(invite.url.replace(/^https:\/\//, ''))}</span>
+         <button type="button" class="gs-copy">Copy</button>
+       </div>
        <div class="gs-share">
          <a class="btn btn-gold gs-share-btn" href="https://wa.me/?text=${encodeURIComponent(shareText)}" target="_blank" rel="noopener">${icon('chat', 16)} WhatsApp</a>
          <a class="btn btn-ghost gs-share-btn gs-sec" href="mailto:?subject=${encodeURIComponent('Movie night?')}&body=${encodeURIComponent(shareText)}">${icon('mail', 16)} Email</a>
          <button type="button" class="btn btn-ghost gs-share-btn gs-sec gs-native" hidden>${icon('share', 16)} Share</button>
-       </div>
-       <div class="gs-link-row">
-         <code class="gs-link">${escapeHtml(invite.url)}</code>
-         <button type="button" class="btn btn-ghost gs-copy">${icon('copy', 15)} Copy link</button>
        </div>
        <form class="gs-email" novalidate>
          <label class="gs-email-label" for="gsEmail">Or let Herae email them the setup</label>
@@ -151,7 +151,7 @@ export async function mountGetStarted(el, asked = false) {   // asked: they tapp
       const ok = await copyText(invite.url);
       if (ok) sent('copy');
       copyBtn.textContent = ok ? 'Copied' : 'Press Ctrl+C';
-      setTimeout(() => { copyBtn.innerHTML = `${icon('copy', 15)} Copy`; }, 1800);
+      setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1800);
     });
   }
   // Connected but no night yet → pick the evening now (PMF.md 2026-10-05: "we haven't had a free evening yet").

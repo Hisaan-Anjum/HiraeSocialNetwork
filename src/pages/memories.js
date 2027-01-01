@@ -206,7 +206,7 @@ async function mountHighlights(after) {
   try { localStorage.setItem(`herae_hl:${line.key}`, '1'); } catch (e) { /* shown again next visit: harmless */ }
   const who = escapeHtml(line.with);
   const parts = line.kind === 'milestone'
-    ? [line.hours >= 1 ? `${line.hours} hours` : '', line.moments ? `${line.moments} moment${line.moments === 1 ? '' : 's'}` : '', line.genre ? `most-watched: ${escapeHtml(line.genre)}` : ''].filter(Boolean)
+    ? [line.hours >= 1 ? `${line.hours} hour${line.hours === 1 ? '' : 's'}` : '', line.moments ? `${line.moments} moment${line.moments === 1 ? '' : 's'}` : '', line.genre ? `most-watched: ${escapeHtml(line.genre)}` : ''].filter(Boolean)
     : [];
   const text = line.kind === 'milestone'
     ? `Night ${line.n} with ${who} 💜${parts.length ? ` — ${parts.join(', ')}` : ''}`

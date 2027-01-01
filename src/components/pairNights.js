@@ -33,7 +33,7 @@ export async function mountPairNights(container, { me, other }) {
   try { page = await window.apiRequest(`/api/moments/with/${encodeURIComponent(other)}`); } catch (e) { container.innerHTML = ''; return; }
   if (!page || !page.nights || !page.nights.length) { container.innerHTML = ''; return; }
   const t = page.totals || {};
-  const sum = [plural(t.nights || page.nights.length, 'night'), t.moments ? plural(t.moments, 'moment') : '', t.hours >= 1 ? `${t.hours} hours` : '']
+  const sum = [plural(t.nights || page.nights.length, 'night'), t.moments ? plural(t.moments, 'moment') : '', t.hours >= 1 ? plural(t.hours, 'hour') : '']
     .filter(Boolean).join(' · ');
   container.innerHTML = `<section class="pair-nights" id="nights" aria-labelledby="pnTitle">
     <h2 class="pn-title" id="pnTitle">You and ${escapeHtml(other)}</h2>
