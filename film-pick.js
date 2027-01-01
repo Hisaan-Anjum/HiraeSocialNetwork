@@ -88,7 +88,7 @@
     return new Promise((resolve) => {
       const dlg = document.createElement('dialog'); dlg.className = 'fp-dlg'; dlg.setAttribute('aria-label', title);
       dlg.innerHTML = `<div class="fp-head"><h2>${esc(title)}</h2><button type="button" class="fp-x" aria-label="Close">${window.hIcon ? window.hIcon('x', 18) : '×'}</button></div>
-        <input type="search" class="fp-search" placeholder="Search films and series…" autocomplete="off" aria-label="Search the catalogue">
+        <input type="search" class="fp-search" placeholder="Search films, series, actors…" autocomplete="off" aria-label="Search the catalogue">
         <div class="fp-kick"></div><div class="fp-grid" role="list"></div>`;
       // Its own modal: showModal() stacks it above an open dialog, and returns focus there on close.
       document.body.append(dlg);
@@ -111,6 +111,7 @@
           const r = await window.getRecommendations(cursor, q || undefined, withUser || undefined);
           if (mine !== token) return;
           if (fresh) grid.innerHTML = ''; else grid.querySelector('.h-load')?.remove();
+          if (fresh && r.actor) kick.textContent = `Films with ${r.actor}`;
           (r.recommendations || []).forEach((m) => grid.append(card(m)));
           cursor = r.nextCursor ?? null; done = r.nextCursor == null; if (!done) grid.insertAdjacentHTML('beforeend', '<div class="fp-empty h-load">Loading…</div>');
           if (!grid.children.length) grid.innerHTML = '<div class="fp-empty">Nothing matches that. You can still type any title in the suggestion.</div>';

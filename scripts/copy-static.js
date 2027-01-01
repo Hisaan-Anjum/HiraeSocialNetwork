@@ -82,6 +82,8 @@ const FILES = [
   // They reference each other and the rest of the site by plain relative
   // links, so they're copied through verbatim rather than Vite-processed.
   'privacy.html',
+  // The actors' photos in the film finder (find.html, Actor) and who took them: ~/herae-ops/films/faces-cut.py, credits.py.
+  'photo-credits.html', ...fs.readdirSync(path.join(ROOT, 'actors')).map((f) => `actors/${f}`),
   'terms.html',
   'program-terms.html',
   'cookies.html',

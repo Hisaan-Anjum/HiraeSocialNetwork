@@ -1327,7 +1327,7 @@
       async function suggestWatch(pre = null) {
         // Both ways to pick (founder 10-23): a dropdown as you type, or the whole catalogue — the shared Watchlist's
         // "Add a movie" browser. A chosen film with a known streaming link fills the link too. (film-pick.js)
-        const t = el('input', { class: 'hi', id: 'sgTitle', maxlength: '120', placeholder: 'Start typing a film or series', autocomplete: 'off' });
+        const t = el('input', { class: 'hi', id: 'sgTitle', maxlength: '120', placeholder: 'Start typing a film, series or actor', autocomplete: 'off' });
         // A film picked from the catalogue (dropdown or browser) swaps the link box for "where are you watching it":
         // its known streaming links first, then the usual services' search pages. Editing the title brings the box back.
         let picked = null;

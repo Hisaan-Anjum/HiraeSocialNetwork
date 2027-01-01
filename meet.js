@@ -115,7 +115,7 @@
     try { localStorage.setItem('herae_more_asked', auth.username); } catch (e) { /* asked again another day */ }
     track('more'); var loves = (me.favorite_titles || []).slice(), pick = { availability: (me.availability || []).slice(), personality: (me.personality || []).slice() };
     var row = function (k, list) { return '<div class="chips roll" data-k="' + k + '">' + list.map(function (x) { return '<button type="button" data-v="' + x[0] + '" aria-pressed="' + (pick[k].indexOf(x[0]) >= 0) + '">' + x[1] + '</button>'; }).join('') + '</div>'; };
-    view('<h1 class="c">' + title + '</h1><p class="c">' + sub + '</p>' + '<label class="lbl" for="fq">Films you love</label><input type="search" id="fq" class="fq" placeholder="Search any film or series" autocomplete="off" enterkeyhint="search"><div class="reel" id="fl"></div>'
+    view('<h1 class="c">' + title + '</h1><p class="c">' + sub + '</p>' + '<label class="lbl" for="fq">Films you love</label><input type="search" id="fq" class="fq" placeholder="Search a film, series or actor" autocomplete="off" enterkeyhint="search"><div class="reel" id="fl"></div>'
       + '<div class="lbl">Free</div>' + row('availability', FREE) + '<div class="lbl">You are</div>' + row('personality', AM)
       + '<label class="pub"><input type="checkbox" id="pc"' + (me.public_card ? ' checked' : '') + '><span>Show my whole card to people who haven’t joined yet, too</span></label><div class="err" role="alert"></div><button class="go" id="a">Done</button><button class="go q" id="full">Add more about you</button>');
     var known = {}, first18 = [], reel = $('#fl'), seq = 0, keep = function (l) { l.forEach(function (f) { if (f.poster && !known[f.title]) known[f.title] = f.poster; }); return l; };
