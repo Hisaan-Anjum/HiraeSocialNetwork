@@ -83,7 +83,8 @@ async function lobby() {
 }
 
 // founder 12-22: iPhone people hear that their app is coming, wherever they are in the room
-const SOON = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? '<p class="rm-soon"><b>Herae for iPhone is coming soon.</b> Netflix and the rest, on your phone, in step. We’re building it now.</p>' : '';
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const SOON = IOS ? '<p class="rm-soon"><b>Herae for iPhone is coming soon.</b> Netflix and the rest, on your phone, in step. We’re building it now.</p>' : '';
 const HELP = SOON + '<p class="rm-help">Stuck? <a href="mailto:admin.herae@gmail.com">admin.herae@gmail.com</a> or <a href="https://ig.me/m/heraeapp" target="_blank" rel="noopener">message us on Instagram</a></p>';
 
 /** A guest keeps the night: one email field, no password. */
@@ -102,7 +103,7 @@ function room() {
   root.classList.add('is-room'); $('rmLeave').hidden = false;
   root.innerHTML = `<div class="rm-main"><div class="rm-stage" id="rmStage"><div class="rm-cover" id="rmCover"><h1>Opening your room…</h1></div></div></div>
     <div class="rm-side rm-pad"><div class="rm-line" id="rmLine" role="status"></div>
-      <div class="rm-acts"><button type="button" class="rm-btn quiet" id="rmCall">Start a video call</button>${isGuest && !guest.url ? '' : `<button type="button" class="rm-btn quiet" id="rmShare">Send ${esc(name)} the link</button>`}</div>
+      <div class="rm-acts"><button type="button" class="rm-btn" id="rmSound" hidden>Turn on the sound</button><button type="button" class="rm-btn quiet" id="rmCall">Start a video call</button>${isGuest && !guest.url ? '' : `<button type="button" class="rm-btn quiet" id="rmShare">Send ${esc(name)} the link</button>`}</div>
       <div class="rm-tiles" id="rmTiles" hidden><video id="rmThem" playsinline autoplay></video><video id="rmMe" class="mine" playsinline autoplay muted></video></div>
       <section class="rm-chat" aria-label="Chat"><div class="rm-log" id="rmLog" aria-live="polite"></div><form class="rm-form" id="rmForm"><input id="rmText" maxlength="400" placeholder="Say something" aria-label="Message" autocomplete="off"><button class="rm-btn" type="submit">Send</button></form></section></div>
     <div class="rm-main rm-pad"><div id="rmEnd"></div>
@@ -173,7 +174,7 @@ function room() {
 
   function onMessage(m) {
     if (m.type === 'pong') { lag = Math.min(1, Math.max(0, (now() - m.t) / 2)); return; }
-    if (m.type === 'who') { const was = together(); here = m.here; who(); if (together() && S && !S.video) playFirst(); if (together() && !was) rtcPeerBack(); if (!together() && was) rtcPeerGone(); return; }
+    if (m.type === 'who') { const was = together(); here = m.here; who(); if (together() && S && !S.video) playFirst(); if (together() && !was) { line(''); rtcPeerBack(); } if (!together() && was) rtcPeerGone(); return; }
     if (m.type === 'state') { S = { ...m, recv: now() }; blocked = false; root.classList.toggle('has-video', !!m.video); if (!m.video && together()) playFirst(); follow(m.by); return; }
     if (m.type === 'chat') return say(m.from, m.text);
     if (m.type === 'rtc') return onRtc(m.data).catch(() => {});
@@ -224,7 +225,8 @@ const seek = (t, soon) => { last = null; fixAt = soon ? now() - fixGap + 2 : now
     if (P) { if (ready) P.loadVideoById({ videoId: id, startSeconds: at }); return; }
     const f = document.createElement('iframe'); f.id = 'rmYt'; f.title = 'Video'; f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; f.allowFullscreen = true;
     f.referrerPolicy = 'strict-origin-when-cross-origin';   // the site sends no referrer; YouTube refuses to play without one
-    f.src = `https://www.youtube-nocookie.com/embed/${id}?enablejsapi=1&autoplay=1&playsinline=1&rel=0&start=${Math.floor(at)}&origin=${encodeURIComponent(location.origin)}`;
+    // an iPhone starts a film by itself only without sound: with sound, both had to find YouTube's own button first, and a couple sat 5 minutes in front of it (1 Jan)
+    f.src = `https://www.youtube-nocookie.com/embed/${id}?enablejsapi=1&autoplay=1${IOS ? '&mute=1' : ''}&playsinline=1&rel=0&start=${Math.floor(at)}&origin=${encodeURIComponent(location.origin)}`;
     $('rmStage').prepend(f); P = {};
     await loadApi();
     P = new window.YT.Player(f, { events: { onReady: () => { ready = true; if (S.video.id !== id) load(S.video.id, target()); else follow(); }, onStateChange: (e) => onState(e.data),
@@ -234,7 +236,7 @@ const seek = (t, soon) => { last = null; fixAt = soon ? now() - fixGap + 2 : now
     if (blocked || !S || !S.video) { if (!S || !S.video) who(); return; }
     if (S.video.id !== loaded || (S.hold && by)) {   // `by` on a held start: someone chose it, maybe the same one again
       const go = () => load(S.video.id, target());
-      if (P || !navigator.userActivation || navigator.userActivation.hasBeenActive) go();   // sound needs one tap on this page first
+      if (P || IOS || !navigator.userActivation || navigator.userActivation.hasBeenActive) go();   // sound needs one tap on this page first; an iPhone starts without it
       else cover(`${together() ? `${cap(name)} is here` : 'Your film is ready'}`, S.video.title, together() ? `Watch with ${name}` : 'Start', go);
       return;
     }
@@ -243,6 +245,8 @@ const seek = (t, soon) => { last = null; fixAt = soon ? now() - fixGap + 2 : now
     if (by && by !== auth.username) line(S.playing ? '' : `${cap(called(by))} paused`); else line('');
     if (S.playing) { if (Math.abs(cur() - target()) > 0.7) seek(target(), true); P.playVideo(); } else { P.pauseVideo(); if (Math.abs(cur() - S.pos) > 0.7) seek(S.pos); }
   }
+  // started silent (iPhone): one tap of ours gives it its sound
+  $('rmSound').onclick = () => { note('sound'); P.unMute(); P.setVolume(100); P.playVideo(); $('rmSound').hidden = true; };
   // What the person did with the player: only a change that differs from what the server last said is theirs.
   let pauseTimer = 0;
   function onState(s) {
@@ -255,6 +259,7 @@ const seek = (t, soon) => { last = null; fixAt = soon ? now() - fixGap + 2 : now
   setInterval(() => {
     if (!ready || !S || !S.video || blocked || document.hidden) { last = null; return; }
     const t = cur(), at = now();
+    if (IOS) $('rmSound').hidden = !(S.playing && state === 1 && P.isMuted());
     if (S.hold) {
       if (!sentReady && state === 1 && t > S.pos + 0.05) { sentReady = true; P.pauseVideo(); P.seekTo(S.pos, true); tell({ type: 'ready', id: S.video.id }); }
       else if (!sentReady && at - startAt > 2.5) line('Tap the red ▶ in the middle to start. It plays right here, for both of you.');   // iPhones refuse to start it themselves, and YouTube's own button there leaves Herae (12-27)
@@ -336,7 +341,7 @@ const seek = (t, soon) => { last = null; fixAt = soon ? now() - fixGap + 2 : now
 // room only once its owner says there's no Android phone or laptop to use. Someone already waiting here for you (their link said
 // room=1, or "X is waiting in your room") is the exception: you join them where they are.
 const UA = navigator.userAgent;
-const ANDROID = /Android/i.test(UA), IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+const ANDROID = /Android/i.test(UA);
 const ONLY_IPHONE = 'herae_only_iphone';
 const STORE = 'https://chromewebstore.google.com/detail/kadhimjoddiaenogicbdnejoabdiimgn?utm_source=room';
 const hasExtension = () => new Promise((ok) => { const on = (e) => { if (e.source === window && e.data && e.data.__heraeExtension === true) { removeEventListener('message', on); ok(true); } };
