@@ -4924,7 +4924,7 @@ span.pp.pp { display: inline; font-size: inherit; font-weight: inherit; line-hei
 @media (pointer: fine) { html { scrollbar-color: #D61F69 transparent; } }
 @keyframes page-mark { from { opacity: 1; transform: none; } to { opacity: 1; transform: translateY(calc(100dvh - 220px)); } }
 @media (pointer: coarse) {
-  @supports (animation-timeline: scroll(root)) { html::after { content: ""; position: fixed; top: 70px; right: 2px; width: 3px; height: 72px; border-radius: 3px; background: #D61F69; opacity: 0; z-index: 30; pointer-events: none; animation: page-mark linear both; animation-timeline: scroll(root); } }
+  @supports (animation-timeline: scroll(root)) { html { scrollbar-width: none; } html::-webkit-scrollbar { display: none; } html::after { content: ""; position: fixed; top: 70px; right: 2px; width: 3px; height: 72px; border-radius: 3px; background: #D61F69; opacity: 0; z-index: 30; pointer-events: none; animation: page-mark linear both; animation-timeline: scroll(root); } }
   body *::-webkit-scrollbar { width: 4px; height: 4px; }
   body *::-webkit-scrollbar-thumb { background: #D61F69; border-radius: 4px; }
 }
