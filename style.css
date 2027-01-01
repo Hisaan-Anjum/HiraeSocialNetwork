@@ -4974,3 +4974,11 @@ span.pp.pp { display: inline; font-size: inherit; font-weight: inherit; line-hei
 .night-card .star-picker-btn-active { color: #F59E0B; }
 #reviewForm textarea:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .14); }
 .review-refer-line .ms-link-btn { color: var(--ink-faint); min-width: 32px; min-height: 44px; justify-content: center; }
+
+/* iPhones only: a text box under 16px zooms the whole page sideways when tapped, and it stays zoomed (1 Jan, the watch sheet's search). The phone
+   rule near "Mobile correctness" says 16px too, but about twenty boxes set their own size after it. The card's name box is bigger on purpose. */
+@supports (-webkit-touch-callout: none) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.on input), textarea { font-size: 16px !important; }
+}
+/* the sheet's boxes show they are in use on their own round shape, not with a square line inside it */
+.ss2 input:focus-visible { outline: none !important; } .ss2-search:focus-within { box-shadow: 0 0 0 2px var(--h-brand, #d61f69); }
