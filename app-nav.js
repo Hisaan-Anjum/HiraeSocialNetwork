@@ -431,7 +431,7 @@
   const pushOn = () => window.dispatchEvent(new Event('herae:push-on'));   // Discover's button shows ✓ at once
   async function pushBanner(st, text) {
     if (!st || !(st.matching || isPhone) || typeof webPushState !== 'function') return;
-    if (isPhone && !isIos) return androidBar();
+    if (isPhone && !isIos) return androidBar();   // founder 12-10: on Android the top bar is the Android app, always
     if (isPhone && inApp) return;   // the installed app asks with its own popup (pushLock)
     if (isPhone && !inApp && appInstalled()) return;   // the app asks there, not this browser
     // Phones can't run the extension: no 1.5 s wait for its answer there.
@@ -508,10 +508,7 @@
   // Founder 12-10: "replace the install-app red bar for Android with the Android app" — every page, every visit, no
   // Not now (the app is the only way a phone can watch). Gone once the Herae app is signed in on this person's phone.
   async function androidBar() {
-    // Members only (this file stops for strangers), and ✕ rests it for a week (founder 2027-01-02: "dont force the app on every site visit"; the old sheet was shown 176
-    // times to 10 people and opened 8 times, nearly always on its first showing). Where the app is needed to watch, that button offers it.
-    if (/^\/android(\.html)?$/.test(location.pathname)) return;
-    try { if (Date.now() - Number(localStorage.getItem('herae_droid_bar') || 0) < 7 * 864e5) return; } catch (e) { /* storage blocked */ }
+    if (/^\/android(\.html)?$/.test(location.pathname)) return;   // the page is the action
     const app = await apiRequest('/api/push/app-installed').catch(() => null);
     if ((app && app.installed) || document.getElementById('pushBar')) return;
     const bar = document.createElement('div'); bar.className = 'an-push is-droid'; bar.id = 'pushBar'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Herae for Android');
@@ -519,9 +516,7 @@
       + '<span>The film, the call and the chat on your phone, in sync.</span></div><div class="an-push-acts"></div></div>';
     const go = document.createElement('button'); go.type = 'button'; go.className = 'an-push-btn is-primary'; go.textContent = 'Get the app';
     go.onclick = () => { if (typeof trackEvent === 'function') trackEvent('connect_nudge', { step: 'android', action: 'open' }); location.href = '/android?utm_source=topbar'; };
-    const x = document.createElement('button'); x.type = 'button'; x.className = 'an-push-x'; x.setAttribute('aria-label', 'Hide for now'); x.innerHTML = svg('x');
-    x.onclick = () => { bar.remove(); try { localStorage.setItem('herae_droid_bar', String(Date.now())); } catch (e) { /* storage blocked */ } if (typeof trackEvent === 'function') trackEvent('connect_nudge', { step: 'android', action: 'hide' }); };
-    bar.querySelector('.an-push-acts').append(go, x);
+    bar.querySelector('.an-push-acts').append(go);
     document.body.prepend(bar); keepTop(bar);
     const browse = document.querySelector('.an-connect[data-step="browse"]'); if (browse) browse.remove();   // one bar, not two
     if (typeof trackEvent === 'function') trackEvent('connect_nudge', { step: 'android', action: 'shown' });

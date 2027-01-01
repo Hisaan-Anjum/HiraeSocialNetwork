@@ -372,8 +372,9 @@ function gate() {
     const back = location.pathname + location.search;
     if (ANDROID) {
       note('gate_android');
-      return screen(other ? `Watch with ${esc(name)} on the Herae app` : 'Watch together on the Herae app', 'The film plays on both phones at the same second, with your call and chat over it, in Netflix, YouTube and the apps you already use. It’s free.',
-        `<a class="rm-btn" href="/android?utm_source=room">Get the app</a>`);
+      screen(other ? `Watch with ${esc(name)} on the Herae app` : 'Watch together on the Herae app', 'The film plays on both phones at the same second, with your call and chat over it, in Netflix, YouTube and the apps you already use. It’s free.',
+        `<a class="rm-btn" href="/android?utm_source=room">Get the app</a><button type="button" class="rm-btn quiet" id="rmNoApp">Watch YouTube here for now</button>`);
+      $('rmNoApp').onclick = () => { note('gate_no_app'); pass(true); }; return;
     }
     if (IOS) {
       if (localStorage.getItem(ONLY_IPHONE) === '1') return pass(true);

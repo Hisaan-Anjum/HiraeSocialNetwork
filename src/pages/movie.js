@@ -29,7 +29,7 @@ const { requireAuth, logout, getRecommendationById } = window;
 const pub = !(window.getAuth && window.getAuth()) && (/^\/film\/\d+/.test(location.pathname) || /\/movie(\.html)?$/.test(location.pathname)) && !new URLSearchParams(location.search).get('do');
 const auth = pub ? null : requireAuth();
 const contentEl = document.getElementById('content');
-if (pub) { window.heraePublic = true; loadPublic(); }   // someone arriving from a search gets the film, not an app sheet over it
+if (pub) { window.heraePublic = true; try { sessionStorage.setItem('herae_android_pop', '1'); } catch (e) { /* private mode */ } loadPublic(); }   // someone arriving from a search gets the film, not an app sheet over it
 
 if (auth) {
   document.getElementById('whoAmI').textContent = `logged in as ${auth.username}`;

@@ -92,8 +92,8 @@ export async function startTogether(url, who, note) {
   const r = await handOffToExtension(url, who, { timeoutMs: 1500 });
   if (!r.handled) {
     track('no_extension');
-    // founder 12-22: an Android phone watches in the Herae app, always
-    if (/Android/i.test(navigator.userAgent)) { note.textContent = 'On Android you watch in the Herae app. Opening it…'; location.href = '/android?utm_source=watch_sheet'; return; }   // a small link here was missed ten taps in a row (12-29)
+    // Android: the app first, or this browser (room.js gate(); founder 2027-01-02: the app is offered, never the only way on)
+    if (/Android/i.test(navigator.userAgent)) { location.href = `/room.html?with=${encodeURIComponent(who)}`; return; }
     // A phone can't run Herae: say so, and email this page to their computer in one tap (src-tag.js).
     if (window.heraeSendToLaptop) {
       note.textContent = 'Watching together runs in Chrome on a computer. ';

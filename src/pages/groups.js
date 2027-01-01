@@ -544,6 +544,7 @@ if (pub) mountPublic();
 if (auth || pub) (slug ? renderGroup() : renderIndex()).catch(() => { root.innerHTML = '<p class="h-empty">Something went wrong. Reload the page.</p>'; });
 
 function mountPublic() {
+  try { sessionStorage.setItem('herae_android_pop', '1'); } catch (e) { /* private mode */ }   // someone from a search gets the group, not an app sheet
   const here = () => { const q = new URLSearchParams(location.search); ['in', 'joined', 'party', 'save'].forEach((k) => q.delete(k)); if (slug && !q.has('g')) q.set('g', slug); const s2 = q.toString(); return `${W.file}${s2 ? `?${s2}` : ''}`; };
   const join = (next) => `/signup.html?next=${encodeURIComponent(next)}`;
   document.querySelector('.s-tabs')?.remove();
