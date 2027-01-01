@@ -57,7 +57,7 @@ if ('IntersectionObserver' in window) {
     const el = document.createElement('div');
     el.className = 'handoff';
     el.innerHTML =
-      '<p class="handoff-title">On your phone? Herae runs in Chrome on your computer.</p>' +
+      `<p class="handoff-title">${/iPhone|iPad/i.test(ua) ? 'The iPhone app is coming soon. Until then, Herae runs on your laptop.' : 'On your phone? Herae runs in Chrome on your computer.'}</p>` +
       '<p class="handoff-sub">Send yourself the link and set it up on your laptop tonight. It takes a minute.</p>' +
       '<form class="handoff-row" novalidate><input type="email" name="email" placeholder="your email" autocomplete="email" inputmode="email" aria-label="Your email" required>' +
       '<button class="btn btn-gold" type="submit">Email me the link</button></form>' +
