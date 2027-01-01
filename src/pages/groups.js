@@ -59,11 +59,14 @@ function lazy(sentinel, more) {
   const io = new IntersectionObserver(async (es) => {
     if (busy || !es.some((e) => e.isIntersecting)) return;
     busy = true;
-    try { if (!(await more())) io.disconnect(); } finally { busy = false; }
+    try { again(await more()); } catch (x) { again(false); } finally { busy = false; }
   }, { rootMargin: '600px 0px' });
+  // the H turns there while there is more; watched afresh after each page, or a short one would leave it turning
+  const again = (go) => { io.disconnect(); sentinel.classList.toggle('h-load', !!go); if (go) io.observe(sentinel); };
+  sentinel.classList.add('h-load');
   // the first page loads straight away, wherever the list starts on the page; then more as its end comes near
   busy = true;
-  more().then((go) => { if (go) io.observe(sentinel); }, () => {}).finally(() => { busy = false; });
+  more().then((go) => { busy = false; again(go); }, () => { busy = false; again(false); });
 }
 
 const when = (s) => { const d = new Date(String(s).replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(String(s)) ? '' : 'Z')); return isNaN(d) ? null : d; };
@@ -156,10 +159,11 @@ async function renderIndex() {
     if (io) io.disconnect();
     const my = gen;
     if (!('IntersectionObserver' in window)) { load(my); return; }
-    let busy = false;
-    io = new IntersectionObserver(async (es) => { if (busy || !es.some((e) => e.isIntersecting)) return; busy = true;
-      try { if (!(await load(my))) io.disconnect(); } finally { busy = false; } }, { rootMargin: '600px 0px' });
-    io.observe(root.querySelector('.gr-sentinel'));
+    let busy = false; const end = root.querySelector('.gr-sentinel'); end.classList.add('h-load');
+    const mine = io = new IntersectionObserver(async (es) => { if (busy || !es.some((e) => e.isIntersecting)) return; busy = true;
+      const go = await load(my); busy = false; if (my !== gen) return;   // watched afresh after each page, or a short one would leave the H turning
+      mine.disconnect(); end.classList.toggle('h-load', go); if (go) mine.observe(end); }, { rootMargin: '600px 0px' });
+    mine.observe(end);
   };
   let t = null;
   root.querySelector('.gr-search input').placeholder = W.search;
@@ -428,7 +432,7 @@ function openMembers(g) {
   document.addEventListener('keydown', onKey);
   const empty = (text) => { items.innerHTML = `<p class="mm-empty">${escapeHtml(text)}</p>`; };
   const load = async () => {
-    if (busy || cursor == null) return; busy = true; const my = gen;
+    if (busy || cursor == null) return; busy = true; const my = gen; bd.querySelector('.mm-sentinel').classList.add('h-load');
     try {
       if (tab === 'banned') {
         banned = banned || (await api(`/${encodeURIComponent(g.slug)}/banned`)).banned;
@@ -447,6 +451,7 @@ function openMembers(g) {
       cursor = r.nextCursor;
     } catch (x) { if (my === gen) empty(x.message || 'Could not load the members.'); cursor = null; }
     finally { busy = false; }
+    if (my === gen) bd.querySelector('.mm-sentinel').classList.toggle('h-load', cursor != null);
     // a short page never reaches the sentinel: keep going while it shows
     if (cursor != null && bd.isConnected) { const s = bd.querySelector('.mm-sentinel').getBoundingClientRect(); if (s.top < list.getBoundingClientRect().bottom + 200) load(); }
   };

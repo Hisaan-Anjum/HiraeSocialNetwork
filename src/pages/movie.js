@@ -277,7 +277,7 @@ async function mountReviews(film) {
   // Reviews (posts with a rating) and Posts apart, Reviews first (founder 12-15)
   sec.innerHTML = `<div class="frs-head"><h2>On Herae</h2><div class="frs-sum"></div></div>
     <div class="frs-tabs" role="tablist"><button type="button" role="tab" class="frs-tab is-on" data-kind="reviews" aria-selected="true">Reviews</button><button type="button" role="tab" class="frs-tab" data-kind="posts" aria-selected="false">Posts</button></div>
-    <div class="frs-compose"></div><div class="frs-list feed-list"></div><button type="button" class="btn btn-ghost frs-more" hidden>Show more</button>`;
+    <div class="frs-compose"></div><div class="frs-list feed-list"></div><div class="frs-more h-load" aria-hidden="true" hidden></div>`;
   contentEl.appendChild(sec);
   const list = sec.querySelector('.frs-list'), more = sec.querySelector('.frs-more');
   videoToReels(list);
@@ -287,7 +287,7 @@ async function mountReviews(film) {
     placeholder: `What did you think of ${film.title}?`, onPosted: (post) => { const t = sec.querySelector(`.frs-tab[data-kind="${post.rating ? 'reviews' : 'posts'}"]`); if (t && !t.classList.contains('is-on')) { t.click(); return; }   // on its own tab
       list.querySelector('.frs-empty')?.remove(); list.insertAdjacentHTML('afterbegin', renderPostCard(post)); } });
   const page = async (first) => {
-    more.hidden = true;
+    more.hidden = false;   // the H turns while it loads, and for as long as there is more
     const k = kind; const r = await window.getFilmPosts(film, first ? null : cursor, first ? 5 : 10, k); if (k !== kind) return;   // a tab changed meanwhile   // the top 5 first (founder 12-13), then 10 at a time
     cursor = r.nextCursor;
     if (first && r.summary) {
@@ -299,15 +299,16 @@ async function mountReviews(film) {
     list.insertAdjacentHTML('beforeend', r.posts.map(renderPostCard).join(''));
     more.hidden = cursor == null;
   };
-  // loads as the reader nears the end (founder 12-06: lazy loading everywhere); the button stays for no-observer browsers
+  // loads as the reader nears the end (founder 12-06: lazy loading everywhere)
   let busy = false;
-  const go = () => { if (busy || more.hidden) return; busy = true; page(false).catch(() => {}).finally(() => { busy = false; }); };
-  more.addEventListener('click', go);
+  const io = 'IntersectionObserver' in window && new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) go(); }, { rootMargin: '500px 0px' });
+  // watched afresh after each page, or a short one would leave it turning
+  const go = () => { if (busy || cursor == null) return; busy = true; page(false).catch(() => { cursor = null; more.hidden = true; }).finally(() => { busy = false; if (io) { io.unobserve(more); io.observe(more); } }); };
   sec.querySelector('.frs-tabs').addEventListener('click', (e) => { const b = e.target.closest('.frs-tab'); if (!b || b.dataset.kind === kind) return; kind = b.dataset.kind;
     sec.querySelectorAll('.frs-tab').forEach((t) => { const on = t === b; t.classList.toggle('is-on', on); t.setAttribute('aria-selected', on); });
-    list.innerHTML = ''; cursor = null; page(true).then(() => toFirst(list)).catch(() => {}); });
-  if ('IntersectionObserver' in window) new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) go(); }, { rootMargin: '500px 0px' }).observe(more);
-  await page(true).catch(() => { list.innerHTML = ''; });
+    list.innerHTML = ''; cursor = null; page(true).then(() => { toFirst(list); if (io) { io.unobserve(more); io.observe(more); } }).catch(() => { more.hidden = true; }); });
+  await page(true).catch(() => { list.innerHTML = ''; more.hidden = true; });
+  if (io) io.observe(more);
   if (location.hash === '#reviews') sec.scrollIntoView({ block: 'start' });
 }
 
@@ -318,7 +319,7 @@ function mountSimilar(id, first, next) {
   if (!first || !first.length) return null;
   const sec = document.createElement('section'); sec.className = 'movie-recs';
   sec.innerHTML = '<h2 class="recs-title">Recommendations</h2><div class="recs-box" tabindex="0" aria-label="Recommended films, scrolls">'
-    + renderSimilarGrid(first).replace(/<div class="movie-similar-title">[\s\S]*?<\/div>/, '') + '<div class="sim-more" aria-hidden="true"></div></div>';
+    + renderSimilarGrid(first).replace(/<div class="movie-similar-title">[\s\S]*?<\/div>/, '') + '<div class="sim-more' + (next == null ? '' : ' h-load') + '" aria-hidden="true"></div></div>';
   contentEl.appendChild(sec);
   const box = sec.querySelector('.recs-box'), grid = sec.querySelector('.movie-similar-grid'), end = sec.querySelector('.sim-more');
   if (next == null) return sec;   // signed out: the films the page came with
@@ -330,7 +331,7 @@ function mountSimilar(id, first, next) {
       const tmp = document.createElement('div'); tmp.innerHTML = renderSimilarGrid(r.similar || []);
       tmp.querySelectorAll('.movie-similar-card').forEach((c) => grid.appendChild(c));
       next = r.next;
-    } catch (e) { next = null; } finally { busy = false; }
+    } catch (e) { next = null; } finally { busy = false; end.classList.toggle('h-load', next != null); }
   };
   if ('IntersectionObserver' in window) new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) more(); }, { root: box, rootMargin: '0px 0px 400px 0px' }).observe(end);
   return sec;

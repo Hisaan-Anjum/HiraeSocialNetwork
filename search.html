@@ -45,7 +45,7 @@
 
   <div class="page-wrap" style="max-width:760px">
     <form id="searchForm" class="search-page-bar">
-      <input type="search" id="searchInput" placeholder="Search people, sessions, reviews, moments, movies…" autocomplete="off">
+      <input type="search" id="searchInput" placeholder="People, groups, films…" aria-label="Search people, groups, pages and films" autocomplete="off">
       <button type="submit" class="btn btn-primary">Search</button>
     </form>
 
@@ -58,6 +58,8 @@
     <div class="search-tabs" id="searchTabs" role="tablist" hidden>
       <button type="button" class="search-tab is-active" data-tab="all" role="tab" aria-selected="true">All</button>
       <button type="button" class="search-tab" data-tab="users" role="tab" aria-selected="false">People <span class="search-tab-n" data-n hidden></span></button>
+      <button type="button" class="search-tab" data-tab="groups" role="tab" aria-selected="false">Groups <span class="search-tab-n" data-n hidden></span></button>
+      <button type="button" class="search-tab" data-tab="pages" role="tab" aria-selected="false">Pages <span class="search-tab-n" data-n hidden></span></button>
       <button type="button" class="search-tab" data-tab="posts" role="tab" aria-selected="false">Posts <span class="search-tab-n" data-n hidden></span></button>
       <button type="button" class="search-tab" data-tab="sessions" role="tab" aria-selected="false">Sessions <span class="search-tab-n" data-n hidden></span></button>
       <button type="button" class="search-tab" data-tab="reviews" role="tab" aria-selected="false">Reviews <span class="search-tab-n" data-n hidden></span></button>
@@ -71,6 +73,16 @@
         <h2 class="search-group-title">People <span class="pill-count" data-count></span></h2>
         <div class="contacts-list" data-items></div>
         <button class="btn btn-ghost btn-sm search-more-users" hidden>Show more people</button>
+      </section>
+      <section class="search-group" id="group-groups" hidden>
+        <h2 class="search-group-title">Groups <span class="pill-count" data-count></span></h2>
+        <div class="gr-list search-gr" data-items></div>
+        <button class="btn btn-ghost btn-sm search-more-groups" hidden>See all groups</button>
+      </section>
+      <section class="search-group" id="group-pages" hidden>
+        <h2 class="search-group-title">Pages <span class="pill-count" data-count></span></h2>
+        <div class="gr-list search-gr" data-items></div>
+        <button class="btn btn-ghost btn-sm search-more-pages" hidden>See all pages</button>
       </section>
       <section class="search-group" id="group-posts" hidden>
         <h2 class="search-group-title">Posts <span class="pill-count" data-count></span></h2>

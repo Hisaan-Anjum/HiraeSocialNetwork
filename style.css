@@ -480,6 +480,13 @@ a:hover { text-decoration: underline; }
 .save-confirm { color: var(--c-green-ink); font-size: 13px; margin-top: 10px; text-align: center; }
 
 .spinner-text { text-align: center; color: var(--ink-faint); padding: 60px 0; }
+/* Herae's own loader, as in the apps: the H beating inside a turning ring, wherever something loads or a list has more below
+   (founder 2027-01-01). The words stay for screen readers. */
+.spinner-text, .scroll-sentinel.is-loading, .h-load { position: relative; font-size: 0; }
+.spinner-text::before, .spinner-text::after, .scroll-sentinel.is-loading::before, .scroll-sentinel.is-loading::after, .h-load::before, .h-load::after { content: ''; position: absolute; top: 50%; left: 50%; }
+.spinner-text::before, .scroll-sentinel.is-loading::before, .h-load::before { width: 40px; height: 40px; margin: -20px 0 0 -20px; box-sizing: border-box; border-radius: 50%; border: 3px solid rgba(214, 31, 105, .16); border-top-color: #d61f69; border-right-color: #ff6fa8; animation: vp-turn 1.1s linear infinite; }
+.spinner-text::after, .scroll-sentinel.is-loading::after, .h-load::after { width: 18px; height: 18px; margin: -9px 0 0 -9px; background: url(/herae-symbol.svg) center / contain no-repeat; animation: h-beat .62s ease-in-out infinite alternate; }
+@keyframes h-beat { from { transform: scale(.88); } to { transform: scale(1.08); } }
 
 /* ── Nav links (topbar) ── */
 .nav-links { display: flex; gap: 4px; }
@@ -646,6 +653,7 @@ a:hover { text-decoration: underline; }
   padding: 28px 0 8px;
 }
 .scroll-sentinel.hidden { display: none; }
+.scroll-sentinel.is-loading, .h-load { min-height: 84px; padding: 0; }
 
 .feed-scope-tab, .feed-tab {
   padding: 9px 18px; border-radius: 24px; border: 1px solid var(--border);
@@ -3848,7 +3856,7 @@ html body .avatar-img { inset: 0 !important; width: 100% !important; height: 100
 .gr-h { font-family: var(--font-display); font-size: 19px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
 .gr-h-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; } .gr-h-row .gr-h { margin: 0; }
 .gr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
-.gr-list { display: grid; gap: 10px; }
+.gr-list { display: grid; gap: 10px; } .search-gr { margin-bottom: 12px; } .is-all .search-gr > :nth-child(n + 4) { display: none; }
 .gr-card { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 18px; background: var(--card); }
 .gr-card-main { display: flex; align-items: flex-start; gap: 12px; flex: 1; min-width: 0; color: inherit; text-decoration: none; }
 .gr-mark { flex: none; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font: 800 21px/1 var(--font-display); color: #fff; background: var(--grad-cta); }
@@ -4123,7 +4131,7 @@ button.gr-faces span { margin-left: 18px; font-size: 13.5px; font-weight: 600; c
 .mm-list .gr-mem:first-child { border-top: 0; }
 .mm-list .gr-mem-menu { z-index: 5; }
 .mm-empty { padding: 28px 8px; text-align: center; color: var(--ink-dim); font-size: 14px; }
-.mm-sentinel { height: 1px; }
+.mm-sentinel { min-height: 1px; }
 
 /* ── Covers, editing posts, People you may know (founder 12-06) ───────────────────────────────────────────── */
 .ph-cover-img { position: absolute; inset: 0; background-size: cover; background-position: center; }
@@ -4891,7 +4899,7 @@ span.pp.pp { display: inline; font-size: inherit; font-weight: inherit; line-hei
 /* Home, "Tune your feed" (founder 12-25) */
 .tune { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; max-width: 50vw; padding: 0 15px 0 12px; border: 1.5px solid var(--border); border-radius: 999px; background: var(--card); color: var(--ink); font: 600 14.5px/1 Inter, sans-serif; cursor: pointer; } .tune[hidden] { display: none; } .tune svg { flex: none; color: #D61F69; } .tune span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; } .tune:hover { border-color: #D61F69; } .tune.is-on { border-color: #D61F69; background: #D61F69; color: #fff; } .tune.is-on svg { color: #fff; }
 .feed-header-row:has(.tune) { flex-wrap: nowrap; align-items: flex-start; } .feed-header-row:has(.tune) > div { min-width: 0; flex: 1; }
-:root[data-theme="dark"] body:not(.fd) .fd-sheet { --mg: #E8408A; --dim: #b7abb9; } :root[data-theme="dark"] body:not(.fd) .fd-sheet > div { background: #1B1620; color: #F8FAFC; } :root[data-theme="dark"] body:not(.fd) .fd-chips button[aria-pressed=false] { background: #241A26; border-color: #3a2e40; color: #F8FAFC; } :root[data-theme="dark"] body:not(.fd) .fd-sheet .grab { background: #4a3d50; }
+:root[data-theme="dark"] .fd-sheet { --mg: #E8408A; --dim: #b7abb9; } :root[data-theme="dark"] .fd-sheet > div { background: #1B1620; color: #F8FAFC; } :root[data-theme="dark"] .fd-chips button[aria-pressed=false] { background: #241A26; border-color: #3a2e40; color: #F8FAFC; } :root[data-theme="dark"] .fd-sheet .grab { background: #4a3d50; } :root[data-theme="dark"] .fd-go.q { background: #241A26; border-color: #3a2e40; color: #F8FAFC; }
 @media (max-width: 640px) { .feed-header-row:has(.tune) { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; } .feed-header-row:has(.tune) > div { display: contents; } .feed-header-row:has(.tune) .page-sub { grid-column: 1 / -1; grid-row: 2; margin-top: 0; } }
 /* the simple Home for a newcomer (startHome.js, founder 12-25): one thing, two other doors, and the way to everything */
 .home-wait .page-wrap > :not(#content), .home-start .page-wrap > :not(#startHome) { display: none !important; } .home-start #pushBar, .home-start .an-plan, .home-start .an-connect { display: none !important; }

@@ -104,15 +104,15 @@
         b.onclick = () => { chosen = m; finish(); }; return b; };
       const page = async (fresh) => {
         const q = search.value.trim(); const mine = fresh ? ++token : token;
-        if (fresh) { cursor = null; done = false; grid.innerHTML = '<div class="fp-empty">Loading…</div>';
+        if (fresh) { cursor = null; done = false; grid.innerHTML = '<div class="fp-empty h-load">Loading…</div>';
           kick.textContent = q ? `Results for “${q}”` : withUser ? `Recommended for you & ${withName || withUser}` : 'Recommended for you'; }
         busy = true;
         try {
           const r = await window.getRecommendations(cursor, q || undefined, withUser || undefined);
           if (mine !== token) return;
-          if (fresh) grid.innerHTML = '';
+          if (fresh) grid.innerHTML = ''; else grid.querySelector('.h-load')?.remove();
           (r.recommendations || []).forEach((m) => grid.append(card(m)));
-          cursor = r.nextCursor ?? null; done = r.nextCursor == null;
+          cursor = r.nextCursor ?? null; done = r.nextCursor == null; if (!done) grid.insertAdjacentHTML('beforeend', '<div class="fp-empty h-load">Loading…</div>');
           if (!grid.children.length) grid.innerHTML = '<div class="fp-empty">Nothing matches that. You can still type any title in the suggestion.</div>';
         } catch (e) { if (mine === token) { done = true; if (fresh) grid.innerHTML = `<div class="fp-empty">${esc(e.message || 'Could not load the catalogue.')}</div>`; } }
         finally { busy = false; }

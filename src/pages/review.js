@@ -167,7 +167,7 @@ async function loadSession() {
     <header class="night-head">${headHtml(detail, partnerName)}</header>
     ${momentsStrip}
     <section class="night-card">
-      <h2 id="nightAsk">${myReview ? 'Your review' : 'How was the film?'}</h2>
+      <h2 id="nightAsk">${myReview ? 'Your review' : title ? 'How was the film?' : 'How was your night?'}</h2>
       <div id="starPickerMount"></div>
       <div id="reviewForm" ${myReview ? '' : 'hidden'}>
         <div class="field"><textarea id="reviewText" aria-label="What did you think of the film?" placeholder="Add a few words, if you like">${myReview ? escapeHtml(myReview.text) : ''}</textarea></div>

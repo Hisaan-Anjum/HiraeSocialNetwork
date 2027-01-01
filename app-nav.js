@@ -617,16 +617,16 @@
       } catch (e) { /* no offer bar if either call fails */ }
     }
     // (12-10: the Android app moved to the top bar, androidBar — this bar keeps its own next step, so they never double)
-    const here = st.waiting >= 3 ? `${st.waiting} people who love films were meeting people on Herae this month${st.online > 0 ? `, ${st.online} online now` : ''}.` : '';
+    const here = st.waiting >= 3 ? `${st.waiting} film lovers on Herae${st.online > 0 ? `, ${st.online} online now` : ''}.` : '';
     const MSG = {
       // The fastest route for people who signed up before the setup existed (founder 10-23: "old users, fast and quick"):
       // no profile → the 3-step setup that ends in Discover; profile but Discover off → the one-tap switch in Discover.
       invite_first: ['Your first night is one link away: send your person your link.', 'Get my link', 'memories.html?do=invite'],
       // A2 (matching plan 11-10): proof that people are here leads, but only from 3 up — real counts, never a padded one.
-      no_profile: [`${here ? here + ' ' : ''}Find someone to watch with tonight — set up your profile in a minute.`, 'See who', 'social.html#discover'],
-      discovery_off: [`${here ? here + ' ' : ''}Start meeting people who love the same films.`, 'See who', 'social.html#discover'],
-      browse: st.waiting > 0 ? [`${st.waiting} ${st.waiting === 1 ? 'person who is' : 'people who are'} also looking ${st.waiting === 1 ? 'has' : 'have'} been on Herae this month.`, 'See who', 'social.html#discover']
-        : ['You’re meeting people. We’ll notify you the moment someone who shares your taste joins.', 'Invite your person', 'contacts.html'],
+      no_profile: [`${here ? here + ' ' : ''}Meet someone to watch with.`, 'See who', 'social.html#discover'],
+      discovery_off: [`${here ? here + ' ' : ''}Meet someone who loves the same films.`, 'See who', 'social.html#discover'],
+      browse: st.waiting > 0 ? [`${st.waiting} ${st.waiting === 1 ? 'person is' : 'people are'} looking for someone to watch with.`, 'See who', 'social.html#discover']
+        : ['We’ll tell you when someone with your taste joins.', 'Invite your person', 'contacts.html'],
       liked: [`${st.likedBy === 1 ? 'Someone wants' : `${st.likedBy} people want`} to watch with you. Say yes back and you’re matched.`, 'See who', 'social.html#discover'],
       say_hi: [`You have ${st.unchatted === 1 ? 'a match' : st.unchatted + ' matches'} waiting for a hello.`, 'Say hi', 'social.html#matches'],
       matched: ['Ready to watch? Suggest a film to your match.', 'Open chats', 'social.html#chats'],
@@ -636,7 +636,7 @@
       connected: st.partner && locked ? [`Your free hours come back on the 1st. Pick your first night with ${st.partner} now?`, 'Plan a night', `memories.html?plan=1&with=${encodeURIComponent(st.partner)}&via=bar`]
         : st.partner ? (st.partnerOnline ? [`${st.partner} is on Herae now. Watch something together?`, 'Watch together', `room.html?with=${encodeURIComponent(st.partner)}`]
         : [`Watch with ${st.partner} tonight? Pick a time: they get a tap to say they’re in.`, 'Plan a night', `memories.html?plan=1&with=${encodeURIComponent(st.partner)}&via=bar`])
-        : ['Find someone new to watch with: people who love the same films are here.', 'Find someone', 'social.html#discover'],
+        : ['Meet someone new who loves the same films.', 'Find someone', 'social.html#discover'],
       founding: ['Founding price until 31 October: a whole year of Herae for both of you for $29 (less in some countries), and it stays that price while you keep it.', 'See the offer', 'upgrade.html?utm_source=app&utm_medium=founding_bar'],
     }[step];
     if (/^(no_profile|discovery_off|browse)$/.test(step) && page === 'social.html' && /^(#discover.*)?$/.test(location.hash)) return;   // New people shows the people themselves

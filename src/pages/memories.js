@@ -397,7 +397,7 @@ function nightsSource() {
 async function loadPosts(isFirstPage) {
   if (state.loading || state.postsDone || !feed) return;
   state.loading = true;
-  sentinelEl.classList.remove('hidden'); sentinelEl.textContent = 'Loading more…';
+  sentinelEl.classList.remove('hidden'); sentinelEl.classList.add('is-loading'); sentinelEl.textContent = 'Loading more…';
   try {
     const [items, parties, top, groups, today, pymk, pages, browse, trending] = await Promise.all([
       feed.next(),
@@ -443,7 +443,7 @@ async function loadPosts(isFirstPage) {
     if (isFirstPage) contentEl.innerHTML = html.join(''); else contentEl.insertAdjacentHTML('beforeend', html.join(''));
     // a short feed: whichever of the three had no place yet comes at its end
     if (state.postsDone) contentEl.insertAdjacentHTML('beforeend', ['people', 'groups', 'pages'].filter((k) => !disc.shown.has(k)).map(discoveryCard).join(''));
-    if (state.postsDone) sentinelEl.innerHTML = `You’re all caught up · <a href="social.html">Meet new people</a> · <a href="user.html?u=${encodeURIComponent(auth.username)}">Your page</a>`;
+    if (state.postsDone) sentinelEl.classList.remove('is-loading'), sentinelEl.innerHTML = `You’re all caught up · <a href="social.html">Meet new people</a> · <a href="user.html?u=${encodeURIComponent(auth.username)}">Your page</a>`;
   } catch (err) {
     if (isFirstPage) contentEl.innerHTML = renderErrorState(err.message);
     sentinelEl.classList.add('hidden');
@@ -484,7 +484,7 @@ async function loadMore(isFirstPage = false) {
   if (state.mode === 'foryou') return loadPosts(isFirstPage);
   if (state.loading || (state.ownDone && state.feedDone)) return;
   state.loading = true;
-  sentinelEl.classList.remove('hidden');
+  sentinelEl.classList.remove('hidden'); sentinelEl.classList.add('is-loading');
   sentinelEl.textContent = 'Loading more…';
 
   try {
@@ -534,9 +534,7 @@ async function loadMore(isFirstPage = false) {
     else contentEl.insertAdjacentHTML('beforeend', html.join(''));
 
     if (state.ownDone && state.feedDone) {
-      sentinelEl.textContent = "You're all caught up";
-    } else {
-      sentinelEl.textContent = 'Loading more…';
+      sentinelEl.classList.remove('is-loading'); sentinelEl.textContent = "You're all caught up";
     }
   } catch (err) {
     if (isFirstPage) contentEl.innerHTML = renderErrorState(err.message);

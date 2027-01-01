@@ -30,7 +30,7 @@ async function render() {
   attachPostCardHandlers(feed); attachPostActionHandlers(feed);
   let cursor = '', first = true, busy = false;
   const more = async () => {
-    if (cursor === null || busy) return; busy = true;
+    if (cursor === null || busy) return; busy = true; root.querySelector('.tg-sentinel').classList.add('h-load');
     try {
       const r = await apiRequest(saved ? '/api/posts/saved' : `/api/posts/tag/${encodeURIComponent(tag)}${cursor ? `?cursor=${cursor}` : ''}`);
       if (first && saved && !r.posts.length) feed.innerHTML = `<div class="gr-empty">${icon('bookmark', 26)}<b>Nothing saved yet</b><span>Tap ⋯ on a post, then Save post.</span></div>`;
@@ -40,7 +40,7 @@ async function render() {
       cursor = r.nextCursor;
     } catch (e) { cursor = null; }
     finally { busy = false; }
-    const s = root.querySelector('.tg-sentinel'); if (cursor != null && s.getBoundingClientRect().top < window.innerHeight + 600) more();
+    const s = root.querySelector('.tg-sentinel'); s.classList.toggle('h-load', cursor != null); if (cursor != null && s.getBoundingClientRect().top < window.innerHeight + 600) more();
   };
   if ('IntersectionObserver' in window) new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) more(); }, { rootMargin: '600px 0px' }).observe(root.querySelector('.tg-sentinel'));
   more();

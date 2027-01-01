@@ -132,7 +132,7 @@ export function renderReactionRow(postType, postId, likes, comments, { focus = 0
 async function loadComments(block, reset) {
   if (!block || block.dataset.paged !== '1' || block._busy) return;
   const cursor = reset ? '0' : block.dataset.cursor; if (!reset && !cursor) return;
-  const list = block.querySelector('.comments-list'), more = list.querySelector('.comments-more'); block._busy = true; more.disabled = true;
+  const list = block.querySelector('.comments-list'), more = list.querySelector('.comments-more'); block._busy = true; more.disabled = true; more.classList.add('h-load');
   try {
     const focus = Number(block.dataset.focus) || 0;
     const r = await window.apiRequest(`/api/posts/${encodeURIComponent(block.dataset.postId)}/comments?sort=${encodeURIComponent(block.dataset.sort || 'top')}&cursor=${encodeURIComponent(cursor)}${focus ? `&focus=${focus}` : ''}`);
@@ -144,7 +144,7 @@ async function loadComments(block, reset) {
     block.querySelector('.comments-sort').hidden = r.total < 2;
     if (reset && focus) { const f = list.querySelector(`.comment-line[data-comment-id="${focus}"]`); if (f) { f.classList.add('is-focus'); list.scrollTop = Math.max(0, f.offsetTop - list.offsetTop - 40); } }
   } catch (err) { /* the preview stays; "Load more" tries again */ }
-  finally { block._busy = false; more.disabled = false; }
+  finally { block._busy = false; more.disabled = false; more.classList.remove('h-load'); }
 }
 // "View N more replies": five more each time, slotted in order among the ones already shown.
 async function loadReplies(btn) {

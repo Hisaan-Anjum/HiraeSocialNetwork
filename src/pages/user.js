@@ -644,7 +644,7 @@ async function loadMore(isFirstPage = false) {
   if (state.loading || state.done || !feed) return;
   state.loading = true;
   sentinelEl.classList.remove('hidden');
-  if (!sentinelEl.querySelector('button')) sentinelEl.textContent = 'Loading more…';
+  if (!sentinelEl.querySelector('button')) { sentinelEl.classList.add('is-loading'); sentinelEl.textContent = 'Loading more…'; }
   const mine = feed;   // a load for a timeline that has since been replaced (a filter changed meanwhile) is dropped
   try {
     const items = await mine.next();
@@ -666,8 +666,7 @@ async function loadMore(isFirstPage = false) {
     const html = pins.map((p) => renderPostCard(p)).join('') + items.map((x) => (x.kind === 'post' ? renderPostCard(x.item) : renderSessionCard(x.item))).join('');
     if (isFirstPage) contentEl.innerHTML = html;
     else contentEl.insertAdjacentHTML('beforeend', html);
-    if (state.done) sentinelEl.textContent = "That's everything";
-    else if (!sentinelEl.querySelector('button')) sentinelEl.textContent = 'Loading more…';
+    if (state.done) { sentinelEl.classList.remove('is-loading'); sentinelEl.textContent = "That's everything"; }
   } catch (err) {
     if (isFirstPage) contentEl.innerHTML = renderErrorState(escapeHtml(err.message));
     sentinelEl.classList.add('hidden');

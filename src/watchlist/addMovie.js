@@ -35,7 +35,7 @@ export function openAddMovie({ onAdd, isOnList = () => false, withUser = '' }) {
       <div id="wlAddFilters"></div>
       <div class="wl-add-kicker" id="wlAddKicker">Recommended for you</div>
       <div class="wl-add-grid" id="wlAddGrid"><div class="spinner-text">Loading…</div></div>
-      <div id="wlAddSentinel" class="scroll-sentinel hidden"></div>
+      <div id="wlAddSentinel" class="scroll-sentinel is-loading hidden"></div>
     </div>`;
   document.body.appendChild(overlay);
   const releaseScroll = lockScroll(() => close());
