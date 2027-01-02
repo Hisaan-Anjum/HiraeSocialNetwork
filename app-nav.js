@@ -677,7 +677,7 @@
     bar.innerHTML = `<span></span><a class="an-connect-cta">Join now</a><button type="button" class="an-connect-x" aria-label="Hide for now">${svg('x')}</button>`;
     bar.querySelector('span').textContent = `${/^friend\d*(_\w{4})?$/.test(w.who) ? 'Your person' : w.who} is waiting to watch with you now.`;
     const track = (action) => { if (typeof trackEvent === 'function') trackEvent('connect_nudge', { step: 'waiting', action }); };
-    const a = bar.querySelector('a'); a.href = `room.html?with=${encodeURIComponent(w.who)}`; a.onclick = () => track('open');
+    const a = bar.querySelector('a'); a.href = `room.html?with=${encodeURIComponent(w.who)}${/Android/i.test(navigator.userAgent) ? '&in=1' : ''}`; a.onclick = () => track('open');   // in=1: someone is waiting, so no stop at "get the app" first
     bar.querySelector('button').onclick = () => { try { sessionStorage.setItem('hz-waiting', String(Date.now())); } catch (e) { /* fine */ } bar.remove(); track('hide'); };
     document.querySelector('.an-top').after(bar); track('shown');
   }

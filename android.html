@@ -226,7 +226,13 @@
     render(pub);
     // straight from accepting someone's invite: who they are with now, and the one thing left (12-30)
     if (auth && android && saved() <= 3) apiRequest('/api/contacts').then((d) => { const p = ((d && d.contacts) || [])[0]; if (!p) return;
-      document.getElementById('anTitle').textContent = `You and ${p.username} are connected`; document.getElementById('anLead').textContent = 'One thing left: the Herae app for this phone.'; body.after(document.getElementById('anGift')); }).catch(() => {});
+      document.getElementById('anTitle').textContent = `You and ${p.username} are connected`; document.getElementById('anLead').textContent = 'One thing left: the Herae app for this phone.'; body.after(document.getElementById('anGift'));
+      // 01-02: her partner pressed Watch 20 times in 8 minutes while she waited here for Google. They can start in this browser, and she hears it at once.
+      const now = document.createElement('div'); now.className = 'an-card';
+      now.innerHTML = `<h2>Don’t want to wait?</h2><p>Watch YouTube with ${esc(p.username)} in this browser now. Netflix and the others need the app.</p><a class="an-btn" href="/room.html?with=${encodeURIComponent(p.username)}&in=1">Watch here now</a>`;
+      now.querySelector('a').onclick = () => tap('android_browser'); body.after(now);
+      const look = () => { if (!document.hidden && window.heraeNavBadges) window.heraeNavBadges(); };
+      document.addEventListener('visibilitychange', look); setInterval(look, 30000); }).catch(() => {});
   })();
   </script>
 </body>
