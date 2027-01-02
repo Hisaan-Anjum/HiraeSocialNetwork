@@ -239,6 +239,10 @@ fs.writeFileSync(path.join(DIST, 'sitemap.xml'), sm.join('\n'));
 // llms.txt — a plain summary for language-model tools. Not a ranking mechanism (see docs/AI_SEARCH_RESEARCH.md).
 const titleOf = (file) => { const h = fs.readFileSync(path.join(DIST, file), 'utf8'); return ((h.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || file).trim(); };
 const descOf = (file) => { const h = fs.readFileSync(path.join(DIST, file), 'utf8'); return (h.match(/<meta name="description" content="([^"]*)"/) || [])[1] || ''; };
+const plain = (x) => x.replace(/&lt;/g, '<').replace(/&quot;/g, '"').replace(/&#39;|&rsquo;/g, "'").replace(/&amp;/g, '&');
+// The questions the guides answer, taken from their own schema so the two can't drift apart.
+const asked = (file) => [...fs.readFileSync(path.join(DIST, file), 'utf8').matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+  .flatMap((m) => { const d = JSON.parse(m[1]); return [d, ...(d['@graph'] || [])]; }).filter((d) => d['@type'] === 'FAQPage').flatMap((d) => d.mainEntity).map((q) => `- ${q.name} ${q.acceptedAnswer.text}`);
 const lines = [
   `# ${facts.name}`, '', `> ${facts.oneLiner}`, '', facts.long, '',
   '## Facts', '',
@@ -247,8 +251,10 @@ const lines = [
   ...facts.features.map((f) => `- Feature: ${f}`),
   ...facts.limitations.map((l) => `- Limitation: ${l}`),
   `- Privacy: ${facts.privacy}`, `- Install: ${facts.chromeWebStore}`, `- Support: ${facts.support}`, '',
+  '## Questions people ask', '',
+  ...['watch-movies-together-long-distance.html', 'watch-movies-together-on-phone.html', 'watch-prime-video-together.html'].flatMap(asked), '',
   '## Pages', '',
-  ...PUBLIC.filter(([f, s]) => s !== 'Policies' && fs.existsSync(path.join(DIST, f))).map(([f]) => `- [${esc(titleOf(f)).replace(/&lt;/g, '<')}](${url(f)}): ${descOf(f)}`),
+  ...PUBLIC.filter(([f, s]) => s !== 'Policies' && fs.existsSync(path.join(DIST, f))).map(([f]) => `- [${plain(titleOf(f))}](${url(f)}): ${plain(descOf(f))}`),
   '', '## Public film, clip and community pages', '',
   // the 12-17 public funnels: readable signed out, each one links into Herae (12-18: tell AI tools they exist)
   '- Film pages (https://herae.app/film/<id>-<title>, one per film in the catalogue): where the film streams in each country, the trailer, short official scene clips, ratings and reviews from Herae members, similar films, and groups for people who love films like it. Example: https://herae.app/film/1907-wild-tales',
