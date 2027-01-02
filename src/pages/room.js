@@ -302,7 +302,7 @@ const seek = (t, soon) => { last = null; fixAt = soon ? now() - fixGap + 2 : now
   // one place says where the call is: someone who sees and hears the other easily believes they're seen too (2 January: a guest called 11 times)
   const callLine = (t) => { $('rmCallLine').textContent = t; $('rmCallLine').hidden = !t; };   // its own line: every pause and skip clears the other
   function callLook(said) {
-    const b = $('rmCall'); b.textContent = mine ? 'End the call' : theirs ? 'Join the call' : 'Start a video call'; b.classList.toggle('quiet', !!mine || !theirs); $('rmTiles').hidden = !mine && !theirs; $('rmMe').hidden = !mine; $('rmThem').hidden = !theirs;
+    const b = $('rmCall'); b.textContent = mine ? 'End the call' : theirs ? 'Join the call' : 'Start a video call'; b.classList.toggle('quiet', !!mine || !theirs); $('rmTiles').hidden = !mine && !theirs; $('rmMe').hidden = !mine || !mine.getVideoTracks().length; $('rmThem').hidden = !theirs;
     callLine(said || (!together() ? '' : mine && !theirs ? `Calling ${cap(name)}. They need to tap “Join the call”.` : theirs && !mine ? `${cap(name)} is calling. They can’t see or hear you until you join.` : ''));
     if (mine && theirs && !joined) { joined = true; note('call_on'); } if (!mine || !theirs) joined = false;
   }

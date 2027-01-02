@@ -43,7 +43,8 @@
   .rm-lobby { padding: 24px 14px; display: grid; justify-items: center; text-align: center; gap: 14px; } .rm-lobby h1 { margin: 0; font-size: 26px; line-height: 1.2; } .rm-lobby p { margin: 0; color: #B9B2BF; max-width: 440px; line-height: 1.5; }
   .rm-help { font-size: 13px; color: #A8A2AE; } .rm-help a { color: #F9A8D4; }
   [hidden] { display: none !important; }
-  @media (max-width: 899px) { .rm.is-room:not(.has-video) .rm-side { order: 3; } }   /* nothing playing yet: the choices come first */
+  @media (max-width: 899px) {   /* nothing playing yet: saying hello, then the choices, then the chat (the call button was two screens down, 2 January) */
+    .rm.is-room:not(.has-video) .rm-side { display: contents; } .rm.is-room:not(.has-video) .rm-side > * { margin: 0 14px; } .rm.is-room:not(.has-video) .rm-main.rm-pad { order: 1; } .rm.is-room:not(.has-video) .rm-chat { order: 2; } .rm.is-room:not(.has-video) #rmLine:empty { display: none; } }
   @media (min-width: 900px) { .rm.is-room { grid-template-columns: minmax(0, 1fr) 340px; padding: 0 14px 24px; } .rm-stage { border-radius: 16px; } .rm-side { grid-column: 2; grid-row: 1 / span 2; padding: 0; align-content: start; } .rm-main { grid-column: 1; } .rm-log { max-height: 46vh; } .rm-pad { padding: 0; } }
   .rm-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; } .rm-main { min-width: 0; }
 </style>
