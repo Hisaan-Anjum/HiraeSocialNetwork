@@ -104,7 +104,7 @@ function room() {
   root.innerHTML = `<div class="rm-main"><div class="rm-stage" id="rmStage"><div class="rm-cover" id="rmCover"><h1>Opening your room…</h1></div></div></div>
     <div class="rm-side rm-pad"><div class="rm-line" id="rmLine" role="status"></div>
       <div class="rm-acts"><button type="button" class="rm-btn" id="rmSound" hidden>Turn on the sound</button><button type="button" class="rm-btn quiet" id="rmCall">Start a video call</button>${isGuest && !guest.url ? '' : `<button type="button" class="rm-btn quiet" id="rmShare">Send ${esc(name)} the link</button>`}</div>
-      <div class="rm-tiles" id="rmTiles" hidden><video id="rmThem" playsinline autoplay></video><video id="rmMe" class="mine" playsinline autoplay muted></video></div>
+      <p class="rm-line" id="rmCallLine" role="status" hidden></p><div class="rm-tiles" id="rmTiles" hidden><video id="rmThem" playsinline autoplay></video><video id="rmMe" class="mine" playsinline autoplay muted></video></div>
       <section class="rm-chat" aria-label="Chat"><div class="rm-log" id="rmLog" aria-live="polite"></div><form class="rm-form" id="rmForm"><input id="rmText" maxlength="400" placeholder="Say something" aria-label="Message" autocomplete="off"><button class="rm-btn" type="submit">Send</button></form></section></div>
     <div class="rm-main rm-pad"><div id="rmEnd"></div>
       <form class="rm-form" id="rmPaste"><input id="rmUrl" inputmode="url" placeholder="Paste any YouTube link" aria-label="YouTube link" autocomplete="off"><button class="rm-btn" type="submit">Watch</button></form>
@@ -298,15 +298,23 @@ const seek = (t, soon) => { last = null; fixAt = soon ? now() - fixGap + 2 : now
     mountPlanNext($('rmPlan'), { partner: other, via: 'finish' });
   }
   // ── the video call: optional, between the two browsers ("perfect negotiation": the later name gives way) ──
-  let pc = null, mine = null, making = false, ignoring = false; const polite = auth.username > other;
+  let pc = null, mine = null, theirs = false, joined = false, making = false, ignoring = false; const polite = auth.username > other;
+  // one place says where the call is: someone who sees and hears the other easily believes they're seen too (2 January: a guest called 11 times)
+  const callLine = (t) => { $('rmCallLine').textContent = t; $('rmCallLine').hidden = !t; };   // its own line: every pause and skip clears the other
+  function callLook(said) {
+    const b = $('rmCall'); b.textContent = mine ? 'End the call' : theirs ? 'Join the call' : 'Start a video call'; b.classList.toggle('quiet', !!mine || !theirs); $('rmTiles').hidden = !mine && !theirs; $('rmMe').hidden = !mine; $('rmThem').hidden = !theirs;
+    callLine(said || (!together() ? '' : mine && !theirs ? `Calling ${cap(name)}. They need to tap “Join the call”.` : theirs && !mine ? `${cap(name)} is calling. They can’t see or hear you until you join.` : ''));
+    if (mine && theirs && !joined) { joined = true; note('call_on'); } if (!mine || !theirs) joined = false;
+  }
+  function playThem() { $('rmThem').play().catch((e) => { if (e.name !== 'NotAllowedError' || !theirs) return; note('call_tap'); callLine(`Tap here to see and hear ${cap(name)}.`); document.addEventListener('click', () => { callLook(); playThem(); }, { once: true }); }); }
   async function peer() {
     if (pc) return pc;
     const ice = await request('/api/ice-servers').catch(() => ({ iceServers: [] })); if (pc) return pc;
     const c = pc = new RTCPeerConnection({ iceServers: ice.iceServers });
     c.onicecandidate = (e) => { if (e.candidate) tell({ type: 'rtc', data: { ice: e.candidate } }); };
-    c.ontrack = (e) => { $('rmThem').srcObject = e.streams[0]; $('rmThem').play().catch(() => {}); $('rmTiles').hidden = false; };
+    c.ontrack = (e) => { if (c !== pc) return; $('rmThem').srcObject = e.streams[0]; if (!theirs) { theirs = true; callLook(); } playThem(); };
     c.onnegotiationneeded = async () => { try { making = true; await c.setLocalDescription(); tell({ type: 'rtc', data: { sdp: c.localDescription, on: true } }); } catch (e) { /* the next change retries */ } finally { making = false; } };
-    c.oniceconnectionstatechange = () => { if (c.iceConnectionState === 'failed') c.restartIce(); };
+    c.oniceconnectionstatechange = () => { if (c !== pc) return; if (c.iceConnectionState === 'failed') { note('call_fail'); callLook('The call lost its connection. Trying again…'); c.restartIce(); } else if (c.iceConnectionState === 'connected') callLook(); };
     if (mine) mine.getTracks().forEach((t) => c.addTrack(t, mine));
     return c;
   }
@@ -314,22 +322,23 @@ const seek = (t, soon) => { last = null; fixAt = soon ? now() - fixGap + 2 : now
   function onRtc(d) { return (rtcChain = rtcChain.then(() => rtc(d)).catch(() => {})); }
   async function rtc(d) {
     if (!d) return;
-    if (d.bye) { rtcPeerGone(); return; }
+    if (d.bye) { const was = mine; hangUp(); callLook(was ? `${cap(name)} ended the call.` : ''); return; }
     const c = await peer();
     if (d.sdp) {
       const clash = d.sdp.type === 'offer' && (making || c.signalingState !== 'stable'); ignoring = !polite && clash; if (ignoring) return;
       await c.setRemoteDescription(d.sdp);
-      if (d.sdp.type === 'offer') { await c.setLocalDescription(); tell({ type: 'rtc', data: { sdp: c.localDescription } }); if (!mine) line(`${cap(name)} started a video call. Tap “Start a video call” to join.`); }
+      if (d.sdp.type === 'offer') { await c.setLocalDescription(); tell({ type: 'rtc', data: { sdp: c.localDescription } }); }
     } else if (d.ice) await c.addIceCandidate(d.ice).catch((e) => { if (!ignoring) throw e; });
   }
-  function rtcPeerGone() { if (pc) { pc.close(); pc = null; } $('rmThem').srcObject = null; if (!mine) $('rmTiles').hidden = true; }
+  function rtcPeerGone() { if (pc) { pc.close(); pc = null; } $('rmThem').srcObject = null; if (theirs) { theirs = false; callLook(); } }
   function rtcPeerBack() { if (mine) { if (pc) { pc.close(); pc = null; } peer(); } }
-  function stopCall() { if (mine) mine.getTracks().forEach((t) => t.stop()); mine = null; tell({ type: 'rtc', data: { bye: 1 } }); rtcPeerGone(); $('rmMe').srcObject = null; $('rmTiles').hidden = true; $('rmCall').textContent = 'Start a video call'; }
+  function hangUp() { if (mine) mine.getTracks().forEach((t) => t.stop()); mine = null; $('rmMe').srcObject = null; rtcPeerGone(); callLook(); }
+  function stopCall() { if (mine || pc) tell({ type: 'rtc', data: { bye: 1 } }); hangUp(); }
   $('rmCall').onclick = async () => {
     if (mine) return stopCall();
     const sound = { echoCancellation: true, noiseSuppression: true };
     try { mine = await navigator.mediaDevices.getUserMedia({ video: { width: 480, facingMode: 'user' }, audio: sound }).catch(() => navigator.mediaDevices.getUserMedia({ audio: sound })); } catch (e) { line('Allow the camera or microphone for this site, then tap it again.'); return; }
-    $('rmMe').srcObject = mine; $('rmTiles').hidden = false; $('rmCall').textContent = 'End the call'; line(''); note('call');
+    $('rmMe').srcObject = mine; callLook(); note('call');
     if (pc) mine.getTracks().forEach((t) => pc.addTrack(t, mine)); else await peer();
   };
 
