@@ -252,7 +252,7 @@ const lines = [
   ...facts.limitations.map((l) => `- Limitation: ${l}`),
   `- Privacy: ${facts.privacy}`, `- Install: ${facts.chromeWebStore}`, `- Support: ${facts.support}`, '',
   '## Questions people ask', '',
-  ...['watch-movies-together-long-distance.html', 'watch-movies-together-on-phone.html', 'watch-prime-video-together.html', 'watch-netflix-together.html', 'teleparty-alternative.html', 'things-to-do-on-facetime-long-distance.html'].flatMap(asked), '',
+  ...['watch-movies-together-long-distance.html', 'watch-movies-together-on-phone.html', 'watch-prime-video-together.html', 'watch-netflix-together.html', 'teleparty-alternative.html', 'things-to-do-on-facetime-long-distance.html', 'long-distance-relationship-gifts.html'].flatMap(asked), '',
   '## Pages', '',
   ...PUBLIC.filter(([f, s]) => s !== 'Policies' && fs.existsSync(path.join(DIST, f))).map(([f]) => `- [${plain(titleOf(f))}](${url(f)}): ${plain(descOf(f))}`),
   '', '## Public film, clip and community pages', '',
