@@ -108,6 +108,7 @@ function room() {
       <section class="rm-chat" aria-label="Chat"><div class="rm-log" id="rmLog" aria-live="polite"></div><form class="rm-form" id="rmForm"><input id="rmText" maxlength="400" placeholder="Say something" aria-label="Message" autocomplete="off"><button class="rm-btn" type="submit">Send</button></form></section></div>
     <div class="rm-main rm-pad"><div id="rmEnd"></div>
       <form class="rm-form" id="rmPaste"><input id="rmUrl" inputmode="url" placeholder="Paste any YouTube link" aria-label="YouTube link" autocomplete="off"><button class="rm-btn" type="submit">Watch</button></form>
+      <p class="rm-help rm-what">Almost anything on YouTube works: copy its link and paste it above. Netflix and the rest need Herae on a laptop or an Android phone, on both sides.</p>
       <div id="rmPicks">${PICKS.map((r) => `<h2>${esc(r.name)}</h2><div class="rm-row">${r.items.map(([id, title, mins]) => `<button type="button" class="rm-pick" data-id="${id}" data-title="${esc(title)}"><img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy">${esc(title)}<small>${mins} min</small></button>`).join('')}</div>`).join('')}</div>${HELP}</div>`;
 
   let ws = null, opened = false, tries = 0, over = false, lag = 0.05;
@@ -191,15 +192,17 @@ function room() {
   }
   function emptyCover() {
     // 12-23 to 12-26: six people sat here together and one ever chose something from the rows below. One tap starts it for both.
-    if (together()) { const [id, title, mins] = PICKS[0].items[1]; cover('You’re both here', 'One tap and it plays for you both. Or pick something else below.', `Play “${title}” (${mins} min)`, () => root.querySelector(`.rm-pick[data-id="${id}"]`).click()); }
+    // 2 January: someone left after 27 seconds to look for a film; whole films were a row further down and nothing said so.
+    if (together()) { const [id, , mins] = PICKS[0].items[1]; cover('You’re both here', 'YouTube plays here for you both, whole films too.', `Play a ${mins}-minute short`, () => root.querySelector(`.rm-pick[data-id="${id}"]`).click(),
+      'Whole films', () => { note('films'); $('rmPicks').querySelectorAll('h2')[1].scrollIntoView({ behavior: 'smooth' }); }); }
     // Sending the link puts their page to sleep behind WhatsApp: the one who arrives can call them back (12-23)
     else if (isGuest && !guest.url) cover(`Waiting for ${name}`, 'They may still be in their messages. Tell them you’re in, then pick something below.', `Tell ${name} you’re here`, () => { note('call_back'); shareText('I’m in! Go back to the Herae page and it starts for both of us.'); });
     else cover(`Waiting for ${name}`, isGuest ? 'They’ll be here in a moment. Pick something meanwhile.' : `We’ve told ${name} you’re here. Pick something meanwhile, or send them the link.`);
   }
-  function cover(title, text, button, act) {
+  function cover(title, text, button, act, second, act2) {
     const c = $('rmCover'); c.hidden = false;
-    c.innerHTML = `<h1>${esc(title)}</h1>${text ? `<p>${esc(text)}</p>` : ''}${button ? `<button type="button" class="rm-btn">${esc(button)}</button>` : ''}`;
-    if (button) c.querySelector('button').onclick = act;
+    c.innerHTML = `<h1>${esc(title)}</h1>${text ? `<p>${esc(text)}</p>` : ''}<div class="rm-acts">${button ? `<button type="button" class="rm-btn">${esc(button)}</button>` : ''}${second ? `<button type="button" class="rm-btn quiet">${esc(second)}</button>` : ''}</div>`;
+    const b = c.querySelectorAll('button'); if (button) b[0].onclick = act; if (second) b[1].onclick = act2;
   }
   function signedOut() {
     if (!isGuest) return cover('Please sign in again', '', 'Sign in', () => { sessionStorage.setItem('moments_return_to', location.pathname + location.search); location.href = '/login.html'; });
