@@ -619,6 +619,8 @@
           el('phoneLead').textContent = `You’re connected to ${who}.${droid ? ' One thing left: the app for this phone.' : ''}`;
           el('phoneAccept').textContent = droid ? 'Get the Herae app' : `Open ${who}’s page`;
           el('phoneAccept').href = after; accepted = true;
+          // 3 January: 3 of 3 who accepted on Android went to get the app, none had it yet, and their person sat waiting. YouTube plays in this browser now.
+          if (droid) el('phoneAccept').insertAdjacentHTML('afterend', `<a class="btn btn-ghost invite-cta" id="phoneNow" style="margin-top:10px" href="/room.html?with=${encodeURIComponent(who)}&in=1">Watch YouTube together now</a>`);
         });
       }
       el('phoneCopy').addEventListener('click', async () => {
